@@ -6,6 +6,14 @@ using UnityEngine.SceneManagement;
 
 public static class MysticHuntSceneBuilder
 {
+    static MysticHuntSceneBuilder()
+    {
+        EditorApplication.delayCall += () =>
+        {
+            if (!System.IO.File.Exists("Assets/Scenes/Starter.unity")) Build();
+        };
+    }
+
     [MenuItem("Mystic Hunt/Build Starter Scene")]
     public static void Build()
     {
@@ -70,6 +78,8 @@ public static class MysticHuntSceneBuilder
         }
         var ui = new GameObject("MobileControls");
         ui.AddComponent<MobileTouchControls>().motor = motor;
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+        PlayerSettings.activeInputHandler = (int)PlayerSettings.ActiveInputHandler.Both;
         EditorBuildSettings.scenes = new[]{new EditorBuildSettingsScene("Assets/Scenes/Starter.unity",true)};
         EditorSceneManager.SaveScene(scene,"Assets/Scenes/Starter.unity");
         AssetDatabase.SaveAssets();
