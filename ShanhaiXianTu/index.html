@@ -1819,17 +1819,6 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    const dodging=player.dodge>0,jumping=player.y>.12||player.jumpPrep>0;
    root.position.set(player.x,floorOf(player)+player.y,player.z);
    root.rotation.y=player.yaw;root.scale.y=hitPulse>0?1-hitPulse*.035:1;if(cc0Rig){try{wardrobeUpdate()}catch(err){console.warn('角色服装更新异常，保留服装并重试:',err)}try{syncWeapon()}catch(err){console.warn('武器挂点同步异常，已停用武器附属动画:',err);syncWeapon=()=>{};if(swordTrail)swordTrail.visible=false}}
-    const footPhase=phase+(o.side===1?0:Math.PI),step=Math.sin(footPhase),lift=Math.max(0,Math.cos(footPhase));
-    o.joint.rotation.x=step*(.12+stride*.48)+(jumping?-.48:0)+(dodging?o.side*.42:0);
-    o.knee.rotation.x=Math.max(0,-step)*(.20+stride*.58)+(jumping?.18:0);
-    o.foot.rotation.x=-Math.max(0,step)*(.12+stride*.24)-lift*.055;
-   });
-    const armPhase=phase+(o.side===1?Math.PI:0),combo=atk?player.attack.index:0,drive=atk&&player.attack.info?Math.sin(clamp(player.attack.t/Math.max(.001,player.attack.info.duration),0,1)*Math.PI):0;
-    const shoulderX=[-.08,.22,-.34][combo]*drive,shoulderZ=[1.05,-.88,.58][combo]*drive,elbowX=[-.62,.48,-.92][combo]*drive;
-    o.shoulder.rotation.x=Math.sin(armPhase)*(.08+stride*.22)+(jumping?-.2:0)+(dodging?-.45:0)+(o.side===1?shoulderX:0);
-    o.shoulder.rotation.z=o.side*(.045+(o.side===1?shoulderZ:0));
-    o.fore.rotation.x=-.10+Math.max(0,Math.sin(armPhase))*.16+(o.side===1?elbowX:0);
-   });
    syncAllWolves();
    if(window.sxExtraActors)for(const actor of window.sxExtraActors){
     const e=actor.enemy,live=e.alive||e.death>0;actor.root.visible=live;
