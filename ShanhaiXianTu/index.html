@@ -1,6 +1,6 @@
-<!-- v094/100: Tighten robe silhouette, refine continuous cape mesh, and forbid all low-detail character fallback. -->
+<!-- v095/100: Exact skinned-mesh waist plane clipping, fitted pelvis skirt, and torso-length garment alignment. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v094/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v095/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1614,28 +1614,43 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      const bounds=new THREE.Box3().setFromObject(rig),height=Math.max(.001,bounds.max.y-bounds.min.y),fit=1.82/height;
      rig.scale.setScalar(fit);rig.position.y=-bounds.min.y*fit;
      let visibleMeshCount=0,skinnedMeshCount=0;const bones=new Set(),bodyMeshes=[];rig.traverse(o=>{if(o.isBone)bones.add(o.name);if(o.isMesh&&o.geometry&&o.material){visibleMeshCount++;if(o.isSkinnedMesh){skinnedMeshCount++;bodyMeshes.push(o)}}});if(!visibleMeshCount||!skinnedMeshCount)throw new Error('人物基础模型缺少可见蒙皮网格：mesh='+visibleMeshCount+', skinned='+skinnedMeshCount);
-     // Strict waist cut in the character root's coordinate space. Donor clothing is split across
-     // meshes with different local transforms; clipping raw geometry Y caused the white balloon skirt.
+     // Exact root-space plane clipping. Never classify whole triangles by centroid:
+     // that leaves large lower-body polygons when a triangle crosses the waist.
      rig.updateMatrixWorld(true);
      const pelvisForCut=rig.getObjectByName('pelvis');if(!pelvisForCut)throw new Error('人物骨架缺少 pelvis，无法安全裁剪原下装');
      const pelvisWorld=new THREE.Vector3();pelvisForCut.getWorldPosition(pelvisWorld);rig.worldToLocal(pelvisWorld);
-     const waistCutY=pelvisWorld.y-.045,rigWorldInverse=rig.matrixWorld.clone().invert();
-     let removedLowerTriangles=0,keptUpperTriangles=0,hiddenLowerMeshes=0;
+     const waistCutY=pelvisWorld.y-.035,rigWorldInverse=rig.matrixWorld.clone().invert();
+     let removedLowerTriangles=0,keptUpperTriangles=0,clippedTriangles=0,hiddenLowerMeshes=0;
      const trimMeshes=[];rig.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position)trimMeshes.push(o)});
-     const triA=new THREE.Vector3(),triB=new THREE.Vector3(),triC=new THREE.Vector3();
+     const clipVector=new THREE.Vector3();
      for(const mesh of trimMeshes){
-      const geo=mesh.geometry,pos=geo.attributes.position,src=geo.index?geo.index.array:null;
-      const ids=src?Array.from(src):Array.from({length:pos.count},(_,i)=>i),kept=[];
+      const geo=mesh.geometry,attrs=geo.attributes,pos=attrs.position,src=geo.index?geo.index.array:null;
+      const ids=src?Array.from(src):Array.from({length:pos.count},(_,i)=>i),names=Object.keys(attrs),output={};for(const n of names)output[n]=[];
       mesh.updateWorldMatrix(true,false);
-      const toRoot=(id,out)=>out.fromBufferAttribute(pos,id).applyMatrix4(mesh.matrixWorld).applyMatrix4(rigWorldInverse);
+      const makeVertex=id=>{const values={};for(const n of names){const a=attrs[n],off=id*a.itemSize;values[n]=Array.from(a.array.slice(off,off+a.itemSize))}clipVector.fromBufferAttribute(pos,id).applyMatrix4(mesh.matrixWorld).applyMatrix4(rigWorldInverse);return {values,y:clipVector.y}};
+      const mixVertex=(a,b,t)=>{const values={};for(const n of names){const attr=attrs[n],av=a.values[n],bv=b.values[n];if(n==='skinIndex'||n==='joints_0')values[n]=t<.5?av.slice():bv.slice();else values[n]=av.map((v,i)=>v+(bv[i]-v)*t)}if(values.skinWeight){const w=values.skinWeight,sum=w.reduce((q,v)=>q+v,0);if(sum>1e-8)values.skinWeight=w.map(v=>v/sum)}if(values.normal){const n=values.normal,len=Math.hypot(...n)||1;values.normal=n.map(v=>v/len)}return {values,y:a.y+(b.y-a.y)*t}};
+      const pushTriangle=(a,b,c)=>{for(const v of [a,b,c])for(const n of names)output[n].push(...v.values[n]);keptUpperTriangles++};
       for(let k=0;k+2<ids.length;k+=3){
-       toRoot(ids[k],triA);toRoot(ids[k+1],triB);toRoot(ids[k+2],triC);
-       if((triA.y+triB.y+triC.y)/3>=waistCutY){kept.push(ids[k],ids[k+1],ids[k+2]);keptUpperTriangles++}else removedLowerTriangles++;
+       const tri=[makeVertex(ids[k]),makeVertex(ids[k+1]),makeVertex(ids[k+2])],allBelow=tri.every(v=>v.y<waistCutY),allAbove=tri.every(v=>v.y>=waistCutY);
+       if(allBelow){removedLowerTriangles++;continue}
+       if(allAbove){pushTriangle(tri[0],tri[1],tri[2]);continue}
+       removedLowerTriangles++;clippedTriangles++;
+       let poly=tri;
+       for(let e=0;e<poly.length;e++){
+        const a=poly[e],b=poly[(e+1)%poly.length],ain=a.y>=waistCutY,bin=b.y>=waistCutY;
+        if(ain&&bin)continue;
+        if(ain&&!bin){const t=(waistCutY-a.y)/(b.y-a.y);poly.splice(e+1,0,mixVertex(a,b,t));e++}
+        else if(!ain&&bin){const t=(waistCutY-a.y)/(b.y-a.y);poly.splice(e,0,mixVertex(a,b,t));e++}
+       }
+       const clipped=tri.filter(v=>v.y>=waistCutY);
+       const polygon=[];for(let i=0;i<tri.length;i++){const a=tri[i],b=tri[(i+1)%tri.length],ain=a.y>=waistCutY,bin=b.y>=waistCutY;if(ain)polygon.push(a);if(ain!==bin)polygon.push(mixVertex(a,b,(waistCutY-a.y)/(b.y-a.y)))}
+       if(polygon.length>=3)for(let i=1;i<polygon.length-1;i++)pushTriangle(polygon[0],polygon[i],polygon[i+1]);
       }
-      if(kept.length){geo.setIndex(kept);geo.computeBoundingSphere();mesh.frustumCulled=false}
+      const count=output.position.length/attrs.position.itemSize;
+      if(count){for(const n of names){const a=attrs[n],Ctor=a.array.constructor;geo.setAttribute(n,new THREE.BufferAttribute(new Ctor(output[n]),a.itemSize,a.normalized))}geo.setIndex(null);geo.clearGroups();geo.setDrawRange(0,count);geo.computeBoundingBox();geo.computeBoundingSphere();mesh.frustumCulled=false}
       else{mesh.visible=false;hiddenLowerMeshes++}
      }
-     if(!removedLowerTriangles||!keptUpperTriangles)throw new Error('原下装裁剪验证失败：lower='+removedLowerTriangles+', upper='+keptUpperTriangles);
+     if(!removedLowerTriangles||!keptUpperTriangles||!clippedTriangles)throw new Error('原下装精确裁剪验证失败：lower='+removedLowerTriangles+', upper='+keptUpperTriangles+', cut='+clippedTriangles);
      const clips={walk:walk.animations[0],jog:jog.animations[0],idle:idle.animations[0],attack:attack.animations[0]};
      // v072: lightweight foot planting on imported ankle/foot bones.
      footPlanters=[];rig.traverse(o=>{if(!o.isBone||!/foot|ankle/i.test(o.name)||/toe/i.test(o.name))return;const side=/(right|_r|r$)/i.test(o.name)?1:/(left|_l|l$)/i.test(o.name)?-1:0;if(side)footPlanters.push({bone:o,side,basePosition:o.position.clone(),planted:false,x:0,z:0,correction:new THREE.Vector3()})});
@@ -1653,7 +1668,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      const capeGeo=new THREE.PlaneGeometry(.66,1.08,32,48),cape=new THREE.Mesh(capeGeo,clothMain);cape.name='continuous-back-cape';cape.castShadow=true;window.wardrobeScene.add(cape);const axisY=new THREE.Vector3(0,1,0),axisZ=new THREE.Vector3(0,0,1),jointA=new THREE.Vector3(),jointB=new THREE.Vector3(),jointDir=new THREE.Vector3(),jointMid=new THREE.Vector3(),forwardWorld=new THREE.Vector3();
      const torsoBone=rig.getObjectByName('spine_02'),pelvisBone=rig.getObjectByName('pelvis');
      if(!torsoBone||!pelvisBone)throw new Error('衣服躯干骨骼缺失');
-     const skirtProfile=[new THREE.Vector2(.215,-.92),new THREE.Vector2(.235,-.78),new THREE.Vector2(.245,-.48),new THREE.Vector2(.238,-.18),new THREE.Vector2(.225,.12),new THREE.Vector2(.215,.34)];
+     const skirtProfile=[new THREE.Vector2(.165,-.92),new THREE.Vector2(.178,-.78),new THREE.Vector2(.192,-.48),new THREE.Vector2(.198,-.18),new THREE.Vector2(.194,.12),new THREE.Vector2(.18,.34)];
      const skirtGeo=new THREE.LatheGeometry(skirtProfile,64);skirtGeo.computeVertexNormals();
      const robeSkirt=new THREE.Mesh(skirtGeo,clothMain);robeSkirt.name='black-full-length-robe-skirt';robeSkirt.castShadow=true;robeSkirt.receiveShadow=true;robeSkirt.frustumCulled=false;pelvisBone.add(robeSkirt);robeSkirt.position.set(0,-.08,0);robeSkirt.renderOrder=3;
      const skirtFront=new THREE.Mesh(new THREE.BoxGeometry(.018,.94,.018),clothGold);skirtFront.name='robe-front-silver-piping';robeSkirt.add(skirtFront);skirtFront.position.set(0,-.25,.335);
@@ -1682,8 +1697,8 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
       torsoBone.getWorldPosition(jointA);pelvisBone.getWorldPosition(jointB);root.worldToLocal(jointA);root.worldToLocal(jointB);
       jointDir.copy(jointA).sub(jointB);const torsoLength=jointDir.length();
       if(torsoLength>.05){
-       jointDir.normalize();jointMid.copy(jointA).add(jointB).multiplyScalar(.5).addScaledVector(jointDir,-.30);
-       robeMesh.position.copy(jointMid);robeMesh.quaternion.setFromUnitVectors(axisY,jointDir);robeMesh.scale.set(1,torsoLength+.60,1);
+       jointDir.normalize();jointMid.copy(jointA).add(jointB).multiplyScalar(.5);
+       robeMesh.position.copy(jointMid);robeMesh.quaternion.setFromUnitVectors(axisY,jointDir);robeMesh.scale.set(1,torsoLength,1);
        waistBand.position.copy(jointB);waistBand.quaternion.setFromUnitVectors(axisZ,jointDir);
        waistKnot.position.copy(jointB).addScaledVector(jointDir,.035);forwardWorld.set(0,0,1).applyQuaternion(rig.quaternion);cape.position.copy(jointA).addScaledVector(jointDir,-.40).addScaledVector(forwardWorld,-.24);cape.quaternion.copy(rig.quaternion);const cp=capeGeo.attributes.position;for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),w=(.525-y)/1.05;cp.setZ(i,-.08*w-.045*w*Math.sin(x*24+time*4)-.14*w*player.gait)}cp.needsUpdate=true;capeGeo.computeVertexNormals();waistKnot.position.addScaledVector(forwardWorld,.245);
        collar.position.copy(jointA);collar.quaternion.setFromUnitVectors(axisZ,jointDir);
@@ -1698,7 +1713,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 
      cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
      for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);if(name==='attack'){cc0Actions[name].setLoop(THREE.LoopOnce,1);cc0Actions[name].clampWhenFinished=true}else cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
-     for(let i=0;i<3;i++){for(const prefix of ['attack','cast']){const clip=clips.attack.clone();clip.name=prefix+i;for(const track of clip.tracks){if(!track.name.endsWith('.quaternion'))continue;const q=new THREE.Quaternion(),base=new THREE.Quaternion(),offset=new THREE.Quaternion(),axes=[new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0)],axis=axes[i];base.fromArray(track.values,0);for(let k=0;k<track.times.length;k++){const p=track.times[k]/Math.max(.001,clip.duration),w=Math.sin(p*Math.PI);q.fromArray(track.values,k*4);q.slerp(base,.34).normalize();const name=track.name.toLowerCase(),shoulder=name.includes('upperarm')||name.includes('clavicle'),elbow=name.includes('lowerarm')||name.includes('hand_'),torso=name.includes('spine');if(shoulder||elbow||torso){const shoulderAmp=[.20,-.17,.22][i],elbowAmp=[-.16,.24,-.13][i],torsoAmp=[.055,-.095,.13][i],amp=(shoulder?shoulderAmp:elbow?elbowAmp:torsoAmp)*(prefix==='cast'?.58:1);offset.setFromAxisAngle(axis,w*amp);q.multiply(offset).normalize()}q.toArray(track.values,k*4)}}const action=cc0Mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;cc0Actions[prefix+i]=action}}cc0Actions.idle.play();cc0Active='idle';weaponHand=rig.getObjectByName('hand_r')||Array.from(bones).map(n=>rig.getObjectByName(n)).find(o=>o&&/hand.*r|right.*hand/i.test(o.name));if(!weaponHand)throw new Error('高精度人物缺少右手武器骨骼');weaponHand.attach(playerSword);playerSword.position.set(.015,-.025,.025);playerSword.rotation.set(0,0,-.20);playerSword.scale.setScalar(.72);playerSword.visible=true;wardrobeUpdate();rig.visible=true;window.wardrobeScene.visible=true;window.sxCharacterStatus={state:'active',model:'humanoid-base.glb',rigVisible:rig.visible,strictQualityOnly:true,legacyPlayerRigRemoved:true,wardrobeVisible:window.wardrobeScene.visible,wardrobeParts:window.wardrobeScene.children.length+1,removedLowerTriangles,keptUpperTriangles,hiddenLowerMeshes,waistCutY,skirtAttachedTo:pelvisBone.name,weaponBone:weaponHand.name};badge.textContent='Three.js · 单一高精度人物与道袍已启用';
+     for(let i=0;i<3;i++){for(const prefix of ['attack','cast']){const clip=clips.attack.clone();clip.name=prefix+i;for(const track of clip.tracks){if(!track.name.endsWith('.quaternion'))continue;const q=new THREE.Quaternion(),base=new THREE.Quaternion(),offset=new THREE.Quaternion(),axes=[new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0)],axis=axes[i];base.fromArray(track.values,0);for(let k=0;k<track.times.length;k++){const p=track.times[k]/Math.max(.001,clip.duration),w=Math.sin(p*Math.PI);q.fromArray(track.values,k*4);q.slerp(base,.34).normalize();const name=track.name.toLowerCase(),shoulder=name.includes('upperarm')||name.includes('clavicle'),elbow=name.includes('lowerarm')||name.includes('hand_'),torso=name.includes('spine');if(shoulder||elbow||torso){const shoulderAmp=[.20,-.17,.22][i],elbowAmp=[-.16,.24,-.13][i],torsoAmp=[.055,-.095,.13][i],amp=(shoulder?shoulderAmp:elbow?elbowAmp:torsoAmp)*(prefix==='cast'?.58:1);offset.setFromAxisAngle(axis,w*amp);q.multiply(offset).normalize()}q.toArray(track.values,k*4)}}const action=cc0Mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;cc0Actions[prefix+i]=action}}cc0Actions.idle.play();cc0Active='idle';weaponHand=rig.getObjectByName('hand_r')||Array.from(bones).map(n=>rig.getObjectByName(n)).find(o=>o&&/hand.*r|right.*hand/i.test(o.name));if(!weaponHand)throw new Error('高精度人物缺少右手武器骨骼');weaponHand.attach(playerSword);playerSword.position.set(.015,-.025,.025);playerSword.rotation.set(0,0,-.20);playerSword.scale.setScalar(.72);playerSword.visible=true;wardrobeUpdate();rig.visible=true;window.wardrobeScene.visible=true;window.sxCharacterStatus={state:'active',model:'humanoid-base.glb',rigVisible:rig.visible,strictQualityOnly:true,legacyPlayerRigRemoved:true,wardrobeVisible:window.wardrobeScene.visible,wardrobeParts:window.wardrobeScene.children.length+1,removedLowerTriangles,keptUpperTriangles,clippedTriangles,hiddenLowerMeshes,waistCutY,skirtAttachedTo:pelvisBone.name,weaponBone:weaponHand.name};badge.textContent='Three.js · 单一高精度人物与道袍已启用';
      const weaponHolder=new THREE.Group();weaponHolder.name='animated-right-hand-weapon-holder';scene.add(weaponHolder);
      weaponHolder.visible=false;
      const trailMax=18,trailPositions=new Float32Array(trailMax*2*3),trailGeometry=new THREE.BufferGeometry(),trailIndices=[];for(let i=0;i<trailMax-1;i++){const a=i*2,b=a+1,c=a+2,d=a+3;trailIndices.push(a,b,c,b,d,c)}trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3));trailGeometry.setIndex(trailIndices);trailGeometry.setDrawRange(0,0);
@@ -1729,4 +1744,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v094/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v095/100</div></body></html>
