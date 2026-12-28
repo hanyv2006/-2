@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v025/100 Babylon.js 迁移版</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v026/100 Babylon.js 迁移版</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1438,7 +1438,7 @@ let right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)],shift=.64, center=[play
 // Fixed valley mesh.
 if(locSurface!==null)gl.uniform1f(locSurface,1);if(locDetail!==null)gl.uniform1f(locDetail,quality*.5);if(locClock!==null)gl.uniform1f(locClock,time%1000);gl.uniform1f(locLit,0);gl.uniform1f(locAlpha,1);gl.uniformMatrix4fv(locM,false,vp);gl.bindBuffer(gl.ARRAY_BUFFER,worldBuf);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,enhanced?36:24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,enhanced?36:24,12);if(enhanced){gl.enableVertexAttribArray(locN);gl.vertexAttribPointer(locN,3,gl.FLOAT,false,36,24)}else gl.disableVertexAttribArray(locN);if(enhanced)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,worldIndex);drawValley(vp);if(locSurface!==null)gl.uniform1f(locSurface,0);
 // Contact shadows.
-contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);drawCharacter();draw16();if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
+contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);if(!window.sxBabylonMigration?.ready)drawCharacter();draw16();if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
 if(trial||sectDistance(gate17)<21){let X=trial?48:0,Z=trial?48:29,Y=ground(X,Z);groundRing(X,Z,trial?4.9:1.5,[.39,.94,.89],.86);for(let j=0;j<14;j++){let a=j*6.283/14+time;ell([X+cos(a)*(trial?4.9:1.23),Y+(trial?.4:1.53)+sin(a)*(trial?.24:1.29),Z+(trial?4.9*sin(a):0)],[.063,.087,.062],[.54,.99,.94],0,false)}}
 for(let e of enemies){if((e.alive||e.death>0)&&hypot(e.x-player.x,e.z-player.z)<22){contactShadow(e,.34*e.scale,.62*e.scale);drawWolf(e);if(e.alive&&e.attack>=0&&e.attack<.43)groundRing(e.x,e.z,1.12*e.scale,[1,.43,.16],.47+.25*Math.sin(time*20));else if(e.alive&&e===enemy&&player.locked)groundRing(e.x,e.z,.91,[.93,.76,.36],.45)}}
 for(let r of resources){if(r.cooldown>0||hypot(r.x-player.x,r.z-player.z)>14)continue;let y=ground(r.x,r.z);if(r.type==='herb'){for(let i=0;i<4;i++){let a=i*1.57;segment([r.x,y+.02,r.z],[r.x+cos(a)*.14,y+.38,r.z+sin(a)*.14],.038,.024,[.25,.68,.32],sphere)}ell([r.x,y+.43,r.z],[.09,.07,.09],[.75,.95,.40],time,false)}else{ell([r.x,y+.15,r.z],[.24,.19,.22],[.38,.48,.52]);for(let i=0;i<3;i++){let a=i*2.1;segment([r.x+cos(a)*.09,y+.15,r.z+sin(a)*.09],[r.x+cos(a)*.15,y+.39,r.z+sin(a)*.15],.07,.065,[.61,.84,.93],boxMesh)}}groundRing(r.x,r.z,.36,r.type==='herb'?[.40,.77,.33]:[.43,.75,.92],.35+.13*sin(time*2))}
@@ -1449,7 +1449,7 @@ for(const b of bolts){ell(b.p,[.14,.14,.14],[.35,.85,1],0,false);ell(add(b.p,mul
 drawTrail();positionHUD();try{worldLabels()}catch(e){}}
 let last=performance.now(),lastPausedRender=-1000,lastPauseWidth=0,lastPauseHeight=0;
 let nextWorldRender=0;
-function frame(now){let dt=clamp((now-last)/1000,0,.10);last=now;
+function frame(now){let dt=clamp((now-last)/1000,0,.10);last=now;if(window.sxBabylonMigration?.ready)window.sxBabylonMigration.update(dt);
  if(gl.isContextLost&&gl.isContextLost()){window.sxBoot.fail('图形上下文丢失，请尝试兼容模式。');return}
  if(panelMode||$('breakmodal').style.display==='block'){nextWorldRender=0;if(now-lastPausedRender>200||canvas.clientWidth!==lastPauseWidth||canvas.clientHeight!==lastPauseHeight){lastPausedRender=now;lastPauseWidth=canvas.clientWidth;lastPauseHeight=canvas.clientHeight;render()}requestAnimationFrame(frame);return}
  while(dt>0.00001){let slice=Math.min(dt,.0167);dt-=slice;if(hitPause>0){hitPause=Math.max(0,hitPause-slice);step(slice*.12)}else step(slice)}
@@ -1512,31 +1512,54 @@ for(let ev of ['pointerdown','pointermove','pointerup','pointercancel','click'])
 window.addEventListener('resize',paint20);window.addEventListener('blur',()=>drag20=null);paint20()
 
 
-// v025 Babylon.js migration bridge: isolated WebGL2 validation; legacy gameplay remains intact.
+// v026 Babylon.js player-render migration; legacy WebGL remains fallback.
 (function(){
- const badge=document.createElement('div');
- badge.id='babylonBridgeStatus';
+ const badge=document.createElement('div');badge.id='babylonBridgeStatus';
  badge.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9998;padding:5px 8px;border-radius:8px;background:#102322d9;color:#d9e9d8;font:10px system-ui;pointer-events:none';
- badge.textContent='Babylon.js 迁移检测中…';document.body.appendChild(badge);
- const probe=document.createElement('canvas');
- probe.width=2;probe.height=2;probe.style.cssText='position:fixed;width:2px;height:2px;left:-10px;top:-10px;opacity:0;pointer-events:none';
- document.body.appendChild(probe);
- const script=document.createElement('script');
- script.src='https://cdn.babylonjs.com/babylon.js';
- script.onload=function(){
-  try{
-   const engine=new BABYLON.Engine(probe,true,{disableWebGL2Support:false,doNotHandleContextLost:true,preserveDrawingBuffer:false});
-   const scene=new BABYLON.Scene(engine);
-   const camera=new BABYLON.FreeCamera('migrationCamera',new BABYLON.Vector3(0,0,-4),scene);
-   camera.setTarget(BABYLON.Vector3.Zero());
-   const light=new BABYLON.HemisphericLight('migrationLight',new BABYLON.Vector3(0,1,0),scene);
-   const test=BABYLON.MeshBuilder.CreateSphere('migrationProbe',{diameter:1},scene);
-   badge.textContent='Babylon.js 已加载 · '+(engine.webGLVersion===2?'WebGL 2':'WebGL 兼容模式')+' · 迁移桥接';
-   window.sxBabylonMigration={engine,scene,camera,light,test,ready:true};
-   engine.runRenderLoop(function(){scene.render()});
-  }catch(e){badge.textContent='Babylon.js 初始化失败 · 保留原引擎';console.warn('Babylon migration probe failed',e)}
- };
- script.onerror=function(){badge.textContent='Babylon.js CDN 不可用 · 原版继续运行'};
+ badge.textContent='Babylon.js 主角迁移加载中…';document.body.appendChild(badge);
+ const layer=document.createElement('canvas');layer.id='babylonPlayerCanvas';
+ layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:.5;pointer-events:none;background:transparent';
+ document.body.insertBefore(layer,document.getElementById('hud'));
+ const script=document.createElement('script');script.src='https://cdn.babylonjs.com/babylon.js';
+ script.onload=function(){try{
+  const engine=new BABYLON.Engine(layer,true,{alpha:true,stencil:false,preserveDrawingBuffer:false});
+  const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(0,0,0,0);
+  const cam=new BABYLON.FreeCamera('playerCamera',new BABYLON.Vector3(0,3,-6),scene);cam.fov=.92;cam.minZ=.1;cam.maxZ=100;
+  const hemi=new BABYLON.HemisphericLight('skyLight',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.05;
+  const key=new BABYLON.DirectionalLight('robeLight',new BABYLON.Vector3(-.5,-1,.4),scene);key.intensity=.55;
+  const root=new BABYLON.TransformNode('cultivator',scene);
+  const mat=(n,c)=>{const m=new BABYLON.StandardMaterial(n,scene);m.diffuseColor=BABYLON.Color3.FromHexString(c);m.specularColor=new BABYLON.Color3(.3,.27,.2);return m};
+  const blue=mat('blueSilk','#243e58'),dark=mat('robeShadow','#101e31'),jade=mat('jade','#17615d'),gold=mat('gold','#c9a45b'),skin=mat('skin','#e4bd9a'),hair=mat('hair','#171923'),steel=mat('steel','#b8c6cc');
+  function part(n,k,o,m,p,sc){const x=k==='sphere'?BABYLON.MeshBuilder.CreateSphere(n,o,scene):k==='cylinder'?BABYLON.MeshBuilder.CreateCylinder(n,o,scene):BABYLON.MeshBuilder.CreateBox(n,o,scene);x.parent=root;x.material=m;x.position.set(...p);if(sc)x.scaling.set(...sc);return x}
+  part('longBlueRobe','cylinder',{height:1.35,diameterTop:.48,diameterBottom:.88,tessellation:24},blue,[0,.83,0]);
+  part('innerRobe','cylinder',{height:1.12,diameterTop:.22,diameterBottom:.28,tessellation:18},dark,[0,.85,.19]);
+  part('goldSash','cylinder',{height:.105,diameter:.59,tessellation:24},gold,[0,.91,0]);
+  part('jadeCollar','sphere',{diameter:1},jade,[0,1.48,.015],[.31,.19,.25]);
+  part('face','sphere',{diameter:1},skin,[0,1.72,.015],[.19,.25,.18]);
+  part('hairCap','sphere',{diameter:1},hair,[0,1.91,-.015],[.22,.16,.21]);
+  part('hairTail','cylinder',{height:.55,diameterTop:.07,diameterBottom:.13,tessellation:10},hair,[0,1.64,-.20]);
+  for(const side of [-1,1]){
+   part('shoulder'+side,'sphere',{diameter:1},blue,[side*.29,1.38,0],[.23,.17,.23]);
+   part('goldShoulder'+side,'box',{width:.27,height:.07,depth:.24},gold,[side*.29,1.49,0]);
+   part('sleeve'+side,'cylinder',{height:.53,diameterTop:.19,diameterBottom:.27,tessellation:12},blue,[side*.38,1.12,0]);
+   part('hand'+side,'sphere',{diameter:.13},skin,[side*.39,.83,.02]);
+   part('robePanel'+side,'box',{width:.18,height:.91,depth:.035},dark,[side*.14,.48,.24]);
+   part('goldTrim'+side,'box',{width:.025,height:.86,depth:.012},gold,[side*.14,.48,.265]);
+  }
+  part('sword','box',{width:.045,height:.95,depth:.025},steel,[.49,1.13,.12]).rotation.z=-.18;
+  part('swordGuard','box',{width:.23,height:.045,depth:.06},gold,[.49,.67,.12]);
+  let phase=0;
+  window.sxBabylonMigration={engine,scene,root,ready:true,update:function(dt){
+   const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)],center=[player.x+right[0]*.64,floorOf(player)+player.y+1.20,player.z+right[2]*.64],h=Math.cos(camera.pitch)*camera.distance;
+   const eye=[center[0]+Math.sin(camera.yaw)*h,center[1]+Math.sin(camera.pitch)*camera.distance,center[2]+Math.cos(camera.yaw)*h];
+   cam.position.set(...eye);cam.setTarget(new BABYLON.Vector3(...center));root.position.set(player.x,floorOf(player)+player.y,player.z);root.rotation.y=player.yaw;
+   const moving=player.gait>.04;phase+=dt*(moving?9:1);root.position.y+=moving?Math.abs(Math.sin(phase*2))*.025:0;
+   root.getChildMeshes().forEach(m=>{if(m.name.startsWith('sleeve'))m.rotation.z=Math.sin(phase+(m.name.endsWith('-1')?0:Math.PI))*(moving?.10:.025)});
+   engine.resize();scene.render();
+  }};
+  badge.textContent='Babylon.js 已接管主角绘制 · WebGL '+engine.webGLVersion;
+ }catch(e){badge.textContent='Babylon.js 初始化失败 · 原版角色继续显示';console.error(e)}};
+ script.onerror=()=>{badge.textContent='Babylon.js CDN 不可用 · 原版角色继续显示'};
  document.head.appendChild(script);
 })();
 
