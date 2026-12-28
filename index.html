@@ -8,7 +8,7 @@
 #panel{display:none;position:fixed;inset:8%;z-index:7;background:#14232bee;border:1px solid #c5a76b;border-radius:16px;padding:18px;overflow:auto}#panel h2{margin-top:0}#panel button{margin:5px}.item{padding:10px;border:1px solid #ffffff25;border-radius:9px;margin:7px 0}.item small{color:#b9aa8d}
 #rotate{display:none;position:fixed;inset:0;background:#101820ee;z-index:10;text-align:center;padding-top:35vh;font-size:20px}
 #version{position:fixed;bottom:5px;right:10px;color:#d3c49f88;font-size:9px;z-index:3}
-@media(orientation:portrait){#rotate{display:block}}
+@media(max-width:520px){#hud{width:47vw;padding:7px 8px}#hud #stats{font-size:10px;white-space:normal;line-height:1.35}#top{gap:3px;right:6px}#top button{padding:7px 6px;font-size:10px}#actions{right:10px;bottom:12px;gap:7px}#actions button{width:58px;height:58px;font-size:11px}#stick{width:112px;height:112px;left:14px;bottom:12px}#knob{left:30px;top:30px;width:48px;height:48px}#tip{left:132px;bottom:9px;font-size:9px}}
 </style></head><body><div id="world"></div>
 <div id="hud"><b>秘境猎宝 · Three.js</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
 <div id="top"><button id="inventory">背包</button><button id="map">地图</button><button id="save">存档</button><button id="quality">画质</button></div>
