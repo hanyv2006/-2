@@ -140,6 +140,22 @@ function rebuildWeaponModel(){
 }
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,24),new THREE.MeshBasicMaterial({color:0x172019,transparent:true,opacity:.4}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.04;hero.add(shadow);
 const gltfLoader=new GLTFLoader();let playerMixer=null,playerActions=null,playerMotion='idle',combatActions={};
+const ENV_ASSET_BASE='https://raw.githubusercontent.com/syuhei176/ai-game-assets/main/models/environment/';
+function scatterGLB(url,count,scaleMin,scaleMax,kind){
+ gltfLoader.load(url,g=>{
+  const source=g.scene;source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  for(let i=0;i<count;i++){
+   const obj=source.clone(true),a=i*12.9898+(kind==='tree'?2:7),x=Math.sin(a*1.73)*155,z=Math.cos(a*2.31)*155;
+   if(Math.abs(x)<13&&z<24&&z>-105)continue;
+   const s=scaleMin+(i%7)/6*(scaleMax-scaleMin);obj.position.set(x,0,z);obj.scale.setScalar(s);obj.rotation.y=i*2.399;scene.add(obj)
+  }
+  console.info('CC0 environment asset loaded:',kind,count)
+ },undefined,e=>console.warn('Environment asset fallback:',kind,e))
+}
+scatterGLB(ENV_ASSET_BASE+'tree_pine.glb',24,1.7,3.2,'pine tree');
+scatterGLB(ENV_ASSET_BASE+'tree_oak.glb',16,1.5,2.7,'oak tree');
+scatterGLB(ENV_ASSET_BASE+'rock_large.glb',18,1.2,3.4,'large rock');
+
 const CC0_ANIM_ZIP='https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_GLB.zip';
 async function loadCC0CombatAnimations(model){
  try{
@@ -167,9 +183,10 @@ gltfLoader.load('https://raw.githubusercontent.com/programasweights/avatar/main/
  const model=g.scene;model.scale.setScalar(1.35);model.rotation.y=0;
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.min(.82,o.material.roughness??.8);o.material.metalness=Math.max(.08,o.material.metalness??0);o.material.needsUpdate=true}}});
  hero.add(model);loadCC0CombatAnimations(model);torso.visible=false;head.visible=false;armL.visible=false;armR.visible=false;legL.visible=false;legR.visible=false;sword.visible=false;
- playerMixer=new THREE.AnimationMixer(model);const clips=g.animations;
+ if(g.animations&&g.animations.length){playerMixer=new THREE.AnimationMixer(model);const clips=g.animations;
  const idle=clips.find(a=>/idle/i.test(a.name))||clips[0],walk=clips.find(a=>/walk/i.test(a.name))||idle,run=clips.find(a=>/run/i.test(a.name))||walk;
- playerActions={idle:playerMixer.clipAction(idle),walk:playerMixer.clipAction(walk),run:playerMixer.clipAction(run)};playerActions.idle.play();say('Quaternius CC0 人物模型已加载');
+ playerActions={idle:playerMixer.clipAction(idle),walk:playerMixer.clipAction(walk),run:playerMixer.clipAction(run)};playerActions.idle.play()}
+ say('Quaternius CC0 人物模型已加载');
 },undefined,e=>{console.warn('Soldier GLB failed',e);say('主角模型加载失败，保留兼容模型')});
 function setPlayerMotion(name){if(!playerActions||playerMotion===name)return;const next=playerActions[name]||playerActions.idle,prev=playerActions[playerMotion]||playerActions.idle;next.reset().play();if(prev!==next)prev.crossFadeTo(next,.22,false);playerMotion=name}
 let activeCombatAction=null,combatActionUntil=0;
