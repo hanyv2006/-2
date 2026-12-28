@@ -181,3 +181,13 @@
 - 防复发：删除模块/角色系统时，必须全局搜索被删除工厂函数的所有调用点；检查未使用变量和旧系统残留；初始化关键路径禁止保留无调用方的历史代码。
 - 回归：确认 `mat(` 调用数为 0；确认旧人物标识符 `originalRig/originalPart/bodyArms/bodyLegs` 不存在；确认新模型加载链路、`wardrobeUpdate`、右手武器挂点和唯一 rig 状态仍存在；安卓首帧不再显示 `THREE bootstrap` 错误。
 - 状态：v090 源码修复和本台账已提交；Pages 部署及安卓视觉验收待完成。
+
+
+## BUG-019 · v090 修复 mat 后再次暴露 steel 未定义；旧 B18 玩家绘制系统并未真正删除
+- 现象：安卓 v090 显示 `THREE bootstrap` 阶段 `construct player weapon prop: steel is not defined`，新人物初始化再次中断，屏幕仍显示原版人物。用户要求一次性修复。
+- 根因 A：v090 只删除了旧材质声明，却保留玩家剑构造代码对 `steel`、`gold`、`hair` 的隐式依赖，产生新的 ReferenceError。
+- 根因 B：v089/v090 的历史修复说明称旧玩家模型已删除，但完整旧 B18 角色渲染器（约 325 KB，包含旧模型网格、衣服、头发、IK 肢体和挥剑动画）实际上仍存在；这使旧人物系统仍可在旧 WebGL canvas 路径被调用，之前的删除结论不准确。
+- 修复（v091）：彻底移除旧 `const cloth...` 至 `drawGuardGlow` 之前的整段 B18 玩家模型、网格资源、服装、IK 和旧挥剑动作；`drawCharacter()` 仅保留空壳，防止旧渲染循环引用缺失函数。新 GLB 玩家仍是唯一玩家身体。为玩家剑独立创建 `swordSteel/swordGold/swordDark` 材质，不依赖旧玩家材质变量。NPC、怪物、地形、战斗逻辑保留。
+- 防复发：删除玩家系统时，必须按调用链检查 `drawCharacter`、模型资源常量、IK、材质与武器构造，不能仅删除旧 rig 创建段；所有新道具必须自行声明材质，不得依赖已移除玩家模块的变量。任何“已删除旧模型”结论必须由源码全局搜索和体积/符号审计支持。
+- 回归：两个内嵌 script 均通过 `new Function` 语法解析；`steel`、`originalRig`、`poseKey`、`solveLimb`、`swingTwist` 等旧玩家依赖已无可执行引用；确认玩家剑使用 `swordSteel/swordGold/swordDark`；确认唯一 GLB rig、服装更新、右手武器挂点仍在；Actions deploy-pages 成功后再安卓实机检查无旧人物、无重叠、无 `THREE bootstrap` 错误。
+- 状态：v091 源码和本条台账待提交；Actions 部署运行中；安卓实机验收待完成。
