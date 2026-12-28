@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>秘境猎宝 · 横屏动作版 v2.1.0</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>秘境猎宝 · 横屏动作版 v2.2.0</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f3e7ce;font-family:system-ui}#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
 #mainMenu{position:fixed;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 35%,#405d48b8 0%,#14231de8 48%,#080e12f5 100%);backdrop-filter:blur(3px);color:#f5e6c6}
@@ -48,11 +48,11 @@ body.menu-open #hud,body.menu-open #top,body.menu-open #stick,body.menu-open #ac
 }
 </style></head><body><div id="world"></div>
 <div id="mainMenu"><div class="menu-mark">秘境猎宝</div><div class="menu-sub">MYSTIC HUNT · THREE-D ACTION RPG</div><div class="menu-card"><div>当前版本 <b>v1.6.0</b></div><div>迷雾林地 · 修仙动作冒险</div><div class="menu-line"></div><button id="startGame">开始探索</button><button id="continueGame">继续冒险</button><div class="menu-note">左侧移动 · 右侧转镜头 · 自由探索秘境</div></div><div class="menu-foot">Three.js · WebGL 2 · CC0 素材增强</div></div>
-<div id="hud"><b>秘境猎宝 · v2.1.0</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
+<div id="hud"><b>秘境猎宝 · v2.2.0</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
 <div id="top"><button id="inventory">背包</button><button id="map">地图</button><button id="save">存档</button><button id="quality">画质</button><button id="gear">装备</button><button id="quest">任务</button><button id="cultivate">修炼</button><button id="technique">功法</button></div>
 <div id="stick"><div id="knob"></div></div><div id="tip">左侧移动 · 右侧转镜头 · 锁定目标后近战攻击</div>
 <div id="actions"><button id="attack">攻击</button><button id="skill">技能</button><button id="dodge">闪避</button><button id="jump">跳跃</button><button id="target">锁定</button><button id="potion">药水</button></div>
-<div id="targetInfo">未锁定目标</div><div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate"><div class="rotate-card"><div style="font-size:42px">↔</div><b>横屏体验更佳</b><p>请将手机旋转至横向</p><button id="enterLandscape">尝试切换横屏</button></div></div><div id="version">v2.1.0</div>
+<div id="targetInfo">未锁定目标</div><div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate"><div class="rotate-card"><div style="font-size:42px">↔</div><b>横屏体验更佳</b><p>请将手机旋转至横向</p><button id="enterLandscape">尝试切换横屏</button></div></div><div id="version">v2.2.0</div>
 <script type="module">
 let THREE,GLTFLoader,SkeletonUtils;
 
@@ -85,7 +85,7 @@ const sun=new THREE.DirectionalLight(0xffe2b1,2.2);sun.position.set(-25,40,18);s
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const groundMat=mat(0x526348);const groundGeo=new THREE.PlaneGeometry(420,420,180,180);const pos=groundGeo.attributes.position;
 function terrainHeight(x,z){const ridge=Math.sin(x*.027+Math.sin(z*.018)*1.7)*.9+Math.cos(z*.031-x*.012)*.65;const rolling=Math.sin(x*.075)*.32+Math.cos(z*.061)*.28;const hillMask=Math.max(0,Math.sin(x*.014+z*.011)*.5+.5);return ridge*hillMask+rolling+Math.sin((x+z)*.11)*.07}
-for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getY(i);pos.setZ(i,terrainHeight(x,z))}groundGeo.computeVertexNormals();const ground=new THREE.Mesh(groundGeo,groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+for(let i=0;i<pos.count;i++){const x=pos.getX(i),localY=pos.getY(i);pos.setZ(i,terrainHeight(x,-localY))}groundGeo.computeVertexNormals();const ground=new THREE.Mesh(groundGeo,groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const terrainTextureLoader=new THREE.TextureLoader();
 terrainTextureLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_diff_2k.jpg',tex=>{tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(42,42);tex.colorSpace=THREE.SRGBColorSpace;groundMat.map=tex;groundMat.color.set(0xffffff);groundMat.roughness=.96;groundMat.needsUpdate=true;say('森林地表材质已载入')},undefined,e=>console.warn('Forest texture fallback',e));
 const grid=new THREE.GridHelper(420,84,0x83906d,0x68775c);grid.position.y=.015;grid.material.transparent=true;grid.material.opacity=.12;scene.add(grid);
@@ -121,15 +121,25 @@ function fitModelToGround(model,targetHeight=2.65){
  bounds.setFromObject(model);model.position.y-=bounds.min.y;model.updateMatrixWorld(true);
  return {height:targetHeight,sourceHeight:height,groundOffset:-bounds.min.y};
 }
-function getGroundY(x,z){return terrainHeight(x,z)}
+const GROUND_PROBE_OFFSETS=[[0,0],[.28,0],[-.28,0],[0,.28],[0,-.28]];
+function getGroundY(x,z,radius=.28){
+ let y=terrainHeight(x,z);
+ for(let i=1;i<GROUND_PROBE_OFFSETS.length;i++){const o=GROUND_PROBE_OFFSETS[i];y=Math.max(y,terrainHeight(x+o[0],z+o[1]))}
+ return y
+}
+function getGroundNormal(x,z){
+ const e=.18,dx=terrainHeight(x+e,z)-terrainHeight(x-e,z),dz=terrainHeight(x,z+e)-terrainHeight(x,z-e);
+ return new THREE.Vector3(-dx/(2*e),1,-dz/(2*e)).normalize()
+}
 function keepRootOnGround(object,y=getGroundY(object.position.x,object.position.z)){object.position.y=y;object.updateMatrixWorld(true)}
+
 const PLAYER_CAPSULE={radius:.38,height:1.72};
 function clampWorldPosition(x,z,radius=PLAYER_CAPSULE.radius){
  const limit=207;return {x:THREE.MathUtils.clamp(x,-limit+radius,limit-radius),z:THREE.MathUtils.clamp(z,-limit+radius,limit-radius)}
 }
 function placeHeroOnTerrain(){
  const p=clampWorldPosition(px,pz);px=p.x;pz=p.z;
- hero.position.set(px,getGroundY(px,pz)+Math.max(0,jumpY),pz);
+ hero.position.set(px,getGroundY(px,pz,PLAYER_CAPSULE.radius)+Math.max(0,jumpY),pz);
 }
 
 
