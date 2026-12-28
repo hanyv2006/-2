@@ -230,3 +230,9 @@
 - 静态回归：两个内嵌 JS 脚本均通过 new Function 语法检查；新模型 URL 固定 commit；Walk/Run/Idle_Sword/Sword_Attack 资源映射存在；Root 重命名与缺失骨骼轨道过滤存在；多材质 group 重建存在；授权说明文件存在。
 - 限制与验收：当前候选仍穿 T 恤和牛仔裤，靠腰线裁剪及黑白袍覆盖；尚未制作独立高分辨率修仙服装网格，也未完成 Android 实机外观/动作验收。远程模型加载依赖 jsDelivr 可用性。不得把静态代码检查说成实机通过。
 - 状态：v098 源码与许可说明已提交；GitHub Actions 部署待完成；手机实机验收待用户刷新后提供截图。
+
+
+## CHARACTER-REBUILD-002 · v099：黑色长袍与背部披风增加织物纹理
+- 修复/优化：为黑色长袍、袖子和连续背部披风增加本地 CanvasTexture 编织纹理与独立 bump 纹理；重复平铺、各向异性过滤，纹理在浏览器本地生成，不新增外部贴图下载，也不依赖额外资产。
+- 兼容：继续使用 Three.js r124 与 WebGL 1.0 支持的 CanvasTexture、MeshStandardMaterial map/bumpMap；纹理分辨率 256×256，控制移动端开销。
+- 状态：v099 源码已提交；语法与部署检查待本次 Actions 完成；Android 实机外观仍待用户截图确认。
