@@ -1948,14 +1948,14 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    try{
     if(!THREE.GLTFLoader)throw new Error('GLTFLoader unavailable');
     const gltfLoader=new THREE.GLTFLoader();
-    const base='https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/main/static/assets/';
+    const base='./assets/animations/';
     const loadGLB=url=>new Promise((resolve,reject)=>gltfLoader.load(url,resolve,undefined,reject));
     Promise.all([
-     loadGLB(base+'human/variations/sintel.glb'),
-     loadGLB(base+'human/animations/walk.glb'),
-     loadGLB(base+'human/animations/jog.glb'),
-     loadGLB(base+'human/animations/idle-sword.glb'),
-     loadGLB(base+'human/animations/sword-attack.glb')
+     loadGLB(base+'humanoid-base.glb'),
+     loadGLB(base+'walk.glb'),
+     loadGLB(base+'jog.glb'),
+     loadGLB(base+'idle-sword.glb'),
+     loadGLB(base+'sword-attack.glb')
     ]).then(([model,walk,jog,idle,attack])=>{
      const rig=model.scene;rig.name='cc0-mesh2motion-humanoid';
      const bounds=new THREE.Box3().setFromObject(rig),height=Math.max(.001,bounds.max.y-bounds.min.y),fit=1.82/height;
