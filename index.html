@@ -200,7 +200,7 @@ function spawnSlashSprite(position,color,scale=2){
  let t=0;const tick=()=>{t+=.08;mesh.scale.setScalar(1+t*.55);material.opacity=Math.max(0,.92-t);if(t<.9)requestAnimationFrame(tick);else{scene.remove(mesh);mesh.geometry.dispose();material.dispose()}};tick()
 }
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,24),new THREE.MeshBasicMaterial({color:0x172019,transparent:true,opacity:.4}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.04;hero.add(shadow);
-const gltfLoader=new GLTFLoader();let playerMixer=null,playerActions=null,playerMotion='idle',combatActions={};
+let heroModelRoot=null;const gltfLoader=new GLTFLoader();let playerMixer=null,playerActions=null,playerMotion='idle',combatActions={};
 const ENV_ASSET_BASE='https://raw.githubusercontent.com/syuhei176/ai-game-assets/main/models/environment/';
 const worldObstacles=[];
 function resolveWorldCollision(x,z,radius=.38){
@@ -252,7 +252,7 @@ async function loadCC0CombatAnimations(model){
 gltfLoader.load('https://raw.githubusercontent.com/programasweights/avatar/main/public/assets/character.glb',g=>{
  const model=g.scene;model.rotation.y=0;fitModelToGround(model,2.7);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.min(.82,o.material.roughness??.8);o.material.metalness=Math.max(.08,o.material.metalness??0);o.material.needsUpdate=true}}});
- const heroModelRoot=new THREE.Group();heroModelRoot.name='HeroVisualRoot';hero.add(heroModelRoot);heroModelRoot.add(model);loadCC0CombatAnimations(model);torso.visible=false;head.visible=false;armL.visible=false;armR.visible=false;legL.visible=false;legR.visible=false;sword.visible=false;
+ heroModelRoot=new THREE.Group();heroModelRoot.name='HeroVisualRoot';hero.add(heroModelRoot);heroModelRoot.add(model);loadCC0CombatAnimations(model);torso.visible=false;head.visible=false;armL.visible=false;armR.visible=false;legL.visible=false;legR.visible=false;sword.visible=false;
  if(g.animations&&g.animations.length){playerMixer=new THREE.AnimationMixer(model);const clips=g.animations;
  const idle=clips.find(a=>/idle/i.test(a.name))||clips[0],walk=clips.find(a=>/walk/i.test(a.name))||idle,run=clips.find(a=>/run/i.test(a.name))||walk;
  playerActions={idle:playerMixer.clipAction(idle),walk:playerMixer.clipAction(walk),run:playerMixer.clipAction(run)};playerActions.walk.timeScale=.82;playerActions.run.timeScale=.66;playerActions.idle.timeScale=1;playerActions.idle.play()}
