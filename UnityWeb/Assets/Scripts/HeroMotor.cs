@@ -1,7 +1,4 @@
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 [RequireComponent(typeof(CharacterController))]
 public class HeroMotor : MonoBehaviour
@@ -15,15 +12,17 @@ public class HeroMotor : MonoBehaviour
     public Animator animator;
 
     CharacterController controller;
+    MeleeCombat melee;
     Vector2 moveInput;
     Vector3 verticalVelocity;
-    bool runHeld;
-    bool jumpQueued;
-    bool attackQueued;
+    bool runHeld, jumpQueued, attackQueued;
 
-    void Awake() => controller = GetComponent<CharacterController>();
+    void Awake()
+    {
+        controller = GetComponent<CharacterController>();
+        melee = GetComponent<MeleeCombat>();
+    }
 
-    // Connect a mobile virtual joystick to SetMoveInput and UI buttons to the other methods.
     public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);
     public void SetRunHeld(bool value) => runHeld = value;
     public void QueueJump() => jumpQueued = true;
@@ -43,15 +42,19 @@ public class HeroMotor : MonoBehaviour
         jumpQueued = false;
         verticalVelocity.y += gravity * dt;
 
-        float speed = runHeld ? runSpeed : walkSpeed;
-        controller.Move((wish * speed + verticalVelocity) * dt);
-        if (wish.sqrMagnitude > 0.01f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(wish), 12f * dt);
+        controller.Move((wish * (runHeld ? runSpeed : walkSpeed) + verticalVelocity) * dt);
+        if (wish.sqrMagnitude > .01f)
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(wish), 12f * dt);
 
+        if (attackQueued)
+        {
+            melee?.Attack();
+            if (animator) animator.SetTrigger("Attack");
+        }
         if (animator)
         {
-            animator.SetFloat("MoveSpeed", wish.magnitude * (runHeld ? 1f : 0.68f), 0.12f, dt);
+            animator.SetFloat("MoveSpeed", wish.magnitude * (runHeld ? 1f : .68f), .12f, dt);
             if (didJump) animator.SetTrigger("Jump");
-            if (attackQueued) animator.SetTrigger("Attack");
         }
         attackQueued = false;
     }
