@@ -404,7 +404,7 @@ const floorOf=o=>ground(o.x,o.z);
 function colored(a,b,c){for(let p of [a,b,c])verts.push(...p)}
 function vertex(x,z){
  let y=land(x,z),dx=land(x+.5,z)-land(x-.5,z),dz=land(x,z+.5)-land(x,z-.5),s=hypot(dx,dz),d=abs(z-river(x)),p=abs(x-pathX(z))+.14*sin(z*3+x)+rand()*.18;
- let col=blend([.20,.37,.235],[.49,.57,.31],sat(.54+.3*sin(x*.66+z*.65)+.22*cos(z*1.8-x*.48)));
+ let col=blend([.16,.31,.19],[.40,.50,.265],sat(.52+.34*sin(x*.66+z*.65)+.24*cos(z*1.8-x*.48)));
  col=blend(col,[.63,.55,.39],1-smooth((p-.96)/.65));
  col=blend(col,[.63,.59,.46],1-smooth((d-1.8)/.97));
  col=blend(col,[.34,.37,.335],smooth((s-.42)/.54));
@@ -1097,7 +1097,7 @@ function resolveEnemyStrike(e=enemy){
 function cast(){if(!player.locked){let n=nearestEnemy(11);if(n)enemy=n}if(player.mp<12){toast('灵力不足');return}if(player.attack||player.castAnim>0||player.dodge>0||player.guardHeld||player.guardBreak>0)return;player.meditating=false;player.mp-=12;player.castAnim=.45;let start=worldPoint(player.x,player.y+floorOf(player),player.z,player.yaw,[.25,1.1,-.6]),dir=[-Math.sin(player.yaw),0,-Math.cos(player.yaw)];if(enemy.alive&&Math.hypot(enemy.x-player.x,enemy.z-player.z)<11){player.yaw=Math.atan2(player.x-enemy.x,player.z-enemy.z);dir=norm(sub([enemy.x,.8+floorOf(enemy),enemy.z],start))}bolts.push({p:start,v:mul(dir,16),life:.7});burst(start[0],start[1]-ground(start[0],start[2]),start[2],[.35,.8,1],8,1.2)}
 function meditate(){if(player.qi>=need()){showBreak();return}if(player.y>.05||player.attack||player.dodge>0||player.guardHeld)return;player.meditating=!player.meditating;toast(player.meditating?'开始打坐修炼':'结束打坐')}
 function capture(){if(!player.locked){let n=nearestEnemy(4);if(n)enemy=n}if(enemy.id!=='wood'){toast('该妖兽暂不可捕捉');return}if(pet){toast('已经收服青木灵狼');return}if(!enemy.alive||Math.hypot(player.x-enemy.x,player.z-enemy.z)>4){toast('靠近可捕捉的妖兽');return}if(enemy.hp>enemy.max*.25){toast('先将妖兽削弱至25%生命以下');return}pet={x:enemy.x,z:enemy.z,yaw:enemy.yaw,phase:0,gait:0};enemy.alive=false;enemy.death=0;enemy.respawn=8;player.locked=false;addQi(20);toast('收服成功：青木灵狼');log('青木灵狼开始跟随你。');save();updateUI()}
-function movement(){let sx=moveX+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),sy=moveY+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),mag=Math.hypot(sx,sy);if(mag<.10)return [0,0,0];let power=clamp((mag-.10)/.90,0,1);sx/=mag;sy/=mag;let x=-(Math.cos(camera.yaw)*sx-Math.sin(camera.yaw)*sy),z=-(-Math.sin(camera.yaw)*sx-Math.cos(camera.yaw)*sy);return [x*power,z*power,power]}
+function movement(){let sx=moveX+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),sy=moveY+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),mag=Math.hypot(sx,sy);if(mag<.10)return [0,0,0];let power=clamp((mag-.10)/.90,0,1);sx/=mag;sy/=mag;let x=Math.cos(camera.yaw)*sx-Math.sin(camera.yaw)*sy,z=-Math.sin(camera.yaw)*sx-Math.cos(camera.yaw)*sy;return [x*power,z*power,power]}
 function dodge(){if(player.dodge>0||player.y>.05||player.guardBreak>0||!spend(18))return;player.guardHeld=false;player.attack=null;player.meditating=false;player.dodge=.34;let [x,z,p]=movement();if(p){player.dx=x/p;player.dz=z/p}else{player.dx=-Math.sin(player.yaw);player.dz=-Math.cos(player.yaw)}player.yaw=Math.atan2(-player.dx,-player.dz)}
 function jump(){if(player.y>.001||player.vy>0){if(player.vy<0&&player.y<.55)player.jumpBuffer=.23;return}if(player.jumpPrep>0||player.dodge>0||player.guardBreak>0||!spend(8))return;player.meditating=false;setGuard(false);player.jumpPrep=.045}
 function launchJump(){player.vy=5.6;player.y=.008;player.jumpPrep=0;if(player.attack)player.attack.air=true;burst(player.x,.06,player.z,[.67,.62,.45],5,1.15);groundFX(player.x,player.z,0)}
@@ -1554,7 +1554,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const sparkMaterial=new THREE.SpriteMaterial({map:sparkTexture,color:0xb8efff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
   for(let i=0;i<9;i++){const sp=new THREE.Sprite(sparkMaterial.clone());sp.visible=false;sp.scale.set(.22,.22,1);scene.add(sp);impactSparks.push(sp)}
   let slashFxUntil=0,fxWasAttacking=false;
-  scene.fog=new THREE.Fog(0x66766e,52,118);
+  scene.fog=new THREE.Fog(0x465c50,58,132);
   // Build the complete static world mesh directly from source vertices.
   // This avoids WebGL2-only readback APIs and keeps JoiPlay/WebGL1 compatibility.
   let threeTerrainGeometry=null,threeTerrainMesh=null,terrainTransferStatus='pending';
@@ -1587,7 +1587,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    terrainTransferStatus='ready';threeWorldVertices=null;
   }catch(terrainError){terrainTransferStatus='failed';console.warn('Three.js source geometry conversion failed',terrainError)}
   const cam=new THREE.PerspectiveCamera(.92*180/Math.PI,window.innerWidth/window.innerHeight,.1,100);
-  const skyUniforms={topColor:{value:new THREE.Color(0x526f91)},horizonColor:{value:new THREE.Color(0xc58b78)},groundColor:{value:new THREE.Color(0x617d70)},sunColor:{value:new THREE.Color(0xffd5a0)},sunDirection:{value:new THREE.Vector3(-.35,.42,.84)}};
+  const skyUniforms={topColor:{value:new THREE.Color(0x35536e)},horizonColor:{value:new THREE.Color(0x9b7068)},groundColor:{value:new THREE.Color(0x405d4e)},sunColor:{value:new THREE.Color(0xe6b878)},sunDirection:{value:new THREE.Vector3(-.35,.42,.84)}};
   const skyMaterial=new THREE.ShaderMaterial({uniforms:skyUniforms,vertexShader:'varying vec3 vSkyDirection; void main(){vec4 worldPosition=modelMatrix*vec4(position,1.0);vSkyDirection=normalize(worldPosition.xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*worldPosition;}',fragmentShader:'uniform vec3 topColor;uniform vec3 horizonColor;uniform vec3 groundColor;uniform vec3 sunColor;uniform vec3 sunDirection;varying vec3 vSkyDirection;void main(){vec3 d=normalize(vSkyDirection);float h=clamp(d.y*.5+.5,0.0,1.0);float t=smoothstep(.28,.88,h);vec3 col=mix(horizonColor,topColor,t);col=mix(groundColor,col,smoothstep(.18,.48,h));float sun=pow(max(dot(d,normalize(sunDirection)),0.0),52.0);col+=sun*sunColor*.72;gl_FragColor=vec4(col,1.0);}',side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false});
   const skyDome=new THREE.Mesh(new THREE.SphereGeometry(95,32,20),skyMaterial);skyDome.name='three-sky-dome';skyDome.renderOrder=-1000;scene.add(skyDome);
   // Layered stylized cloud banks add depth to the open-world horizon.
@@ -1606,9 +1606,9 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    puffs.forEach((p,i)=>{const m=new THREE.Mesh(cloudGeo,cloudMats[(index+i)%2]);m.position.set(p[0]*scale,p[1]*scale,p[2]*scale);m.scale.set(p[3]*scale,p[4]*scale,p[5]*scale);group.add(m)});
    scene.add(group);cloudGroups.push(group);
   });
-  scene.add(new THREE.HemisphereLight(0xb9c9d8,0x202c25,.76));
-  const key=new THREE.DirectionalLight(0xffd29a,.58);key.position.set(-5,9,4);scene.add(key);
-  const fill=new THREE.DirectionalLight(0x7194aa,.18);fill.position.set(4,3,-6);scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xa8c0d0,0x1c2b22,.68));
+  const key=new THREE.DirectionalLight(0xffc987,.66);key.position.set(-5,9,4);scene.add(key);
+  const fill=new THREE.DirectionalLight(0x668ba0,.22);fill.position.set(4,3,-6);scene.add(fill);
   const root=new THREE.Group();root.name='cultivator';scene.add(root);
   // World actors are independent of the player root so enemies remain at their world coordinates.
   const worldActors=new THREE.Group();worldActors.name='three-world-actors';scene.add(worldActors);
@@ -1865,7 +1865,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   }
   const trailMaterial=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.94,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   trailMesh=new THREE.Mesh(trailGeometry,trailMaterial);trailMesh.frustumCulled=false;trailMesh.visible=false;scene.add(trailMesh);
-  let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null;
+  let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null,weaponHand=null,wardrobeUpdate=()=>{},syncWeapon=()=>{};const swordWorldTip=new THREE.Vector3(),swordWorldGrip=new THREE.Vector3(),handWorldQuat=new THREE.Quaternion();
   window.sxThreeMigration={renderer,scene,root,ready:true,update:function(dt){
    resize();
    const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)];
@@ -1877,11 +1877,11 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    const stride=clamp(player.gait,0,1),moving=stride>.035;phase+=dt*(moving?7.2+stride*4.8:1.15);
    const gaitCycle=Math.sin(phase),breath=Math.sin(time*1.7)*.012;
    hitPulse=Math.max(0,hitPulse-dt*3.8);if(player.hitFlash>0)hitPulse=1;
-   const atk=!!(player.attack&&player.attack.t<.52);
+   const atk=!!(player.attack&&player.attack.t<player.attack.info.duration);
    if(cc0Mixer){
     const next=atk?'attack':(moving?(stride>.72?'jog':'walk'):'idle');
-    if(cc0Actions[next]&&next!==cc0Active){cc0Actions[next].reset().fadeIn(.18).play();if(cc0Actions[cc0Active])cc0Actions[cc0Active].fadeOut(.18);cc0Active=next}
-    cc0Mixer.update(dt);
+    if(cc0Actions[next]&&next!==cc0Active){const incoming=cc0Actions[next],outgoing=cc0Actions[cc0Active];incoming.reset();if(next==='attack')incoming.setDuration(.62);incoming.setEffectiveWeight(1).play();if(outgoing)outgoing.crossFadeTo(incoming,next==='attack'?.10:.24,false);cc0Active=next}
+    cc0Mixer.timeScale=next==='jog'?1.06:1;cc0Mixer.update(dt);
    }
    if(atk&&!fxWasAttacking){
     slashFxUntil=time+.24;slashFx.visible=true;
@@ -1892,7 +1892,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    fxWasAttacking=atk;
    if(slashFx.visible){
     const remain=Math.max(0,slashFxUntil-time),p=1-remain/.24;
-    slashFx.position.set(player.x+Math.sin(player.yaw)*.50,floorOf(player)+player.y+1.12,player.z+Math.cos(player.yaw)*.50);
+    if(weaponHand){syncWeapon();slashFx.position.copy(swordWorldTip);slashFx.position.y+=.02}else slashFx.position.set(player.x+Math.sin(player.yaw)*.50,floorOf(player)+player.y+1.12,player.z+Math.cos(player.yaw)*.50);
     slashFx.rotation.y=player.yaw;slashFx.rotation.z=-.9+p*1.8;
     slashFx.material.opacity=remain>0?remain/.24:0;slashFx.scale.set(1+p*.22,1+p*.16,1);
     if(remain<=0){slashFx.visible=false;impactSparks.forEach(sp=>{sp.visible=false})}
@@ -1910,7 +1910,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    robeTail.rotation.x=Math.sin(phase*1.4)*.09+(moving?.08:0)+(dodging?.22:0);
    robeFront.rotation.x=Math.sin(phase*1.6)*.035;robeGold.rotation.x=robeFront.rotation.x;
    root.position.set(player.x,floorOf(player)+player.y+(moving?Math.abs(Math.sin(phase*2))*(.018+stride*.025):breath),player.z);
-   root.rotation.y=player.yaw;root.scale.y=hitPulse>0?1-hitPulse*.035:1;
+   root.rotation.y=player.yaw;root.scale.y=hitPulse>0?1-hitPulse*.035:1;if(cc0Rig){wardrobeUpdate();syncWeapon()}
    originalRig.rotation.z=moving?-gaitCycle*.018:Math.sin(time*1.2)*.006;
    originalRig.rotation.x=moving?Math.cos(phase*2)*.012:breath*.35;
    bodyLegs.forEach(o=>{
@@ -1927,8 +1927,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    });
    hairStrands.forEach((strand,i)=>{strand.rotation.z=(i-2)*-.14+Math.sin(phase*.5+i*.6)*.018});
    originalFace.rotation.x=jumping?-.035:Math.sin(phase*.5)*.008;
-   originalSword.position.set(.29,.96,.02);originalSword.rotation.set(-swing*.72,0,-.20-swing*.82);
-   originalSword.visible=true;
+   if(!cc0Rig){originalSword.position.set(.29,.96,.02);originalSword.rotation.set(-swing*.72,0,-.20-swing*.82);originalSword.visible=true}
    silkRibbons.forEach((r,i)=>{r.rotation.z=(i?1:-1)*(.10+Math.sin(phase*1.3+i)*.10);r.rotation.x=Math.sin(phase*1.6+i)*.08});
    syncAllWolves();
    if(window.sxExtraActors)for(const actor of window.sxExtraActors){
@@ -2005,27 +2004,47 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      const compatible=Object.values(clips).every(c=>c&&c.tracks.filter(t=>Array.from(bones).some(n=>t.name.startsWith(n+'.')||t.name.includes(n))).length>=5);
      if(!bones.size||!compatible)throw new Error('骨骼/动作轨道不匹配：bones='+bones.size+', clips='+Object.values(clips).map(c=>c?c.tracks.length:0).join('/'));
      root.add(rig);
-     // Layered cultivator robe: CC0 humanoid stays as the animated base; garment meshes add a fitted outfit.
-     const robeMat=new THREE.MeshStandardMaterial({color:0x173d43,roughness:.84,metalness:.03});
-     const robeDark=new THREE.MeshStandardMaterial({color:0x142638,roughness:.88});
-     const robeGold=new THREE.MeshStandardMaterial({color:0xb18a48,roughness:.48,metalness:.42});
-     const robeJade=new THREE.MeshStandardMaterial({color:0x286e67,roughness:.68});
-     const robeParts=new THREE.Group();robeParts.name='cultivator-layered-robe';
-     const torsoRobe=new THREE.Mesh(new THREE.CylinderGeometry(.235,.285,.69,16,1,false),robeMat);torsoRobe.position.set(0,1.13,0);robeParts.add(torsoRobe);
-     const lowerRobe=new THREE.Mesh(new THREE.CylinderGeometry(.235,.39,.73,18,1,false),robeDark);lowerRobe.position.set(0,.49,0);robeParts.add(lowerRobe);
-     const chestPanel=new THREE.Mesh(new THREE.BoxGeometry(.17,.62,.018),robeJade);chestPanel.position.set(0,1.13,.244);robeParts.add(chestPanel);
-     const belt=new THREE.Mesh(new THREE.CylinderGeometry(.255,.255,.075,18),robeGold);belt.position.y=.80;robeParts.add(belt);
-     const hem=new THREE.Mesh(new THREE.CylinderGeometry(.395,.395,.045,18),robeGold);hem.position.y=.125;robeParts.add(hem);
-     const collar=new THREE.Mesh(new THREE.TorusGeometry(.155,.026,8,20),robeGold);collar.rotation.x=Math.PI/2;collar.position.set(0,1.475,.012);robeParts.add(collar);
-     for(const side of [-1,1]){
-      const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.48,12),robeMat);sleeve.position.set(side*.315,1.16,0);sleeve.rotation.z=side*-.10;robeParts.add(sleeve);
-      const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.055,12),robeGold);cuff.position.set(side*.315,.925,0);robeParts.add(cuff);
-      const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.145,12,9),robeJade);shoulder.scale.set(1,.48,1);shoulder.position.set(side*.275,1.43,0);robeParts.add(shoulder);
+     // Bone-following fitted wardrobe: every garment section follows the matching animated joint.
+     const wardrobeScene=new THREE.Group();wardrobeScene.name='cultivator-fitted-wardrobe';scene.add(wardrobeScene);
+     const clothMain=new THREE.MeshStandardMaterial({color:0x153b3d,roughness:.78,metalness:.035,side:THREE.DoubleSide});
+     const clothInner=new THREE.MeshStandardMaterial({color:0x101f30,roughness:.88,side:THREE.DoubleSide});
+     const clothJade=new THREE.MeshStandardMaterial({color:0x276d65,roughness:.56,metalness:.08});
+     const clothGold=new THREE.MeshStandardMaterial({color:0xb58a42,roughness:.42,metalness:.52});
+     const garmentBindings=[];
+     function fittedPart(boneName,geometry,material,offset=[0,0,0],rotation=[0,0,0]){
+      const bone=rig.getObjectByName(boneName);if(!bone)throw new Error('服装骨骼缺失：'+boneName);
+      const mesh=new THREE.Mesh(geometry,material);mesh.name='garment-'+boneName+'-'+garmentBindings.length;mesh.castShadow=true;mesh.receiveShadow=true;wardrobeScene.add(mesh);
+      garmentBindings.push({bone,mesh,offset:new THREE.Vector3(...offset),rotation:new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation))});return mesh;
      }
-     rig.add(robeParts);
+     fittedPart('spine_02',new THREE.CylinderGeometry(.225,.285,.68,28,2,true),clothMain,[0,-.015,0]);
+     fittedPart('spine_02',new THREE.CylinderGeometry(.232,.292,.035,28),clothGold,[0,-.345,0]);
+     fittedPart('spine_02',new THREE.BoxGeometry(.105,.57,.026),clothJade,[0,-.015,.247]);
+     fittedPart('spine_02',new THREE.BoxGeometry(.018,.54,.018),clothGold,[.065,-.015,.264]);
+     fittedPart('spine_02',new THREE.BoxGeometry(.018,.54,.018),clothGold,[-.065,-.015,.264]);
+     fittedPart('spine_02',new THREE.TorusGeometry(.135,.023,10,24),clothGold,[0,.305,.015],[Math.PI/2,0,0]);
+     fittedPart('pelvis',new THREE.CylinderGeometry(.215,.365,.70,28,2,true),clothInner,[0,-.34,0]);
+     fittedPart('pelvis',new THREE.CylinderGeometry(.365,.385,.055,28),clothGold,[0,-.685,0]);
+     fittedPart('pelvis',new THREE.CylinderGeometry(.255,.255,.085,24),clothGold,[0,.015,0]);
+     for(const side of [-1,1]){
+      const armBone=side<0?'upperarm_l':'upperarm_r',shoulderBone=side<0?'clavicle_l':'clavicle_r';
+      fittedPart(armBone,new THREE.CylinderGeometry(.112,.135,.43,18,2,true),clothMain,[0,-.205,0]);
+      fittedPart(armBone,new THREE.CylinderGeometry(.137,.137,.045,18),clothGold,[0,-.415,0]);
+      fittedPart(shoulderBone,new THREE.SphereGeometry(.145,18,14),clothJade,[0,0,0]);
+      fittedPart(shoulderBone,new THREE.TorusGeometry(.115,.012,8,20),clothGold,[0,-.015,.025],[Math.PI/2,0,0]);
+      const tail=fittedPart('pelvis',new THREE.BoxGeometry(.17,.62,.035),side<0?clothJade:clothMain,[side*.14,-.37,-.19],[side*.12,0,side*.04]);tail.userData.clothTail=true;
+     }
+     fittedPart('spine_03',new THREE.TorusGeometry(.16,.025,10,24),clothGold,[0,.045,0],[Math.PI/2,0,0]);
+     fittedPart('spine_03',new THREE.SphereGeometry(.075,14,10),clothGold,[0,-.075,.19]);
+     wardrobeUpdate=()=>{rig.updateMatrixWorld(true);for(const b of garmentBindings){b.bone.getWorldPosition(b.mesh.position);b.bone.getWorldQuaternion(b.mesh.quaternion);b.mesh.position.add(b.offset.clone().applyQuaternion(b.mesh.quaternion));b.mesh.quaternion.multiply(b.rotation);if(b.mesh.userData.clothTail)b.mesh.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(time*5)*.025,0,Math.sin(time*3)*.04)))}};
+     // Legacy rigid overlay is superseded by articulated clothing.
+
      cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
-     for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
-     cc0Actions.idle.play();cc0Active='idle';root.attach(originalSword);originalSword.visible=true;originalRig.visible=false;
+     for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);if(name==='attack'){cc0Actions[name].setLoop(THREE.LoopOnce,1);cc0Actions[name].clampWhenFinished=true}else cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
+     cc0Actions.idle.play();cc0Active='idle';originalRig.visible=false;
+     weaponHand=rig.getObjectByName('hand_r');
+     const weaponHolder=new THREE.Group();weaponHolder.name='animated-right-hand-weapon-holder';scene.add(weaponHolder);
+     weaponHolder.add(originalSword);originalSword.position.set(0,.12,0);originalSword.rotation.set(1.12,0,Math.PI);originalSword.scale.setScalar(1);
+     syncWeapon=()=>{if(!weaponHand)return;rig.updateMatrixWorld(true);weaponHand.getWorldPosition(swordWorldGrip);weaponHand.getWorldQuaternion(handWorldQuat);weaponHolder.position.copy(swordWorldGrip);weaponHolder.quaternion.copy(handWorldQuat);weaponHolder.scale.set(1,1,1);swordBlade.getWorldPosition(swordWorldTip)};
      badge.textContent='Three.js · CC0 骨骼动作已加载';
      // Additional CC0 character models: knight, wizard and zombie are mapped to elite enemies.
      const importedActors=[];
@@ -2072,4 +2091,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v054/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v055/100</div></body></html>
