@@ -1540,7 +1540,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   // Reuse the game's original high-detail character meshes instead of replacing them with primitive-only geometry.
   const originalRig=new THREE.Group();originalRig.name='originalB18Character';root.add(originalRig);
   function originalPart(key,name,pos,scale,color,materialOptions={}){
-   const source=window.B18&&B18[key];if(!source||!source.data)return null;
+   const source=B18[key];if(!source||!source.data)return null;
    const raw=source.data,positions=new Float32Array(raw.length/2),normals=new Float32Array(raw.length/2);
    for(let i=0,j=0;i<raw.length;i+=6,j+=3){positions[j]=raw[i];positions[j+1]=raw[i+1];positions[j+2]=raw[i+2];normals[j]=raw[i+3];normals[j+1]=raw[i+4];normals[j+2]=raw[i+5]}
    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3));geo.setAttribute('normal',new THREE.BufferAttribute(normals,3));
