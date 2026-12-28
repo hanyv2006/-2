@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v027/100 Three.js WebGL2 迁移版</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v028/100 Three.js WebGL2 迁移版</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1438,7 +1438,7 @@ let right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)],shift=.64, center=[play
 // Fixed valley mesh.
 if(locSurface!==null)gl.uniform1f(locSurface,1);if(locDetail!==null)gl.uniform1f(locDetail,quality*.5);if(locClock!==null)gl.uniform1f(locClock,time%1000);gl.uniform1f(locLit,0);gl.uniform1f(locAlpha,1);gl.uniformMatrix4fv(locM,false,vp);gl.bindBuffer(gl.ARRAY_BUFFER,worldBuf);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,enhanced?36:24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,enhanced?36:24,12);if(enhanced){gl.enableVertexAttribArray(locN);gl.vertexAttribPointer(locN,3,gl.FLOAT,false,36,24)}else gl.disableVertexAttribArray(locN);if(enhanced)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,worldIndex);drawValley(vp);if(locSurface!==null)gl.uniform1f(locSurface,0);
 // Contact shadows.
-contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);if(!window.sxThreeMigration?.ready)drawCharacter();draw16();if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
+contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);drawCharacter();draw16();if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
 if(trial||sectDistance(gate17)<21){let X=trial?48:0,Z=trial?48:29,Y=ground(X,Z);groundRing(X,Z,trial?4.9:1.5,[.39,.94,.89],.86);for(let j=0;j<14;j++){let a=j*6.283/14+time;ell([X+cos(a)*(trial?4.9:1.23),Y+(trial?.4:1.53)+sin(a)*(trial?.24:1.29),Z+(trial?4.9*sin(a):0)],[.063,.087,.062],[.54,.99,.94],0,false)}}
 for(let e of enemies){if((e.alive||e.death>0)&&hypot(e.x-player.x,e.z-player.z)<22){contactShadow(e,.34*e.scale,.62*e.scale);drawWolf(e);if(e.alive&&e.attack>=0&&e.attack<.43)groundRing(e.x,e.z,1.12*e.scale,[1,.43,.16],.47+.25*Math.sin(time*20));else if(e.alive&&e===enemy&&player.locked)groundRing(e.x,e.z,.91,[.93,.76,.36],.45)}}
 for(let r of resources){if(r.cooldown>0||hypot(r.x-player.x,r.z-player.z)>14)continue;let y=ground(r.x,r.z);if(r.type==='herb'){for(let i=0;i<4;i++){let a=i*1.57;segment([r.x,y+.02,r.z],[r.x+cos(a)*.14,y+.38,r.z+sin(a)*.14],.038,.024,[.25,.68,.32],sphere)}ell([r.x,y+.43,r.z],[.09,.07,.09],[.75,.95,.40],time,false)}else{ell([r.x,y+.15,r.z],[.24,.19,.22],[.38,.48,.52]);for(let i=0;i<3;i++){let a=i*2.1;segment([r.x+cos(a)*.09,y+.15,r.z+sin(a)*.09],[r.x+cos(a)*.15,y+.39,r.z+sin(a)*.15],.07,.065,[.61,.84,.93],boxMesh)}}groundRing(r.x,r.z,.36,r.type==='herb'?[.40,.77,.33]:[.43,.75,.92],.35+.13*sin(time*2))}
@@ -1536,7 +1536,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   scene.add(new THREE.HemisphereLight(0xdcecff,0x35402d,1.12));
   const key=new THREE.DirectionalLight(0xffe2b2,.82);key.position.set(-5,9,4);scene.add(key);
   const fill=new THREE.DirectionalLight(0x8ab9d0,.28);fill.position.set(4,3,-6);scene.add(fill);
-  const root=new THREE.Group();root.name='cultivator';scene.add(root);
+  const root=new THREE.Group();root.name='cultivator';root.visible=false;scene.add(root);
   const mat=(color,roughness=.76,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const blue=mat('#243e58'),dark=mat('#101e31'),jade=mat('#17615d',.35,.12),gold=mat('#c9a45b',.34,.48),skin=mat('#e4bd9a'),hair=mat('#171923'),steel=mat('#b8c6cc',.28,.72);
   const sphere=new THREE.SphereGeometry(1,16,12),box=new THREE.BoxGeometry(1,1,1);
@@ -1618,4 +1618,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v027/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v028/100</div></body></html>
