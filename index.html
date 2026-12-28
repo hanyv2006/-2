@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>秘境猎宝 · 横屏动作版 v2.0.0</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>秘境猎宝 · 横屏动作版 v2.1.0</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f3e7ce;font-family:system-ui}#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
 #mainMenu{position:fixed;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 35%,#405d48b8 0%,#14231de8 48%,#080e12f5 100%);backdrop-filter:blur(3px);color:#f5e6c6}
@@ -48,11 +48,11 @@ body.menu-open #hud,body.menu-open #top,body.menu-open #stick,body.menu-open #ac
 }
 </style></head><body><div id="world"></div>
 <div id="mainMenu"><div class="menu-mark">秘境猎宝</div><div class="menu-sub">MYSTIC HUNT · THREE-D ACTION RPG</div><div class="menu-card"><div>当前版本 <b>v1.6.0</b></div><div>迷雾林地 · 修仙动作冒险</div><div class="menu-line"></div><button id="startGame">开始探索</button><button id="continueGame">继续冒险</button><div class="menu-note">左侧移动 · 右侧转镜头 · 自由探索秘境</div></div><div class="menu-foot">Three.js · WebGL 2 · CC0 素材增强</div></div>
-<div id="hud"><b>秘境猎宝 · v2.0.0</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
+<div id="hud"><b>秘境猎宝 · v2.1.0</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
 <div id="top"><button id="inventory">背包</button><button id="map">地图</button><button id="save">存档</button><button id="quality">画质</button><button id="gear">装备</button><button id="quest">任务</button><button id="cultivate">修炼</button><button id="technique">功法</button></div>
 <div id="stick"><div id="knob"></div></div><div id="tip">左侧移动 · 右侧转镜头 · 锁定目标后近战攻击</div>
 <div id="actions"><button id="attack">攻击</button><button id="skill">技能</button><button id="dodge">闪避</button><button id="jump">跳跃</button><button id="target">锁定</button><button id="potion">药水</button></div>
-<div id="targetInfo">未锁定目标</div><div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate"><div class="rotate-card"><div style="font-size:42px">↔</div><b>横屏体验更佳</b><p>请将手机旋转至横向</p><button id="enterLandscape">尝试切换横屏</button></div></div><div id="version">v2.0.0</div>
+<div id="targetInfo">未锁定目标</div><div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate"><div class="rotate-card"><div style="font-size:42px">↔</div><b>横屏体验更佳</b><p>请将手机旋转至横向</p><button id="enterLandscape">尝试切换横屏</button></div></div><div id="version">v2.1.0</div>
 <script type="module">
 let THREE,GLTFLoader,SkeletonUtils;
 
@@ -121,7 +121,17 @@ function fitModelToGround(model,targetHeight=2.65){
  bounds.setFromObject(model);model.position.y-=bounds.min.y;model.updateMatrixWorld(true);
  return {height:targetHeight,sourceHeight:height,groundOffset:-bounds.min.y};
 }
-function keepRootOnGround(object,y=0){object.position.y=y;object.updateMatrixWorld(true)}
+function getGroundY(x,z){return terrainHeight(x,z)}
+function keepRootOnGround(object,y=getGroundY(object.position.x,object.position.z)){object.position.y=y;object.updateMatrixWorld(true)}
+const PLAYER_CAPSULE={radius:.38,height:1.72};
+function clampWorldPosition(x,z,radius=PLAYER_CAPSULE.radius){
+ const limit=207;return {x:THREE.MathUtils.clamp(x,-limit+radius,limit-radius),z:THREE.MathUtils.clamp(z,-limit+radius,limit-radius)}
+}
+function placeHeroOnTerrain(){
+ const p=clampWorldPosition(px,pz);px=p.x;pz=p.z;
+ hero.position.set(px,getGroundY(px,pz)+Math.max(0,jumpY),pz);
+}
+
 
 const torso=part(hero,new THREE.CapsuleGeometry(.48,.85,5,8),armor,[0,1.75,0]);part(hero,new THREE.BoxGeometry(.8,.35,.5),gold,[0,1.45,0]);
 const head=part(hero,new THREE.SphereGeometry(.32,16,12),skin,[0,2.65,0]);part(hero,new THREE.SphereGeometry(.37,12,8),gold,[0,2.85,0]);
@@ -247,7 +257,7 @@ function attachEnemyHealthBar(e){
  const fill=new THREE.Mesh(new THREE.PlaneGeometry(.99,.065),new THREE.MeshBasicMaterial({color:0xd94e43,depthWrite:false}));
  fill.position.z=.012;fill.position.x=0;bar.add(bg,fill);bar.userData.fill=fill;e.add(bar);e.userData.healthBar=bar;
 }
-function makeEnemy(x,z,type=0){const e=new THREE.Group();const skinM=mat(type?0x667c55:0x8c5145),dark=mat(0x2b3028);part(e,new THREE.SphereGeometry(.62,12,10),skinM,[0,1.05,0]);part(e,new THREE.SphereGeometry(.38,12,10),skinM,[0,1.8,0]);for(let s of [-1,1])part(e,new THREE.ConeGeometry(.16,.55,6),dark,[s*.25,2.2,.05]);const eye=mat(0xffc45e,.2,0);for(let s of [-1,1])part(e,new THREE.SphereGeometry(.07,8,6),eye,[s*.15,1.85,.32]);e.position.set(x,0,z);e.userData={hp:3,max:3,attack:0,type,phase:Math.random()*6,groundY:0};attachEnemyHealthBar(e);scene.add(e);enemies.push(e)}
+function makeEnemy(x,z,type=0){const e=new THREE.Group();const skinM=mat(type?0x667c55:0x8c5145),dark=mat(0x2b3028);part(e,new THREE.SphereGeometry(.62,12,10),skinM,[0,1.05,0]);part(e,new THREE.SphereGeometry(.38,12,10),skinM,[0,1.8,0]);for(let s of [-1,1])part(e,new THREE.ConeGeometry(.16,.55,6),dark,[s*.25,2.2,.05]);const eye=mat(0xffc45e,.2,0);for(let s of [-1,1])part(e,new THREE.SphereGeometry(.07,8,6),eye,[s*.15,1.85,.32]);e.position.set(x,getGroundY(x,z),z);e.userData={hp:3,max:3,attack:0,type,phase:Math.random()*6,groundY:getGroundY(x,z)};attachEnemyHealthBar(e);scene.add(e);enemies.push(e)}
 for(let i=0;i<9;i++)makeEnemy(Math.sin(i*8.3)*18+((i%3)-1)*4,-12-Math.cos(i*5.1)*22,i%3===0?1:0);
 let foxAsset=null;
 gltfLoader.load('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Fox/glTF-Binary/Fox.glb',g=>{
@@ -255,7 +265,7 @@ gltfLoader.load('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Asse
  enemies.forEach(e=>{
   const model=SkeletonUtils.clone(g.scene);model.rotation.y=Math.PI/2;fitModelToGround(model,2.25);
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-  e.clear();e.add(model);keepRootOnGround(e,0);attachEnemyHealthBar(e);
+  e.clear();e.add(model);keepRootOnGround(e);attachEnemyHealthBar(e);
   const mixer=new THREE.AnimationMixer(model),clips=g.animations;
   const walk=clips.find(a=>/walk/i.test(a.name))||clips[0];mixer.clipAction(walk).play();e.userData.mixer=mixer;
  });
@@ -307,14 +317,14 @@ function doSkill(){if(mana<25||skillT>0)return say('法力不足或技能冷却'
 function doDodge(){if(dodgeT>0)return;playCombatClip(/dodge|roll/i,.55);dodgeT=.42;dodgeInvuln=.42;const dash=12;dodgeVX=Math.sin(face)*dash;dodgeVZ=Math.cos(face)*dash;say('闪避')}
 function doJump(){if(jumpY>.02||jumpCooldown>0)return;playCombatClip(/jump/i,.65);jumpVelocity=7.2;jumpCooldown=.25;say('跳跃')}
 function doPotion(){const p=items.find(x=>x.name==='治疗药水'&&x.qty>0);if(!p)return say('没有治疗药水');p.qty--;hp=Math.min(100,hp+35);say('恢复生命');updateHUD()}
-function update(dt,t){const realDt=dt;if(hitStopTimer>0){hitStopTimer=Math.max(0,hitStopTimer-realDt);dt=0}cameraTrauma=Math.max(0,cameraTrauma-realDt*1.75);moving=Math.hypot(joy.x,joy.y)>.08;let dx=joy.x,dy=joy.y;if(moving){const speed=5.5;const wx=dx*Math.cos(camYaw)+dy*Math.sin(camYaw),wz=dy*Math.cos(camYaw)-dx*Math.sin(camYaw);px+=wx*speed*dt;pz+=wz*speed*dt;face=Math.atan2(wx,wz);hero.rotation.y=face;hero.position.set(px,Math.max(0,jumpY),pz);const gaitSpeed=Math.hypot(joy.x,joy.y)<.65?5.2:6.4;const stride=Math.sin(t*.001*gaitSpeed*2*Math.PI)*.34;legL.rotation.x=stride;legR.rotation.x=-stride;armL.rotation.x=-stride*.42;armR.rotation.x=stride*.42;if(attackT<=0)sword.rotation.x=0}
+function update(dt,t){const realDt=dt;if(hitStopTimer>0){hitStopTimer=Math.max(0,hitStopTimer-realDt);dt=0}cameraTrauma=Math.max(0,cameraTrauma-realDt*1.75);moving=Math.hypot(joy.x,joy.y)>.08;let dx=joy.x,dy=joy.y;if(moving){const speed=5.5;const wx=dx*Math.cos(camYaw)+dy*Math.sin(camYaw),wz=dy*Math.cos(camYaw)-dx*Math.sin(camYaw);px+=wx*speed*dt;pz+=wz*speed*dt;face=Math.atan2(wx,wz);hero.rotation.y=face;placeHeroOnTerrain();const gaitSpeed=Math.hypot(joy.x,joy.y)<.65?5.2:6.4;const stride=Math.sin(t*.001*gaitSpeed*2*Math.PI)*.34;legL.rotation.x=stride;legR.rotation.x=-stride;armL.rotation.x=-stride*.42;armR.rotation.x=stride*.42;if(attackT<=0)sword.rotation.x=0}
 setPlayerMotion(moving?(Math.hypot(joy.x,joy.y)<.65?'walk':'run'):'idle');if(playerMixer)playerMixer.update(dt);if(window.__cc0CombatMixer){window.__cc0CombatMixer.update(dt);if(activeCombatAction&&performance.now()>combatActionUntil){activeCombatAction.fadeOut(.12);activeCombatAction=null;if(playerActions){const a=playerActions[moving?(Math.hypot(joy.x,joy.y)<.65?'walk':'run'):'idle'];if(a)a.reset().fadeIn(.12).play()}}}if(attackT>0){attackT-=dt;armR.rotation.x=-1.7*Math.max(0,attackT/.42);sword.rotation.x=-.5*Math.max(0,attackT/.42)}
 if(comboWindow>0){comboWindow-=dt;if(comboWindow<=0)combo=0}if(dodgeT>0)dodgeT-=dt;if(dodgeInvuln>0)dodgeInvuln-=dt;if(skillT>0)skillT-=dt;
 if(jumpCooldown>0)jumpCooldown-=dt;
-if(jumpY>0||jumpVelocity>0){jumpVelocity-=18*dt;jumpY=Math.max(0,jumpY+jumpVelocity*dt);if(jumpY===0)jumpVelocity=0}hero.position.y=Math.max(0,jumpY);
-if(dodgeT>0){px+=dodgeVX*dt;pz+=dodgeVZ*dt;hero.position.set(px,jumpY,pz);dodgeVX*=Math.pow(.02,dt);dodgeVZ*=Math.pow(.02,dt)}
+if(jumpY>0||jumpVelocity>0){jumpVelocity-=18*dt;jumpY=Math.max(0,jumpY+jumpVelocity*dt);if(jumpY===0)jumpVelocity=0}placeHeroOnTerrain();
+if(dodgeT>0){px+=dodgeVX*dt;pz+=dodgeVZ*dt;placeHeroOnTerrain();dodgeVX*=Math.pow(.02,dt);dodgeVZ*=Math.pow(.02,dt)}
 mana=Math.min(100,mana+dt*4);
-for(const e of [...enemies]){keepRootOnGround(e,e.userData.groundY??0);if(e.userData.lockRing){e.userData.lockRing.visible=e===lockedTarget;e.userData.lockRing.rotation.z+=dt*.7}if(e.userData.healthBar)e.userData.healthBar.quaternion.copy(camera.quaternion);if(e.userData.mixer)e.userData.mixer.update(dt);const d=e.position.distanceTo(hero.position);if(Math.abs(e.userData.knockVX||0)>.08||Math.abs(e.userData.knockVZ||0)>.08){e.position.x+=(e.userData.knockVX||0)*dt;e.position.z+=(e.userData.knockVZ||0)*dt;e.userData.knockVX*=Math.pow(.025,dt);e.userData.knockVZ*=Math.pow(.025,dt)}if(d<18){e.lookAt(hero.position.x,0,hero.position.z);if(Math.abs(e.userData.knockVX||0)<.08&&Math.abs(e.userData.knockVZ||0)<.08){e.position.x+=(hero.position.x-e.position.x)/Math.max(d,.1)*1.5*dt;e.position.z+=(hero.position.z-e.position.z)/Math.max(d,.1)*1.5*dt}e.userData.attack-=dt;if(d<1.6&&e.userData.attack<=0&&dodgeInvuln<=0&&jumpY<.65){hp=Math.max(0,hp-Math.max(1,5-equipment.defense));e.userData.attack=1.2;say('受到怪物攻击！');updateHUD()}}}
+for(const e of [...enemies]){keepRootOnGround(e);if(e.userData.lockRing){e.userData.lockRing.visible=e===lockedTarget;e.userData.lockRing.rotation.z+=dt*.7}if(e.userData.healthBar)e.userData.healthBar.quaternion.copy(camera.quaternion);if(e.userData.mixer)e.userData.mixer.update(dt);const d=e.position.distanceTo(hero.position);if(Math.abs(e.userData.knockVX||0)>.08||Math.abs(e.userData.knockVZ||0)>.08){e.position.x+=(e.userData.knockVX||0)*dt;e.position.z+=(e.userData.knockVZ||0)*dt;e.userData.knockVX*=Math.pow(.025,dt);e.userData.knockVZ*=Math.pow(.025,dt)}if(d<18){e.lookAt(hero.position.x,0,hero.position.z);if(Math.abs(e.userData.knockVX||0)<.08&&Math.abs(e.userData.knockVZ||0)<.08){e.position.x+=(hero.position.x-e.position.x)/Math.max(d,.1)*1.5*dt;e.position.z+=(hero.position.z-e.position.z)/Math.max(d,.1)*1.5*dt}keepRootOnGround(e);e.userData.attack-=dt;if(d<1.6&&e.userData.attack<=0&&dodgeInvuln<=0&&jumpY<.65){hp=Math.max(0,hp-Math.max(1,5-equipment.defense));e.userData.attack=1.2;say('受到怪物攻击！');updateHUD()}}}
 for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.rotation.y+=dt*1.5;if(d.position.distanceTo(hero.position)<1.5){scene.remove(d);drops.splice(i,1);goldCount+=3;say('拾取晶石 +3金币');updateHUD()}}
 const camRadius=10,camCos=Math.cos(camPitch);const target=new THREE.Vector3(px+Math.sin(camYaw)*camRadius*camCos,7.5+Math.sin(camPitch)*camRadius,pz+Math.cos(camYaw)*camRadius*camCos);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(px,1.25,pz);if(cameraTrauma>0){const shake=cameraTrauma*cameraTrauma,phase=t*.045;camera.position.x+=Math.sin(phase*1.13)*.34*shake;camera.position.y+=Math.cos(phase*1.71)*.2*shake;camera.position.z+=Math.sin(phase*.83)*.16*shake;camera.lookAt(px,1.25,pz)}
 }
