@@ -158,6 +158,20 @@ const armR=new THREE.Group();armR.position.set(.57,2.15,0);hero.add(armR);part(a
 const legL=new THREE.Group();legL.position.set(-.25,1,0);hero.add(legL);part(legL,new THREE.CapsuleGeometry(.19,.7,4,7),cloth,[0,-.38,0]);
 const legR=new THREE.Group();legR.position.set(.25,1,0);hero.add(legR);part(legR,new THREE.CapsuleGeometry(.19,.7,4,7),cloth,[0,-.38,0]);
 const sword=new THREE.Group();sword.position.set(0,-.72,0);armR.add(sword);part(sword,new THREE.BoxGeometry(.12,.85,.07),mat(0xbacbd0,.2,.8),[0,-.55,0]);part(sword,new THREE.BoxGeometry(.42,.1,.16),gold,[0,-.12,0]);
+// Rebuilt procedural hero silhouette, kept visible as the primary character.
+const heroChest=part(hero,new THREE.SphereGeometry(.54,18,12),armor,[0,1.78,.08]);heroChest.scale.set(.9,1.05,.58);
+const heroChestTrim=part(hero,new THREE.BoxGeometry(.14,.64,.08),gold,[0,1.78,.58]);heroChestTrim.rotation.z=Math.PI/4;
+const heroChestTrim2=heroChestTrim.clone();heroChestTrim2.rotation.z=-Math.PI/4;hero.add(heroChestTrim2);
+for(const side of [-1,1]){
+ const guard=part(hero,new THREE.SphereGeometry(.3,14,10),armor,[side*.58,2.08,.02]);guard.scale.set(1.35,.48,1.05);
+ const guardTrim=part(hero,new THREE.TorusGeometry(.25,.035,8,20),gold,[side*.58,2.08,.14]);guardTrim.rotation.x=Math.PI/2;
+ const boot=part(hero,new THREE.BoxGeometry(.36,.2,.62),armor,[side*.25,.22,.18]);
+ const bootTrim=part(hero,new THREE.BoxGeometry(.4,.06,.66),gold,[side*.25,.34,.18]);
+}
+const helm=part(hero,new THREE.SphereGeometry(.42,16,12),armor,[0,2.76,0]);helm.scale.set(1.05,.62,1.02);
+const visor=part(hero,new THREE.BoxGeometry(.42,.11,.09),gold,[0,2.7,.38]);
+const crest=part(hero,new THREE.ConeGeometry(.11,.42,5),gold,[0,3.12,0]);crest.rotation.x=-.12;
+const waist=part(hero,new THREE.TorusGeometry(.5,.055,8,28),gold,[0,1.38,0]);waist.rotation.x=Math.PI/2;
 // Visible equipment model for the animated GLB character.
 const weaponProp=new THREE.Group();weaponProp.position.set(.58,1.05,.28);hero.add(weaponProp);
 function rebuildWeaponModel(){
@@ -281,7 +295,7 @@ async function loadCC0CombatAnimations(model){
  }catch(e){console.warn('CC0 animation archive not retargeted; native animation fallback active',e)}
 }
 gltfLoader.load('https://raw.githubusercontent.com/programasweights/avatar/main/public/assets/character.glb',g=>{
- const model=g.scene;model.rotation.y=0;fitModelToGround(model,2.7);
+ const model=g.scene;model.visible=false;model.rotation.y=0;fitModelToGround(model,2.7);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.min(.82,o.material.roughness??.8);o.material.metalness=Math.max(.08,o.material.metalness??0);o.material.needsUpdate=true}}});
  heroModelRoot=new THREE.Group();heroModelRoot.name='HeroVisualRoot';hero.add(heroModelRoot);heroModelRoot.add(model);
  const robeGroup=new THREE.Group();robeGroup.name='CultivatorRobeVisual';heroModelRoot.add(robeGroup);cultivatorRobeGroup=robeGroup;
@@ -323,7 +337,7 @@ gltfLoader.load('https://raw.githubusercontent.com/programasweights/avatar/main/
  const waistRing=new THREE.Mesh(new THREE.TorusGeometry(.49,.045,8,32),armorEdge);waistRing.rotation.x=Math.PI/2;waistRing.position.y=1.39;robeGroup.add(waistRing);
  const clasp=new THREE.Mesh(new THREE.OctahedronGeometry(.13),runeMat);clasp.position.set(0,2.02,-.27);robeGroup.add(clasp);
  const halo=new THREE.Mesh(new THREE.TorusGeometry(.27,.025,8,32),runeMat);halo.rotation.x=Math.PI/2;halo.position.set(0,2.82,0);heroModelRoot.add(halo);
- loadCC0CombatAnimations(model);torso.visible=false;head.visible=false;armL.visible=false;armR.visible=false;legL.visible=false;legR.visible=false;sword.visible=false;
+ loadCC0CombatAnimations(model);model.visible=false;
  if(g.animations&&g.animations.length){playerMixer=new THREE.AnimationMixer(model);const clips=g.animations;
  const idle=clips.find(a=>/idle/i.test(a.name))||clips[0],walk=clips.find(a=>/walk/i.test(a.name))||idle,run=clips.find(a=>/run/i.test(a.name))||walk;
  playerActions={idle:playerMixer.clipAction(idle),walk:playerMixer.clipAction(walk),run:playerMixer.clipAction(run)};playerActions.walk.timeScale=.82;playerActions.run.timeScale=.66;playerActions.idle.timeScale=1;playerActions.idle.play()}
