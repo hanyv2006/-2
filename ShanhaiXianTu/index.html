@@ -146,7 +146,7 @@ button,.stick{pointer-events:auto;color:inherit;font:inherit;cursor:pointer}
 #arts19{position:absolute;bottom:45px;left:48%;transform:translateX(-50%);display:flex;gap:5px}#arts19 button{pointer-events:auto;touch-action:none;font-size:12px;color:#fff3c9;background:linear-gradient(#2b564eeb,#112632ed);border:1px solid #d6bd85;border-radius:19px;min-width:49px;height:39px;padding:0 7px}#arts19 button.pressed{background:#986643}#art2{border-color:#c0a0f8!important}#talk16{bottom:30%!important}.list19{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px;padding:8px}.list19 article{background:#163538;border:1px solid #8b7957;border-radius:9px;padding:12px;display:flex;flex-direction:column}.list19 b,.head19{color:#f5d898}.list19 p{font-size:13px;color:#c2ded2;line-height:1.55;flex:1}.head19{position:sticky;top:0;background:#10292d;padding:9px;z-index:1;font-size:13px}
 @media(max-width:735px){#arts19{left:42%;bottom:53px;flex-direction:column;gap:3px}#arts19 button{height:34px;min-width:42px;padding:0 4px;font-size:11px}}
 @media(orientation:portrait){#arts19{flex-direction:row;bottom:260px;left:50%}#talk16{bottom:43%!important}}
-</style></head><body><style id="dynamic20"></style>
+</style><style>#arts19{left:auto!important;right:calc(var(--u)*1.15 + 12px)!important;bottom:calc(var(--u)*1.65 + 12px)!important;transform:none!important;display:flex!important;flex-direction:row!important;gap:5px!important}#arts19 button{width:var(--u);height:var(--u);border-radius:50%;padding:3px;font-size:11px;box-shadow:0 2px 9px #0008}#art2{background:radial-gradient(circle,#535079,#171d35)!important}</style></head><body><style id="dynamic20"></style>
 <style>
 .layout20 #art0,.layout20 #art1,.layout20 #art2,.layout20 #interact15,.layout20 #portal17,.layout20 #talk16{display:block!important;pointer-events:auto!important}
 .layout20 #nav,.layout20 #questHint,.layout20 #pace16{visibility:hidden}
@@ -800,7 +800,7 @@ function loot19(e){
  let pool=['iron','wolf','wolf','sky','forgeblade','dao','dao','spear','staff'],k=pool[Math.floor(Math.random()*pool.length)];give(k);log('拾取 '+items[k].name);return ' · '+items[k].name
 }
 function use19(i){
- let k=i===2?main19:equip.weapon;
+ let k=i===2?main19:equip.weapon;if(player.attack){if(!player.attack.hit)return;player.attack=null;}if(i===2&&!k){if(cd19[2]>0||player.castAnim>0||player.dodge>0||player.guardHeld||player.mp<18)return;player.mp-=18;cd19[2]=12;player.castAnim=.48;skill19=2;flash19=.5;hue19=[.75,.85,1];let target=nearestEnemy(6);if(target)player.yaw=Math.atan2(player.x-target.x,player.z-target.z);for(const e of enemies)if(e.alive&&sectDistance(e)<5)hurtEnemy(24+rank()*2,true,e);burst(player.x,1,player.z,hue19,48,4);groundFX(player.x,player.z,2);toast('万剑归宗');return;}
  if(!k||cd19[i]>0||player.castAnim>0||player.guardHeld||player.dodge>0||player.guardBreak>0)return;
  let cost=[8,14,18][i];if(player.mp<cost){toast('灵力不足，打坐可恢复');return}
  let tag=k+i,dist={iron0:4,wolf0:4,sky0:12,dao1:5,staff0:13,spear0:8}[tag];
@@ -834,7 +834,7 @@ function use19(i){
  toast(i===2?books[k][3]:arsenal[k][1+2*i]);save()
 }
 function hud19(){
- for(let i=0;i<3;i++){let el=$('art'+i),a=i===2?books[main19]:arsenal[equip.weapon];el.style.display=a?'block':'none';if(!a)continue;let txt=a[i===2?3:1+2*i]+(cd19[i]>0?' '+Math.ceil(cd19[i])+'s':'');if(el.textContent!==txt)el.textContent=txt;el.style.opacity=cd19[i]>0?.6:1}
+ for(let i=0;i<3;i++){let el=$('art'+i),a=i===2?books[main19]:arsenal[equip.weapon];el.style.display=a||i===2?'block':'none';if(!a){if(i===2){el.textContent='万剑归宗'+(cd19[2]>0?' '+Math.ceil(cd19[2])+'s':'');el.style.opacity=cd19[2]>0?.6:1}continue;}let txt=a[i===2?3:1+2*i]+(cd19[i]>0?' '+Math.ceil(cd19[i])+'s':'');if(el.textContent!==txt)el.textContent=txt;el.style.opacity=cd19[i]>0?.6:1}
 }
 
 const resources=[
@@ -1089,7 +1089,7 @@ function attack(){
  if(player.dodge>0||player.castAnim>0||player.guardHeld||player.guardBreak>0||$('breakmodal').style.display==='block')return;
  let index=player.comboWindow>0?(player.combo+1)%3:0,info=attacks[index];if(!spend(info.cost))return;
  player.meditating=false;player.combo=index;player.attack={t:0,info,hit:false,queued:false,index,counter:player.counter>0,air:player.y>.12||player.jumpPrep>0};player.counter=0;player.comboWindow=1.05;
- if(!player.locked){let n=nearestEnemy(3.6);if(n)enemy=n;let [mx,mz,power]=movement();if(power>.12)player.yaw=Math.atan2(-mx,-mz)}if((settings.assist||player.locked)&&enemy.alive&&hypot(enemy.x-player.x,enemy.z-player.z)<3.6){let target=Math.atan2(player.x-enemy.x,player.z-enemy.z);if(player.locked||Math.abs(angleTo(player.yaw,target))<1.6)player.yaw=target}log((player.attack.counter?'反击 · ':'')+info.name)
+ if(!player.locked){let n=nearestEnemy(3.6);if(n)enemy=n;let [mx,mz,power]=movement();if(power>.12)player.yaw=Math.atan2(-mx,-mz)}if(enemy.alive&&hypot(enemy.x-player.x,enemy.z-player.z)<3.6){let target=Math.atan2(player.x-enemy.x,player.z-enemy.z);player.yaw=target}log((player.attack.counter?'反击 · ':'')+info.name)
 }
 function meleeHit(a){for(let e of enemies){if(!e.alive)continue;let dx=e.x-player.x,dz=e.z-player.z,d=hypot(dx,dz),range=(a.index===2?2.98:2.75)+(equip.weapon==="spear"?.7:0);if(d<range&&Math.abs(floorOf(player)+player.y-floorOf(e))<1.6*e.scale&&Math.abs(angleTo(player.yaw,Math.atan2(-dx,-dz)))<(a.index===2?.95:1.42))hurtEnemy(Math.round((14+rank()*2+attackBonus()-(equip.weapon?0:3))*(a.index===2?1.6:1)*(a.counter?1.5:1)),false,e)}}
 function setGuard(on){if(!on){player.guardHeld=false;return}if(player.guardHeld||player.dodge>0||player.guardBreak>0||player.y>.08||player.castAnim>0||player.stamina<8||$('breakmodal').style.display==='block')return;if(player.attack){if(!player.attack.hit)return;player.attack=null;player.comboWindow=0}player.meditating=false;player.guardHeld=true;player.guardSince=time;if(enemy.alive&&Math.hypot(enemy.x-player.x,enemy.z-player.z)<4.5)player.yaw=Math.atan2(player.x-enemy.x,player.z-enemy.z)}
@@ -1157,7 +1157,7 @@ function step(dt){tick17(dt);for(let i=0;i<3;i++)cd19[i]=Math.max(0,cd19[i]-dt);
  if(player.dodge>0){player.dodge=Math.max(0,player.dodge-dt);mx=player.dx;mz=player.dz;speed=6.7+player.dodge*8.1}
  else if(player.guardBreak>0){speed=.45}
  else if(player.attack){let a=player.attack,wind=a.t<a.info.impact;speed=power>0?(player.y>.02?3.9:wind?2.9:3.6):0;
-  if(power>.1&&!player.locked){let aim=Math.atan2(-mx,-mz),tracking=settings.assist&&enemy.alive&&hypot(enemy.x-player.x,enemy.z-player.z)<3.3&&Math.abs(angleTo(aim,Math.atan2(player.x-enemy.x,player.z-enemy.z)))<.85;if(!tracking)player.yaw=turn(player.yaw,aim,1-Math.exp(-14*dt))}
+  if(enemy.alive&&hypot(enemy.x-player.x,enemy.z-player.z)<3.6){player.yaw=turn(player.yaw,Math.atan2(player.x-enemy.x,player.z-enemy.z),1-Math.exp(-35*dt))}else if(power>.1&&!player.locked){player.yaw=turn(player.yaw,Math.atan2(-mx,-mz),1-Math.exp(-14*dt))}
   if(a.t>a.info.impact-.11&&a.t<a.info.impact+.04&&enemy.alive){let d=hypot(enemy.x-player.x,enemy.z-player.z);if(d>1.55&&d<3.1){let thrust=a.index===2?1.3:.85;lungeX=-sin(player.yaw)*thrust;lungeZ=-cos(player.yaw)*thrust}}
  }else if(player.guardHeld){speed=1.8;if(enemy.alive&&hypot(enemy.x-player.x,enemy.z-player.z)<4)player.yaw=turn(player.yaw,Math.atan2(player.x-enemy.x,player.z-enemy.z),1-Math.exp(-20*dt))}
  else if(power){player.yaw=turn(player.yaw,Math.atan2(-mx,-mz),1-Math.exp(-24*dt))}
@@ -1576,15 +1576,15 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    for(let i=0,j=0;i<vertexCount;i++,j+=6){const k=i*3;positions[k]=sourceVertices[j];positions[k+1]=sourceVertices[j+1];positions[k+2]=sourceVertices[j+2];colors[k]=sourceVertices[j+3];colors[k+1]=sourceVertices[j+4];colors[k+2]=sourceVertices[j+5]}
    threeTerrainGeometry=new THREE.BufferGeometry();
    threeTerrainGeometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
-   threeTerrainGeometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+   threeTerrainGeometry.setAttribute('color',new THREE.BufferAttribute(colors,3));const uv=new Float32Array(vertexCount*2);for(let i=0;i<vertexCount;i++){uv[i*2]=positions[i*3]*.65;uv[i*2+1]=positions[i*3+2]*.65}threeTerrainGeometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
    threeTerrainGeometry.computeVertexNormals();
    // Restore the authored smooth normals for tree crowns, foliage, rocks and rounded props.
    const terrainNormalAttribute=threeTerrainGeometry.attributes.normal;
    for(const range of threeSmoothNormalRanges)terrainNormalAttribute.array.set(range.arr,range.start*3);
    terrainNormalAttribute.needsUpdate=true;
    threeSmoothNormalRanges=null;
-   const terrainMaterials=[
-    new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.96,side:THREE.DoubleSide}),
+   const tc=document.createElement('canvas');tc.width=tc.height=256;const ctx=tc.getContext('2d');ctx.fillStyle='#e3e3e3';ctx.fillRect(0,0,256,256);let seed=63;for(let i=0;i<18000;i++){seed=(seed*1664525+1013904223)>>>0;const x=seed%256,y=(seed>>>8)%256,v=175+(seed>>>16)%80;ctx.fillStyle='rgb('+v+','+v+','+v+')';ctx.fillRect(x,y,1+(seed%3),1)}const terrainDetail=new THREE.CanvasTexture(tc);terrainDetail.wrapS=terrainDetail.wrapT=THREE.RepeatWrapping;terrainDetail.anisotropy=Math.min(16,renderer.capabilities.getMaxAnisotropy());const terrainMaterials=[
+    new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,map:terrainDetail,bumpMap:terrainDetail,bumpScale:.035,roughness:.96,side:THREE.DoubleSide}),
     new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false}),
     new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.88,side:THREE.DoubleSide}),
     new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.76,side:THREE.DoubleSide})
@@ -1891,17 +1891,17 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    hitPulse=Math.max(0,hitPulse-dt*3.8);if(player.hitFlash>0)hitPulse=1;
    const atk=!!(player.attack&&player.attack.t<player.attack.info.duration);
    if(cc0Mixer){
-    const next=atk?'attack':(moving?(stride>.72?'jog':'walk'):'idle');
-    if(cc0Actions[next]&&next!==cc0Active){const incoming=cc0Actions[next],outgoing=cc0Actions[cc0Active];incoming.reset();if(next==='attack')incoming.setDuration(.62);incoming.setEffectiveWeight(1).play();if(outgoing)outgoing.crossFadeTo(incoming,next==='attack'?.10:.24,false);cc0Active=next}
+    const next=atk?'attack'+player.attack.index:(player.castAnim>0?'cast'+(skill19%3):(moving?(stride>.72?'jog':'walk'):'idle'));
+    if(cc0Actions[next]&&next!==cc0Active){const incoming=cc0Actions[next],outgoing=cc0Actions[cc0Active];incoming.reset();if(next.startsWith('attack'))incoming.setDuration(player.attack.info.duration);else if(next.startsWith('cast'))incoming.setDuration(.48);incoming.setEffectiveWeight(1).play();if(outgoing)outgoing.crossFadeTo(incoming,next.startsWith('attack')||next.startsWith('cast')?.09:.20,false);cc0Active=next}
     cc0Mixer.timeScale=next==='jog'?1.06:1;cc0Mixer.update(dt);
    }
-   if(atk&&!fxWasAttacking){
+   const fxKey=atk?'a'+player.attack.index:player.castAnim>0?'s'+skill19:'';if(fxKey&&fxKey!==fxWasAttacking){slashFx.material.color.setHex(atk?[0x9beaff,0xe8eaff,0xffc16b][player.attack.index]:[0x65dfff,0xc4a0ff,0xffdf85][skill19%3]);
     slashFxUntil=time+.24;slashFx.visible=true;
     slashFx.material.opacity=.96;slashFx.position.set(player.x, floorOf(player)+player.y+1.13, player.z);
     slashFx.rotation.set(0,player.yaw,player.yaw*.0-.52);
     impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length,origin=weaponHand?swordWorldTip:new THREE.Vector3(player.x,floorOf(player)+player.y+1.12,player.z);sp.position.set(origin.x+Math.sin(a)*(.10+(i%3)*.055),origin.y+Math.cos(a)*(.10+(i%2)*.05),origin.z+Math.cos(a)*.10);sp.scale.set(.14+(i%3)*.055,.14+(i%3)*.055,1);sp.material.opacity=.92;sp.visible=true});
    }
-   fxWasAttacking=atk;
+   fxWasAttacking=fxKey;
    if(slashFx.visible){
     const remain=Math.max(0,slashFxUntil-time),p=1-remain/.24;
     if(weaponHand){syncWeapon();slashFx.position.copy(swordWorldTip);slashFx.position.y+=.02}else slashFx.position.set(player.x+Math.sin(player.yaw)*.50,floorOf(player)+player.y+1.12,player.z+Math.cos(player.yaw)*.50);
@@ -2021,10 +2021,10 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      root.add(rig);
      // v060 fitted robe: garment proportions are calculated from live body joints.
      const wardrobeScene=new THREE.Group();wardrobeScene.name='tailored-cultivator-robe-v060';scene.add(wardrobeScene);
-     const clothMain=new THREE.MeshStandardMaterial({color:0x123d3b,roughness:.82,metalness:.025,side:THREE.DoubleSide});
-     const clothJade=new THREE.MeshStandardMaterial({color:0x2d756b,roughness:.62,metalness:.06});
-     const clothGold=new THREE.MeshStandardMaterial({color:0xb88b42,roughness:.48,metalness:.38});
-     const axisY=new THREE.Vector3(0,1,0),axisZ=new THREE.Vector3(0,0,1),jointA=new THREE.Vector3(),jointB=new THREE.Vector3(),jointDir=new THREE.Vector3(),jointMid=new THREE.Vector3(),forwardWorld=new THREE.Vector3();
+     const clothMain=new THREE.MeshStandardMaterial({color:0x17191e,roughness:.82,metalness:.025,side:THREE.DoubleSide});
+     const clothJade=new THREE.MeshStandardMaterial({color:0xe7e6e1,roughness:.62,metalness:.06});
+     const clothGold=new THREE.MeshStandardMaterial({color:0xc8cbd0,roughness:.48,metalness:.38});
+     const capeGeo=new THREE.PlaneGeometry(.58,1.05,24,36),cape=new THREE.Mesh(capeGeo,clothMain);cape.name='continuous-back-cape';cape.castShadow=true;wardrobeScene.add(cape);const axisY=new THREE.Vector3(0,1,0),axisZ=new THREE.Vector3(0,0,1),jointA=new THREE.Vector3(),jointB=new THREE.Vector3(),jointDir=new THREE.Vector3(),jointMid=new THREE.Vector3(),forwardWorld=new THREE.Vector3();
      const torsoBone=rig.getObjectByName('spine_02'),pelvisBone=rig.getObjectByName('pelvis');
      if(!torsoBone||!pelvisBone)throw new Error('衣服躯干骨骼缺失');
      const robeProfile=[new THREE.Vector2(.225,-.50),new THREE.Vector2(.245,-.40),new THREE.Vector2(.285,-.18),new THREE.Vector2(.265,.12),new THREE.Vector2(.225,.38),new THREE.Vector2(.215,.50)];
@@ -2055,7 +2055,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
        jointDir.normalize();jointMid.copy(jointA).add(jointB).multiplyScalar(.5).addScaledVector(jointDir,-.30);
        robeMesh.position.copy(jointMid);robeMesh.quaternion.setFromUnitVectors(axisY,jointDir);robeMesh.scale.set(1,torsoLength+.60,1);
        waistBand.position.copy(jointB);waistBand.quaternion.setFromUnitVectors(axisZ,jointDir);
-       waistKnot.position.copy(jointB).addScaledVector(jointDir,.035);root.getWorldQuaternion(handWorldQuat);forwardWorld.set(0,0,1).applyQuaternion(handWorldQuat);waistKnot.position.addScaledVector(forwardWorld,.245);
+       waistKnot.position.copy(jointB).addScaledVector(jointDir,.035);rig.getWorldQuaternion(handWorldQuat);forwardWorld.set(0,0,1).applyQuaternion(handWorldQuat);cape.position.copy(jointA).addScaledVector(jointDir,-.40).addScaledVector(forwardWorld,-.24);cape.quaternion.copy(handWorldQuat);const cp=capeGeo.attributes.position;for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),w=(.525-y)/1.05;cp.setZ(i,-.08*w-.045*w*Math.sin(x*24+time*4)-.14*w*player.gait)}cp.needsUpdate=true;capeGeo.computeVertexNormals();waistKnot.position.addScaledVector(forwardWorld,.245);
        collar.position.copy(jointA);collar.quaternion.setFromUnitVectors(axisZ,jointDir);
       }
       for(const a of sleeves){
@@ -2068,14 +2068,14 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 
      cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
      for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);if(name==='attack'){cc0Actions[name].setLoop(THREE.LoopOnce,1);cc0Actions[name].clampWhenFinished=true}else cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
-     cc0Actions.idle.play();cc0Active='idle';originalRig.visible=false;
+     for(let i=0;i<3;i++){for(const prefix of ['attack','cast']){const clip=clips.attack.clone();clip.name=prefix+i;for(const track of clip.tracks){if(!/upperarm|lowerarm|spine/i.test(track.name)||!track.name.endsWith('.quaternion'))continue;const q=new THREE.Quaternion(),offset=new THREE.Quaternion(),axis=new THREE.Vector3(0,0,1);for(let k=0;k<track.times.length;k++){const p=track.times[k]/Math.max(.001,clip.duration),w=Math.sin(p*Math.PI);q.fromArray(track.values,k*4);offset.setFromAxisAngle(axis,w*(prefix==='cast'?[.42,-.48,.75][i]:[0,-.65,.95][i]));q.multiply(offset).normalize().toArray(track.values,k*4)}}const action=cc0Mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;cc0Actions[prefix+i]=action}}cc0Actions.idle.play();cc0Active='idle';originalRig.visible=false;
      weaponHand=rig.getObjectByName('hand_r');
      const weaponHolder=new THREE.Group();weaponHolder.name='animated-right-hand-weapon-holder';scene.add(weaponHolder);
      weaponHolder.add(originalSword);originalSword.position.set(0,.12,0);originalSword.rotation.set(1.12,0,Math.PI);originalSword.scale.setScalar(1);
      const trailPositions=new Float32Array(18*3),trailGeometry=new THREE.BufferGeometry();trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3));trailGeometry.setDrawRange(0,0);
      swordTrail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color:0x79dcff,transparent:true,opacity:.68,depthWrite:false}));swordTrail.frustumCulled=false;scene.add(swordTrail);
      syncWeapon=()=>{if(!weaponHand)return;rig.updateMatrixWorld(true);weaponHand.getWorldPosition(swordWorldGrip);weaponHand.getWorldQuaternion(handWorldQuat);weaponHolder.position.copy(swordWorldGrip);weaponHolder.quaternion.copy(handWorldQuat);weaponHolder.scale.set(1,1,1);originalSword.updateMatrixWorld(true);swordBlade.getWorldPosition(swordWorldTip);originalSword.getWorldQuaternion(bladeWorldQuat);swordWorldTip.add(bladeOffset.clone().applyQuaternion(bladeWorldQuat));
-      if(player.attack){swordTrailPoints.push(swordWorldTip.clone());if(swordTrailPoints.length>18)swordTrailPoints.shift()}else if(swordTrailPoints.length)swordTrailPoints.shift();
+      if(player.attack||player.castAnim>0){swordTrailPoints.push(swordWorldTip.clone());if(swordTrailPoints.length>18)swordTrailPoints.shift()}else if(swordTrailPoints.length)swordTrailPoints.shift();
       const attr=trailGeometry.attributes.position;for(let i=0;i<swordTrailPoints.length;i++)attr.setXYZ(i,swordTrailPoints[i].x,swordTrailPoints[i].y,swordTrailPoints[i].z);attr.needsUpdate=true;trailGeometry.setDrawRange(0,swordTrailPoints.length);swordTrail.visible=swordTrailPoints.length>1;
      };
      badge.textContent='Three.js · CC0 骨骼动作已加载';
@@ -2115,7 +2115,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   meshoptScript.onload=function(){document.head.appendChild(motionScript)};
   meshoptScript.onerror=function(){badge.textContent='动作资源加载失败：Meshopt 解码器 CDN 不可用'};
   document.head.appendChild(meshoptScript);
-  if(terrainTransferStatus==='ready'){badge.textContent='Three.js · WebGL 1.0 全场景渲染已接管';canvas.style.visibility='hidden'}else{badge.textContent='Three.js · WebGL 1.0 兼容渲染中（地形回退）';console.warn('Three.js terrain transfer unavailable; legacy canvas kept visible')}
+  if(terrainTransferStatus==='ready'){badge.textContent='Three.js · WebGL 1.0 全场景渲染已接管';canvas.style.opacity='0';canvas.style.visibility='visible'}else{badge.textContent='Three.js · WebGL 1.0 兼容渲染中（地形回退）';console.warn('Three.js terrain transfer unavailable; legacy canvas kept visible')}
  }catch(e){badge.textContent='Three.js 初始化失败：'+(e&&e.message?e.message:String(e));console.error('Three.js bridge init failed',e)}};
  script.onerror=()=>{badge.textContent='Three.js CDN 加载失败 · 使用原版角色'};
  document.head.appendChild(script);
@@ -2124,4 +2124,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v062/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v063/100</div></body></html>
