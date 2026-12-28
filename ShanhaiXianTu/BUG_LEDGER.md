@@ -191,3 +191,16 @@
 - 防复发：删除玩家系统时，必须按调用链检查 `drawCharacter`、模型资源常量、IK、材质与武器构造，不能仅删除旧 rig 创建段；所有新道具必须自行声明材质，不得依赖已移除玩家模块的变量。任何“已删除旧模型”结论必须由源码全局搜索和体积/符号审计支持。
 - 回归：两个内嵌 script 均通过 `new Function` 语法解析；`steel`、`originalRig`、`poseKey`、`solveLimb`、`swingTwist` 等旧玩家依赖已无可执行引用；确认玩家剑使用 `swordSteel/swordGold/swordDark`；确认唯一 GLB rig、服装更新、右手武器挂点仍在；Actions deploy-pages 成功后再安卓实机检查无旧人物、无重叠、无 `THREE bootstrap` 错误。
 - 状态：v091 源码和本条台账待提交；Actions 部署运行中；安卓实机验收待完成。
+
+## BUG-020 · v091 实机截图：白色巨型裙摆、低质量备用人物/怪物仍残留
+- 现象：2026-12-29 安卓截图显示玩家头身比例与衣服异常，橙色上身裸露，白色下装形成巨大半球；旧低质量人物/敌人/NPC 备用模型仍在代码路径中。
+- 根因 A：旧裁剪逻辑按每个 Mesh 的局部顶点 Y 值判断腰线。GLB 的服装被拆分为多个网格且各自有不同局部变换，局部 Y 不等于角色根骨架 Y，导致白色下装部分保留。
+- 根因 B：Three.js 场景仍含程序化球体狼/宠物、低细节 NPC，以及 Knight/Wizard/Zombie/Pirate/Robot 备用角色加载路径；旧 WebGL 路径也保留了低模狼绘制器。
+- 修复（v092-v094）：
+  1. 按角色根骨架坐标裁剪：读取 pelvis 世界位置并转换到 rig-local；所有角色 Mesh 顶点先经 mesh.matrixWorld 转换到角色根空间，再按统一腰线裁切；完全位于腰线以下的旧网格隐藏。保留上半身蒙皮网格，使用 pelvis 骨骼挂接正式黑色长袍。
+  2. 收窄长袍裙摆轮廓，避免球形/钟形膨胀；披风网格细分提高为 32×48，并继续由躯干骨骼驱动。
+  3. 删除程序化低模狼/宠物渲染、低模 NPC 人物构造、五种 CC0 低模敌人备用 GLB 加载，以及遗留 drawWolf 回退调用。
+  4. Three.js/GLTFLoader 失败时明确显示高质量模型加载失败，不再声称使用原版角色，不再切换低模人物。
+- 回归：两个内嵌 JS 脚本均通过 new Function 语法解析；全局检索确认 drawWolf、makeWolfRig、makeNpcActor、importedActors、extraSpecs、knight/wizard/zombie/pirate/robot GLB 回退路径、originalRig、steel 等符号均无残留；需在安卓实机继续验收裁剪后的裙摆、披风、站立/移动/攻击。
+- 当前模型说明：玩家仍使用 Mesh2Motion CC0 humanoid-base 动画骨架，现有衣装由 Three.js 生成；本次修复未声称已替换为最终 4K 高细节角色资产。低模敌人和 NPC 已禁用，需后续导入并验收真正的高细节替代资产后再恢复显示。
+- 状态：v094 源码已提交；Actions 部署进行中；安卓视觉验收待用户确认。
