@@ -1,6 +1,6 @@
-<!-- v073/100: Stable bind-pose reset and smoothed terrain foot planting. -->
+<!-- v074/100: Fix wardrobe scope crash and force fresh browser asset load. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v073/100 稳定脚步锁定与坡面适配</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v074/100 服装作用域崩溃修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1880,7 +1880,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   }
   const trailMaterial=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.94,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   trailMesh=new THREE.Mesh(trailGeometry,trailMaterial);trailMesh.frustumCulled=false;trailMesh.visible=false;scene.add(trailMesh);
-  let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null,weaponHand=null,wardrobeScene=null,wardrobeUpdate=()=>{},syncWeapon=()=>{},swordTrail=null,swordTrailPoints=[];const swordWorldTip=new THREE.Vector3(),swordWorldGrip=new THREE.Vector3(),handWorldQuat=new THREE.Quaternion(),bladeWorldQuat=new THREE.Quaternion(),bladeOffset=new THREE.Vector3(0,.48,0);
+  let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null,weaponHand=null,wardrobeUpdate=()=>{},syncWeapon=()=>{},swordTrail=null,swordTrailPoints=[];window.wardrobeScene=null;const swordWorldTip=new THREE.Vector3(),swordWorldGrip=new THREE.Vector3(),handWorldQuat=new THREE.Quaternion(),bladeWorldQuat=new THREE.Quaternion(),bladeOffset=new THREE.Vector3(0,.48,0);
   window.sxThreeMigration={renderer,scene,root,ready:true,getMoveBasis:function(){const d=new THREE.Vector3();cam.getWorldDirection(d);d.y=0;d.normalize();return {forwardX:d.x,forwardZ:d.z,rightX:Math.cos(camera.yaw),rightZ:-Math.sin(camera.yaw)}},update:function(dt){
    resize();
    const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)];
@@ -2016,31 +2016,31 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      if(!bones.size||!compatible)throw new Error('骨骼/动作轨道不匹配：bones='+bones.size+', clips='+Object.values(clips).map(c=>c?c.tracks.length:0).join('/'));
      root.add(rig);
      // v060 fitted robe: garment proportions are calculated from live body joints.
-     wardrobeScene=new THREE.Group();wardrobeScene.name='tailored-cultivator-robe-v067';root.add(wardrobeScene);
+     window.window.wardrobeScene=new THREE.Group();window.wardrobeScene.name='tailored-cultivator-robe-v067';root.add(window.wardrobeScene);
      const clothMain=new THREE.MeshStandardMaterial({color:0x17191e,roughness:.82,metalness:.025,side:THREE.DoubleSide});
      const clothJade=new THREE.MeshStandardMaterial({color:0xe7e6e1,roughness:.62,metalness:.06});
      const clothGold=new THREE.MeshStandardMaterial({color:0xc8cbd0,roughness:.48,metalness:.38});
-     const capeGeo=new THREE.PlaneGeometry(.58,1.05,24,36),cape=new THREE.Mesh(capeGeo,clothMain);cape.name='continuous-back-cape';cape.castShadow=true;wardrobeScene.add(cape);const axisY=new THREE.Vector3(0,1,0),axisZ=new THREE.Vector3(0,0,1),jointA=new THREE.Vector3(),jointB=new THREE.Vector3(),jointDir=new THREE.Vector3(),jointMid=new THREE.Vector3(),forwardWorld=new THREE.Vector3();
+     const capeGeo=new THREE.PlaneGeometry(.58,1.05,24,36),cape=new THREE.Mesh(capeGeo,clothMain);cape.name='continuous-back-cape';cape.castShadow=true;window.window.wardrobeScene.add(cape);const axisY=new THREE.Vector3(0,1,0),axisZ=new THREE.Vector3(0,0,1),jointA=new THREE.Vector3(),jointB=new THREE.Vector3(),jointDir=new THREE.Vector3(),jointMid=new THREE.Vector3(),forwardWorld=new THREE.Vector3();
      const torsoBone=rig.getObjectByName('spine_02'),pelvisBone=rig.getObjectByName('pelvis');
      if(!torsoBone||!pelvisBone)throw new Error('衣服躯干骨骼缺失');
      const robeProfile=[new THREE.Vector2(.225,-.50),new THREE.Vector2(.245,-.40),new THREE.Vector2(.285,-.18),new THREE.Vector2(.265,.12),new THREE.Vector2(.225,.38),new THREE.Vector2(.215,.50)];
      const robeGeo=new THREE.LatheGeometry(robeProfile,48);robeGeo.computeVertexNormals();
-     const robeMesh=new THREE.Mesh(robeGeo,clothMain);robeMesh.name='continuous-tailored-long-robe';robeMesh.castShadow=true;robeMesh.receiveShadow=true;wardrobeScene.add(robeMesh);
+     const robeMesh=new THREE.Mesh(robeGeo,clothMain);robeMesh.name='continuous-tailored-long-robe';robeMesh.castShadow=true;robeMesh.receiveShadow=true;window.window.wardrobeScene.add(robeMesh);
      const frontShape=new THREE.Shape();frontShape.moveTo(-.105,.40);frontShape.lineTo(.105,.40);frontShape.lineTo(.13,-.48);frontShape.lineTo(-.13,-.48);frontShape.closePath();
      const frontPanel=new THREE.Mesh(new THREE.ShapeGeometry(frontShape),clothJade);frontPanel.name='embroidered-front-panel';robeMesh.add(frontPanel);frontPanel.position.set(0,0,.274);frontPanel.scale.set(.78,1,1);
      const piping=new THREE.Mesh(new THREE.BoxGeometry(.012,.90,.012),clothGold);piping.position.set(.125,0,.27);robeMesh.add(piping);
      const piping2=piping.clone();piping2.position.x=-.125;robeMesh.add(piping2);
-     const waistBand=new THREE.Mesh(new THREE.TorusGeometry(.275,.022,10,48),clothGold);wardrobeScene.add(waistBand);
-     const waistKnot=new THREE.Mesh(new THREE.SphereGeometry(.065,18,14),clothGold);wardrobeScene.add(waistKnot);
-     const collar=new THREE.Mesh(new THREE.TorusGeometry(.155,.022,12,32),clothGold);wardrobeScene.add(collar);
+     const waistBand=new THREE.Mesh(new THREE.TorusGeometry(.275,.022,10,48),clothGold);window.window.wardrobeScene.add(waistBand);
+     const waistKnot=new THREE.Mesh(new THREE.SphereGeometry(.065,18,14),clothGold);window.window.wardrobeScene.add(waistKnot);
+     const collar=new THREE.Mesh(new THREE.TorusGeometry(.155,.022,12,32),clothGold);window.window.wardrobeScene.add(collar);
      waistBand.rotation.x=Math.PI/2;collar.rotation.x=Math.PI/2;
      const sleeves=[];
      for(const side of [-1,1]){
       const suffix=side<0?'l':'r',upper=rig.getObjectByName('upperarm_'+suffix),lower=rig.getObjectByName('lowerarm_'+suffix)||rig.getObjectByName('hand_'+suffix),shoulder=rig.getObjectByName('clavicle_'+suffix);
       if(!upper||!lower||!shoulder)throw new Error('衣袖骨骼缺失：'+suffix);
-      const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.105,.125,1,24,3,true),clothMain);sleeve.name='tailored-sleeve-'+suffix;sleeve.castShadow=true;sleeve.receiveShadow=true;wardrobeScene.add(sleeve);
-      const cap=new THREE.Mesh(new THREE.SphereGeometry(1,22,16),clothJade);cap.name='fitted-shoulder-cap-'+suffix;wardrobeScene.add(cap);
-      const cuff=new THREE.Mesh(new THREE.TorusGeometry(.112,.014,10,28),clothGold);wardrobeScene.add(cuff);
+      const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.105,.125,1,24,3,true),clothMain);sleeve.name='tailored-sleeve-'+suffix;sleeve.castShadow=true;sleeve.receiveShadow=true;window.window.wardrobeScene.add(sleeve);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(1,22,16),clothJade);cap.name='fitted-shoulder-cap-'+suffix;window.window.wardrobeScene.add(cap);
+      const cuff=new THREE.Mesh(new THREE.TorusGeometry(.112,.014,10,28),clothGold);window.window.wardrobeScene.add(cuff);
       sleeves.push({upper,lower,sleeve,cap,cuff});
      }
      wardrobeUpdate=()=>{
@@ -2120,4 +2120,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v073/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v074/100</div></body></html>
