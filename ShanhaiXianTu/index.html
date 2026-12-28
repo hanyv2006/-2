@@ -1635,14 +1635,6 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
        if(allBelow){removedLowerTriangles++;continue}
        if(allAbove){pushTriangle(tri[0],tri[1],tri[2]);continue}
        removedLowerTriangles++;clippedTriangles++;
-       let poly=tri;
-       for(let e=0;e<poly.length;e++){
-        const a=poly[e],b=poly[(e+1)%poly.length],ain=a.y>=waistCutY,bin=b.y>=waistCutY;
-        if(ain&&bin)continue;
-        if(ain&&!bin){const t=(waistCutY-a.y)/(b.y-a.y);poly.splice(e+1,0,mixVertex(a,b,t));e++}
-        else if(!ain&&bin){const t=(waistCutY-a.y)/(b.y-a.y);poly.splice(e,0,mixVertex(a,b,t));e++}
-       }
-       const clipped=tri.filter(v=>v.y>=waistCutY);
        const polygon=[];for(let i=0;i<tri.length;i++){const a=tri[i],b=tri[(i+1)%tri.length],ain=a.y>=waistCutY,bin=b.y>=waistCutY;if(ain)polygon.push(a);if(ain!==bin)polygon.push(mixVertex(a,b,(waistCutY-a.y)/(b.y-a.y)))}
        if(polygon.length>=3)for(let i=1;i<polygon.length-1;i++)pushTriangle(polygon[0],polygon[i],polygon[i+1]);
       }
