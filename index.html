@@ -87,7 +87,7 @@ const groundMat=mat(0x526348);const groundGeo=new THREE.PlaneGeometry(420,420,18
 function terrainHeight(x,z){const ridge=Math.sin(x*.027+Math.sin(z*.018)*1.7)*.9+Math.cos(z*.031-x*.012)*.65;const rolling=Math.sin(x*.075)*.32+Math.cos(z*.061)*.28;const hillMask=Math.max(0,Math.sin(x*.014+z*.011)*.5+.5);return ridge*hillMask+rolling+Math.sin((x+z)*.11)*.07}
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getY(i);pos.setZ(i,terrainHeight(x,z))}groundGeo.computeVertexNormals();const ground=new THREE.Mesh(groundGeo,groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const terrainTextureLoader=new THREE.TextureLoader();
-terrainTextureLoader.load('https://cdn.jsdelivr.net/gh/Poly-Haven/polyhaven-assets@master/Textures/forrest_ground_01/forrest_ground_01_diff_2k.jpg',tex=>{tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(42,42);tex.colorSpace=THREE.SRGBColorSpace;groundMat.map=tex;groundMat.color.set(0xffffff);groundMat.roughness=.96;groundMat.needsUpdate=true;say('森林地表材质已载入')},undefined,e=>console.warn('Forest texture fallback',e));
+terrainTextureLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_diff_2k.jpg',tex=>{tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(42,42);tex.colorSpace=THREE.SRGBColorSpace;groundMat.map=tex;groundMat.color.set(0xffffff);groundMat.roughness=.96;groundMat.needsUpdate=true;say('森林地表材质已载入')},undefined,e=>console.warn('Forest texture fallback',e));
 const grid=new THREE.GridHelper(420,84,0x83906d,0x68775c);grid.position.y=.015;grid.material.transparent=true;grid.material.opacity=.12;scene.add(grid);
 // Stream and instanced undergrowth: richer scenery at low draw-call cost
 const waterMat=new THREE.MeshStandardMaterial({color:0x397f91,roughness:.22,metalness:.12,transparent:true,opacity:.82});
@@ -163,15 +163,25 @@ async function loadCC0CombatAnimations(model){
   console.info('CC0 animation archive loaded',best.name,usable.map(c=>c.name));
  }catch(e){console.warn('CC0 animation archive not retargeted; native animation fallback active',e)}
 }
-gltfLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/models/gltf/Soldier.glb',g=>{
- const model=g.scene;model.scale.setScalar(1.48);model.rotation.y=Math.PI;
+gltfLoader.load('https://raw.githubusercontent.com/programasweights/avatar/main/public/assets/character.glb',g=>{
+ const model=g.scene;model.scale.setScalar(1.35);model.rotation.y=0;
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.min(.82,o.material.roughness??.8);o.material.metalness=Math.max(.08,o.material.metalness??0);o.material.needsUpdate=true}}});
  hero.add(model);loadCC0CombatAnimations(model);torso.visible=false;head.visible=false;armL.visible=false;armR.visible=false;legL.visible=false;legR.visible=false;sword.visible=false;
  playerMixer=new THREE.AnimationMixer(model);const clips=g.animations;
  const idle=clips.find(a=>/idle/i.test(a.name))||clips[0],walk=clips.find(a=>/walk/i.test(a.name))||idle,run=clips.find(a=>/run/i.test(a.name))||walk;
- playerActions={idle:playerMixer.clipAction(idle),walk:playerMixer.clipAction(walk),run:playerMixer.clipAction(run)};playerActions.idle.play();say('真实 GLB 主角与骨骼动画已加载');
+ playerActions={idle:playerMixer.clipAction(idle),walk:playerMixer.clipAction(walk),run:playerMixer.clipAction(run)};playerActions.idle.play();say('Quaternius CC0 人物模型已加载');
 },undefined,e=>{console.warn('Soldier GLB failed',e);say('主角模型加载失败，保留兼容模型')});
 function setPlayerMotion(name){if(!playerActions||playerMotion===name)return;const next=playerActions[name]||playerActions.idle,prev=playerActions[playerMotion]||playerActions.idle;next.reset().play();if(prev!==next)prev.crossFadeTo(next,.22,false);playerMotion=name}
+let activeCombatAction=null,combatActionUntil=0;
+function playCombatClip(pattern,duration=.65){
+ const entry=Object.entries(combatActions).find(([name])=>pattern.test(name));
+ if(!entry||!window.__cc0CombatMixer)return false;
+ const next=entry[1];if(activeCombatAction&&activeCombatAction!==next)activeCombatAction.fadeOut(.08);
+ next.reset().setLoop(THREE.LoopOnce,1);next.clampWhenFinished=true;next.fadeIn(.08).play();
+ activeCombatAction=next;combatActionUntil=performance.now()+duration*1000;
+ if(playerActions){for(const a of Object.values(playerActions))a.fadeOut(.08)}
+ return true
+}
 
 // enemies
 let lockedTarget=null;
@@ -221,9 +231,9 @@ function updateTargetHUD(){
  if(lockedTarget&&enemies.includes(lockedTarget))el.textContent='目标 '+(lockedTarget.userData.type?'林地异兽':'地穴小恶魔')+' · '+lockedTarget.userData.hp+'/'+lockedTarget.userData.max;
  else el.textContent='未锁定目标'
 }
-function damageEnemy(e,n){e.userData.hp-=n;if(e===lockedTarget)updateTargetHUD();if(e.userData.healthBar?.userData.fill){const ratio=Math.max(0,e.userData.hp/e.userData.max);e.userData.healthBar.userData.fill.scale.x=ratio;e.userData.healthBar.userData.fill.position.x=-(1-ratio)*.495;}e.scale.setScalar(1.12);setTimeout(()=>e.scale.setScalar(1),90);if(e.userData.hp<=0){if(e===lockedTarget){lockedTarget=null;updateTargetHUD()}scene.remove(e);enemies.splice(enemies.indexOf(e),1);goldCount+=8;quest.kills++;gainXP(12);items.push({name:'怪物素材',icon:'🧿',qty:1});if(Math.random()<.28)items.push({name:'灵石碎片',icon:'💎',qty:1});const drop=new THREE.Mesh(new THREE.OctahedronGeometry(.24),gold);drop.position.set(e.position.x,.45,e.position.z);drop.userData={kind:'晶石'};scene.add(drop);drops.push(drop);say('击败怪物 +8金币')}else say('命中！怪物剩余生命 '+e.userData.hp);updateHUD()}
+function damageEnemy(e,n){e.userData.hp-=n;playCombatClip(/hit|hurt/i,.48);if(e===lockedTarget)updateTargetHUD();if(e.userData.healthBar?.userData.fill){const ratio=Math.max(0,e.userData.hp/e.userData.max);e.userData.healthBar.userData.fill.scale.x=ratio;e.userData.healthBar.userData.fill.position.x=-(1-ratio)*.495;}e.scale.setScalar(1.12);setTimeout(()=>e.scale.setScalar(1),90);if(e.userData.hp<=0){if(e===lockedTarget){lockedTarget=null;updateTargetHUD()}scene.remove(e);enemies.splice(enemies.indexOf(e),1);goldCount+=8;quest.kills++;gainXP(12);items.push({name:'怪物素材',icon:'🧿',qty:1});if(Math.random()<.28)items.push({name:'灵石碎片',icon:'💎',qty:1});const drop=new THREE.Mesh(new THREE.OctahedronGeometry(.24),gold);drop.position.set(e.position.x,.45,e.position.z);drop.userData={kind:'晶石'};scene.add(drop);drops.push(drop);say('击败怪物 +8金币')}else say('命中！怪物剩余生命 '+e.userData.hp);updateHUD()}
 function doAttack(){
- if(attackT>0)return;attackT=.42;combo=combo%3+1;const e=nearest();armR.rotation.x=-1.7;sword.rotation.x=-.5;
+ if(attackT>0)return;attackT=.42;combo=combo%3+1;playCombatClip(/sword|slash|attack/i,.72);const e=nearest();armR.rotation.x=-1.7;sword.rotation.x=-.5;
  const glow=activeTechnique==='烈焰诀'?0xff7138:activeTechnique==='寒霜诀'?0x78dcff:(combo===3?0xffc45e:0x8edcff),origin=new THREE.Vector3(hero.position.x+Math.sin(face)*.9,1.35,hero.position.z+Math.cos(face)*.9);
  const slash=new THREE.Mesh(new THREE.TorusGeometry(1.18,.075,8,36,Math.PI*.9),new THREE.MeshBasicMaterial({color:glow,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
  slash.position.copy(origin);slash.rotation.set(Math.PI/2,0,face);scene.add(slash);
@@ -235,11 +245,11 @@ function doAttack(){
  if(e)damageEnemy(e,weapon.damage+(combo===3?1:0));else say(['挥剑！','横斩！','重击！'][combo-1])
 }
 function doSkill(){if(mana<25||skillT>0)return say('法力不足或技能冷却');mana-=25;skillT=3;const techniqueColor=activeTechnique==='烈焰诀'?0xff783d:activeTechnique==='寒霜诀'?0x72dfff:0x65c9ff;const techniquePower=activeTechnique==='烈焰诀'?2:activeTechnique==='寒霜诀'?1:0;const vfx=new THREE.Mesh(new THREE.TorusGeometry(2.5,.12,8,48),new THREE.MeshBasicMaterial({color:techniqueColor,transparent:true,opacity:.9}));vfx.rotation.x=Math.PI/2;vfx.position.set(hero.position.x,.35,hero.position.z);scene.add(vfx);let t=0;const anim=()=>{t+=.08;vfx.scale.setScalar(1+t);vfx.material.opacity=Math.max(0,1-t/1.8);if(t<1.8)requestAnimationFrame(anim);else scene.remove(vfx)};anim();for(const e of [...enemies])if(e.position.distanceTo(hero.position)<5)damageEnemy(e,weapon.damage+1+techniquePower);updateHUD();say('功法技能：'+activeTechnique)}
-function doDodge(){if(dodgeT>0)return;dodgeT=.42;dodgeInvuln=.42;const dash=12;dodgeVX=Math.sin(face)*dash;dodgeVZ=Math.cos(face)*dash;say('闪避')}
-function doJump(){if(jumpY>.02||jumpCooldown>0)return;jumpVelocity=7.2;jumpCooldown=.25;say('跳跃')}
+function doDodge(){if(dodgeT>0)return;playCombatClip(/dodge|roll/i,.55);dodgeT=.42;dodgeInvuln=.42;const dash=12;dodgeVX=Math.sin(face)*dash;dodgeVZ=Math.cos(face)*dash;say('闪避')}
+function doJump(){if(jumpY>.02||jumpCooldown>0)return;playCombatClip(/jump/i,.65);jumpVelocity=7.2;jumpCooldown=.25;say('跳跃')}
 function doPotion(){const p=items.find(x=>x.name==='治疗药水'&&x.qty>0);if(!p)return say('没有治疗药水');p.qty--;hp=Math.min(100,hp+35);say('恢复生命');updateHUD()}
 function update(dt,t){moving=Math.hypot(joy.x,joy.y)>.08;let dx=joy.x,dy=joy.y;if(moving){const speed=5.5;const wx=dx*Math.cos(camYaw)+dy*Math.sin(camYaw),wz=dy*Math.cos(camYaw)-dx*Math.sin(camYaw);px+=wx*speed*dt;pz+=wz*speed*dt;face=Math.atan2(wx,wz);hero.rotation.y=face;hero.position.set(px,jumpY,pz);const stride=Math.sin(t*.012*9)*.48;legL.rotation.x=stride;legR.rotation.x=-stride;armL.rotation.x=-stride*.55;armR.rotation.x=stride*.55;if(attackT<=0)sword.rotation.x=0}
-setPlayerMotion(moving?(Math.hypot(joy.x,joy.y)<.65?'walk':'run'):'idle');if(playerMixer)playerMixer.update(dt);if(attackT>0){attackT-=dt;armR.rotation.x=-1.7*Math.max(0,attackT/.42);sword.rotation.x=-.5*Math.max(0,attackT/.42)}
+setPlayerMotion(moving?(Math.hypot(joy.x,joy.y)<.65?'walk':'run'):'idle');if(playerMixer)playerMixer.update(dt);if(window.__cc0CombatMixer){window.__cc0CombatMixer.update(dt);if(activeCombatAction&&performance.now()>combatActionUntil){activeCombatAction.fadeOut(.12);activeCombatAction=null;if(playerActions){const a=playerActions[moving?(Math.hypot(joy.x,joy.y)<.65?'walk':'run'):'idle'];if(a)a.reset().fadeIn(.12).play()}}}if(attackT>0){attackT-=dt;armR.rotation.x=-1.7*Math.max(0,attackT/.42);sword.rotation.x=-.5*Math.max(0,attackT/.42)}
 if(dodgeT>0)dodgeT-=dt;if(dodgeInvuln>0)dodgeInvuln-=dt;if(skillT>0)skillT-=dt;
 if(jumpCooldown>0)jumpCooldown-=dt;
 if(jumpY>0||jumpVelocity>0){jumpVelocity-=18*dt;jumpY=Math.max(0,jumpY+jumpVelocity*dt);if(jumpY===0)jumpVelocity=0}hero.position.y=jumpY;
