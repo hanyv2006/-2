@@ -1,6 +1,6 @@
-<!-- v036/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v037/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v036/100 Three.js 场景地形接管</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v037/100 Three.js 全场景接管</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1435,7 +1435,7 @@ function drawSky(eye,center,aspect){
 }
 function render(){window.sxThreeMigration?.beginFrame();let w=Math.max(1,canvas.clientWidth||window.innerWidth||320),h=Math.max(1,canvas.clientHeight||window.innerHeight||240),dpr=[.70,Math.min(Math.max(window.devicePixelRatio||1,1),1.15,Math.sqrt(1100000/(w*h))),Math.min(Math.max(window.devicePixelRatio||1,1.25),1.65,Math.sqrt(2000000/(w*h)))][quality],cw=Math.max(1,Math.floor(w*dpr)),ch=Math.max(1,Math.floor(h*dpr));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;gl.viewport(0,0,cw,ch)}gl.enable(gl.DEPTH_TEST);gl.clearColor(.78,.854,.82,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 let right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)],shift=.64, center=[player.x+right[0]*shift,floorOf(player)+player.y+1.20,player.z+right[2]*shift],horizontal=Math.cos(camera.pitch)*camera.distance,eye=[center[0]+Math.sin(camera.yaw)*horizontal,center[1]+Math.sin(camera.pitch)*camera.distance,center[2]+Math.cos(camera.yaw)*horizontal];for(let i=1;i<=16;i++){let f=i/16,x=mix(center[0],eye[0],f),z=mix(center[2],eye[2],f);eye[1]=Math.max(eye[1],center[1]+(ground(x,z)+.39-center[1])/f)}
- if(settings.shake&&shake>0){let q=Math.sin(time*95)*shake*.42;eye[0]+=right[0]*q;eye[2]+=right[2]*q;eye[1]+=Math.cos(time*79)*shake*.22}vp=matMul(perspective(.92,cw/ch,.1,100),look(eye,center,[0,1,0]));drawSky(eye,center,cw/ch);if(locEye!==null)gl.uniform3f(locEye,...eye);
+ if(settings.shake&&shake>0){let q=Math.sin(time*95)*shake*.42;eye[0]+=right[0]*q;eye[2]+=right[2]*q;eye[1]+=Math.cos(time*79)*shake*.22}vp=matMul(perspective(.92,cw/ch,.1,100),look(eye,center,[0,1,0]));if(!window.sxThreeMigration?.ready)drawSky(eye,center,cw/ch);if(locEye!==null)gl.uniform3f(locEye,...eye);
 // Fixed valley mesh.
 if(locSurface!==null)gl.uniform1f(locSurface,1);if(locDetail!==null)gl.uniform1f(locDetail,quality*.5);if(locClock!==null)gl.uniform1f(locClock,time%1000);gl.uniform1f(locLit,0);gl.uniform1f(locAlpha,1);gl.uniformMatrix4fv(locM,false,vp);gl.bindBuffer(gl.ARRAY_BUFFER,worldBuf);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,enhanced?36:24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,enhanced?36:24,12);if(enhanced){gl.enableVertexAttribArray(locN);gl.vertexAttribPointer(locN,3,gl.FLOAT,false,36,24)}else gl.disableVertexAttribArray(locN);if(enhanced)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,worldIndex);if(!window.sxThreeMigration?.ready)drawValley(vp);if(locSurface!==null)gl.uniform1f(locSurface,0);
 // Contact shadows.
@@ -1558,6 +1558,9 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    terrainTransferStatus='ready';
   }catch(terrainError){terrainTransferStatus='failed';console.warn('Three.js terrain buffer conversion failed',terrainError)}
   const cam=new THREE.PerspectiveCamera(.92*180/Math.PI,window.innerWidth/window.innerHeight,.1,100);
+  const skyUniforms={topColor:{value:new THREE.Color(0x526f91)},horizonColor:{value:new THREE.Color(0xc58b78)},groundColor:{value:new THREE.Color(0x617d70)},sunColor:{value:new THREE.Color(0xffd5a0)},sunDirection:{value:new THREE.Vector3(-.35,.42,.84)}};
+  const skyMaterial=new THREE.ShaderMaterial({uniforms:skyUniforms,vertexShader:'varying vec3 vSkyDirection; void main(){vec4 worldPosition=modelMatrix*vec4(position,1.0);vSkyDirection=normalize(worldPosition.xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*worldPosition;}',fragmentShader:'uniform vec3 topColor;uniform vec3 horizonColor;uniform vec3 groundColor;uniform vec3 sunColor;uniform vec3 sunDirection;varying vec3 vSkyDirection;void main(){vec3 d=normalize(vSkyDirection);float h=clamp(d.y*.5+.5,0.0,1.0);float t=smoothstep(.28,.88,h);vec3 col=mix(horizonColor,topColor,t);col=mix(groundColor,col,smoothstep(.18,.48,h));float sun=pow(max(dot(d,normalize(sunDirection)),0.0),52.0);col+=sun*sunColor*.72;gl_FragColor=vec4(col,1.0);}',side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false});
+  const skyDome=new THREE.Mesh(new THREE.SphereGeometry(95,32,20),skyMaterial);skyDome.name='three-sky-dome';skyDome.renderOrder=-1000;scene.add(skyDome);
   scene.add(new THREE.HemisphereLight(0xdcecff,0x35402d,1.12));
   const key=new THREE.DirectionalLight(0xffe2b2,.82);key.position.set(-5,9,4);scene.add(key);
   const fill=new THREE.DirectionalLight(0x8ab9d0,.28);fill.position.set(4,3,-6);scene.add(fill);
@@ -1844,7 +1847,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    const center=[player.x+right[0]*.64,floorOf(player)+player.y+1.20,player.z+right[2]*.64];
    const h=Math.cos(camera.pitch)*camera.distance;
    const eye=[center[0]+Math.sin(camera.yaw)*h,center[1]+Math.sin(camera.pitch)*camera.distance,center[2]+Math.cos(camera.yaw)*h];
-   cam.position.set(...eye);cam.lookAt(...center);
+   cam.position.set(...eye);cam.lookAt(...center);skyDome.position.copy(cam.position);
    const moving=player.gait>.04;phase+=dt*(moving?8+player.gait*3:1.5);
    hitPulse=Math.max(0,hitPulse-dt*3.8);if(player.hitFlash>0)hitPulse=1;
    const atk=!!(player.attack&&player.attack.t<.52);
@@ -1914,7 +1917,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    },
    render:function(){resize();renderer.render(scene,cam)}
   };
-  badge.textContent='Three.js · WebGL 2.0 人物/妖兽/NPC/资源 · 地形已转换';
+  badge.textContent='Three.js · WebGL 2.0 全场景渲染已接管';canvas.style.visibility='hidden';
  }catch(e){badge.textContent='Three.js 初始化失败 · 使用原版角色';console.error(e)}};
  script.onerror=()=>{badge.textContent='Three.js CDN 加载失败 · 使用原版角色'};
  document.head.appendChild(script);
@@ -1923,4 +1926,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v036/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v037/100</div></body></html>
