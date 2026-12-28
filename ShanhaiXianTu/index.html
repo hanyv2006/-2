@@ -1,6 +1,6 @@
-<!-- v075/100: Fix asynchronous foot-planter scope and update-order crash. -->
+<!-- v076/100: Restore complete native player rig; isolate malformed donor body and implement distinct three-hit poses. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v075/100 异步骨骼作用域修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v076/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1923,14 +1923,15 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
     o.foot.rotation.x=-Math.max(0,step)*(.12+stride*.24)-lift*.055;
    });
    bodyArms.forEach(o=>{
-    const armPhase=phase+(o.side===1?Math.PI:0);
-    o.shoulder.rotation.x=Math.sin(armPhase)*(.08+stride*.22)+(jumping?-.2:0)+(dodging?-.45:0);
-    o.shoulder.rotation.z=o.side*(.045+(o.side===1?swing*1.12:0));
-    o.fore.rotation.x=-.10+Math.max(0,Math.sin(armPhase))*.16+(o.side===1?-swing*.62:0);
+    const armPhase=phase+(o.side===1?Math.PI:0),combo=atk?atk.index:0,drive=atk?Math.sin(t*Math.PI):0;
+    const shoulderX=[-.08,.22,-.34][combo]*drive,shoulderZ=[1.05,-.88,.58][combo]*drive,elbowX=[-.62,.48,-.92][combo]*drive;
+    o.shoulder.rotation.x=Math.sin(armPhase)*(.08+stride*.22)+(jumping?-.2:0)+(dodging?-.45:0)+(o.side===1?shoulderX:0);
+    o.shoulder.rotation.z=o.side*(.045+(o.side===1?shoulderZ:0));
+    o.fore.rotation.x=-.10+Math.max(0,Math.sin(armPhase))*.16+(o.side===1?elbowX:0);
    });
    hairStrands.forEach((strand,i)=>{strand.rotation.z=(i-2)*-.14+Math.sin(phase*.5+i*.6)*.018});
    originalFace.rotation.x=jumping?-.035:Math.sin(phase*.5)*.008;
-   if(!cc0Rig){originalSword.position.set(.29,.96,.02);originalSword.rotation.set(-swing*.72,0,-.20-swing*.82);originalSword.visible=true}
+   if(cc0Rig){const combo=atk?atk.index:0,drive=atk?Math.sin(t*Math.PI):0;originalSword.position.set(.29,.96,.02);originalSword.rotation.set([-.42,.62,-.88][combo]*drive,0,[-.92,.78,-.18][combo]*drive-.20);originalSword.visible=true}
    silkRibbons.forEach((r,i)=>{r.rotation.z=(i?1:-1)*(.10+Math.sin(phase*1.3+i)*.10);r.rotation.x=Math.sin(phase*1.6+i)*.08});
    syncAllWolves();
    if(window.sxExtraActors)for(const actor of window.sxExtraActors){
@@ -2064,10 +2065,10 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 
      cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
      for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);if(name==='attack'){cc0Actions[name].setLoop(THREE.LoopOnce,1);cc0Actions[name].clampWhenFinished=true}else cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
-     for(let i=0;i<3;i++){for(const prefix of ['attack','cast']){const clip=clips.attack.clone();clip.name=prefix+i;for(const track of clip.tracks){if(!track.name.endsWith('.quaternion'))continue;const q=new THREE.Quaternion(),base=new THREE.Quaternion(),offset=new THREE.Quaternion(),axes=[new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0)],axis=axes[i];base.fromArray(track.values,0);for(let k=0;k<track.times.length;k++){const p=track.times[k]/Math.max(.001,clip.duration),w=Math.sin(p*Math.PI);q.fromArray(track.values,k*4);q.slerp(base,.34).normalize();const name=track.name.toLowerCase(),shoulder=name.includes('upperarm')||name.includes('clavicle'),elbow=name.includes('lowerarm')||name.includes('hand_'),torso=name.includes('spine');if(shoulder||elbow||torso){const shoulderAmp=[.20,-.17,.22][i],elbowAmp=[-.16,.24,-.13][i],torsoAmp=[.055,-.095,.13][i],amp=(shoulder?shoulderAmp:elbow?elbowAmp:torsoAmp)*(prefix==='cast'?.58:1);offset.setFromAxisAngle(axis,w*amp);q.multiply(offset).normalize()}q.toArray(track.values,k*4)}}const action=cc0Mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;cc0Actions[prefix+i]=action}}cc0Actions.idle.play();cc0Active='idle';originalRig.visible=false;
+     for(let i=0;i<3;i++){for(const prefix of ['attack','cast']){const clip=clips.attack.clone();clip.name=prefix+i;for(const track of clip.tracks){if(!track.name.endsWith('.quaternion'))continue;const q=new THREE.Quaternion(),base=new THREE.Quaternion(),offset=new THREE.Quaternion(),axes=[new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0)],axis=axes[i];base.fromArray(track.values,0);for(let k=0;k<track.times.length;k++){const p=track.times[k]/Math.max(.001,clip.duration),w=Math.sin(p*Math.PI);q.fromArray(track.values,k*4);q.slerp(base,.34).normalize();const name=track.name.toLowerCase(),shoulder=name.includes('upperarm')||name.includes('clavicle'),elbow=name.includes('lowerarm')||name.includes('hand_'),torso=name.includes('spine');if(shoulder||elbow||torso){const shoulderAmp=[.20,-.17,.22][i],elbowAmp=[-.16,.24,-.13][i],torsoAmp=[.055,-.095,.13][i],amp=(shoulder?shoulderAmp:elbow?elbowAmp:torsoAmp)*(prefix==='cast'?.58:1);offset.setFromAxisAngle(axis,w*amp);q.multiply(offset).normalize()}q.toArray(track.values,k*4)}}const action=cc0Mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;cc0Actions[prefix+i]=action}}cc0Actions.idle.play();cc0Active='idle';rig.visible=false;originalRig.visible=true;window.wardrobeScene.visible=false;weaponHand=null;
      weaponHand=rig.getObjectByName('hand_r');
      const weaponHolder=new THREE.Group();weaponHolder.name='animated-right-hand-weapon-holder';scene.add(weaponHolder);
-     weaponHolder.add(originalSword);originalSword.position.set(0,.12,0);originalSword.rotation.set(1.12,0,Math.PI);originalSword.scale.setScalar(1);
+     originalRig.add(originalSword);originalSword.position.set(.29,.96,.02);originalSword.rotation.set(0,0,-.20);originalSword.scale.setScalar(1);weaponHolder.visible=false;
      const trailMax=18,trailPositions=new Float32Array(trailMax*2*3),trailGeometry=new THREE.BufferGeometry(),trailIndices=[];for(let i=0;i<trailMax-1;i++){const a=i*2,b=a+1,c=a+2,d=a+3;trailIndices.push(a,b,c,b,d,c)}trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3));trailGeometry.setIndex(trailIndices);trailGeometry.setDrawRange(0,0);
      swordTrail=new THREE.Mesh(trailGeometry,new THREE.MeshBasicMaterial({color:0x83ddff,transparent:true,opacity:.52,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));swordTrail.frustumCulled=false;scene.add(swordTrail);
      syncWeapon=()=>{if(!weaponHand)return;rig.updateMatrixWorld(true);weaponHand.getWorldPosition(swordWorldGrip);weaponHand.getWorldQuaternion(handWorldQuat);weaponHolder.position.copy(swordWorldGrip);weaponHolder.quaternion.copy(handWorldQuat);weaponHolder.scale.set(1,1,1);originalSword.updateMatrixWorld(true);swordBlade.getWorldPosition(swordWorldTip);originalSword.getWorldQuaternion(bladeWorldQuat);swordWorldTip.add(bladeOffset.clone().applyQuaternion(bladeWorldQuat));
@@ -2120,4 +2121,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v075/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v076/100</div></body></html>
