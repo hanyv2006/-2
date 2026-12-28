@@ -1,6 +1,6 @@
-<!-- v031/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v032/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v031/100 Three.js 人物妖兽迁移</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v032/100 Three.js 人物妖兽迁移</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1442,7 +1442,7 @@ if(locSurface!==null)gl.uniform1f(locSurface,1);if(locDetail!==null)gl.uniform1f
 contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);if(!window.sxThreeMigration?.ready)drawCharacter();draw16();if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
 if(trial||sectDistance(gate17)<21){let X=trial?48:0,Z=trial?48:29,Y=ground(X,Z);groundRing(X,Z,trial?4.9:1.5,[.39,.94,.89],.86);for(let j=0;j<14;j++){let a=j*6.283/14+time;ell([X+cos(a)*(trial?4.9:1.23),Y+(trial?.4:1.53)+sin(a)*(trial?.24:1.29),Z+(trial?4.9*sin(a):0)],[.063,.087,.062],[.54,.99,.94],0,false)}}
 for(let e of enemies){if((e.alive||e.death>0)&&hypot(e.x-player.x,e.z-player.z)<22){contactShadow(e,.34*e.scale,.62*e.scale);if(!window.sxThreeMigration?.ready)drawWolf(e);if(e.alive&&e.attack>=0&&e.attack<.43)groundRing(e.x,e.z,1.12*e.scale,[1,.43,.16],.47+.25*Math.sin(time*20));else if(e.alive&&e===enemy&&player.locked)groundRing(e.x,e.z,.91,[.93,.76,.36],.45)}}
-for(let r of resources){if(r.cooldown>0||hypot(r.x-player.x,r.z-player.z)>14)continue;let y=ground(r.x,r.z);if(r.type==='herb'){for(let i=0;i<4;i++){let a=i*1.57;segment([r.x,y+.02,r.z],[r.x+cos(a)*.14,y+.38,r.z+sin(a)*.14],.038,.024,[.25,.68,.32],sphere)}ell([r.x,y+.43,r.z],[.09,.07,.09],[.75,.95,.40],time,false)}else{ell([r.x,y+.15,r.z],[.24,.19,.22],[.38,.48,.52]);for(let i=0;i<3;i++){let a=i*2.1;segment([r.x+cos(a)*.09,y+.15,r.z+sin(a)*.09],[r.x+cos(a)*.15,y+.39,r.z+sin(a)*.15],.07,.065,[.61,.84,.93],boxMesh)}}groundRing(r.x,r.z,.36,r.type==='herb'?[.40,.77,.33]:[.43,.75,.92],.35+.13*sin(time*2))}
+if(!window.sxThreeMigration?.ready)for(let r of resources){if(r.cooldown>0||hypot(r.x-player.x,r.z-player.z)>14)continue;let y=ground(r.x,r.z);if(r.type==='herb'){for(let i=0;i<4;i++){let a=i*1.57;segment([r.x,y+.02,r.z],[r.x+cos(a)*.14,y+.38,r.z+sin(a)*.14],.038,.024,[.25,.68,.32],sphere)}ell([r.x,y+.43,r.z],[.09,.07,.09],[.75,.95,.40],time,false)}else{ell([r.x,y+.15,r.z],[.24,.19,.22],[.38,.48,.52]);for(let i=0;i<3;i++){let a=i*2.1;segment([r.x+cos(a)*.09,y+.15,r.z+sin(a)*.09],[r.x+cos(a)*.15,y+.39,r.z+sin(a)*.15],.07,.065,[.61,.84,.93],boxMesh)}}groundRing(r.x,r.z,.36,r.type==='herb'?[.40,.77,.33]:[.43,.75,.92],.35+.13*sin(time*2))}
 
 if(pet&&!window.sxThreeMigration?.ready)drawWolf(pet,true);
 
@@ -1542,6 +1542,24 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const worldActors=new THREE.Group();worldActors.name='three-world-actors';scene.add(worldActors);
   const wolfActors=new Map();
   const npcActors=new Map();
+  const resourceActors=new Map();
+  function makeResourceActor(r){
+   const group=new THREE.Group();group.name='three-resource-'+r.id;
+   const green=new THREE.MeshStandardMaterial({color:0x5c9b48,roughness:.9});
+   const pale=new THREE.MeshStandardMaterial({color:0xa6d76b,roughness:.72});
+   const crystal=new THREE.MeshStandardMaterial({color:0x7faeb7,roughness:.35,metalness:.18});
+   const stemGeo=new THREE.CylinderGeometry(.018,.026,.34,7);
+   if(r.type==='herb'){
+    for(let i=0;i<4;i++){const a=i*Math.PI*.5,stem=new THREE.Mesh(stemGeo,green);stem.position.set(Math.cos(a)*.07,.19,Math.sin(a)*.07);stem.rotation.z=Math.cos(a)*-.28;stem.rotation.x=Math.sin(a)*.28;group.add(stem);
+     const leaf=new THREE.Mesh(new THREE.SphereGeometry(.075,9,7),i%2?pale:green);leaf.position.set(Math.cos(a)*.15,.34,Math.sin(a)*.15);leaf.scale.set(1,.42,.65);leaf.rotation.y=a;group.add(leaf)}
+    const bloom=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),pale);bloom.position.y=.40;group.add(bloom);
+   }else{
+    const base=new THREE.Mesh(new THREE.DodecahedronGeometry(.23,0),crystal);base.position.y=.18;group.add(base);
+    for(let i=0;i<3;i++){const shard=new THREE.Mesh(new THREE.ConeGeometry(.075,.38+i*.08,6),crystal);shard.position.set(Math.cos(i*2.1)*.12,.38,Math.sin(i*2.1)*.12);shard.rotation.z=(i-1)*.22;group.add(shard)}
+   }
+   worldActors.add(group);resourceActors.set(r,group);
+  }
+  resources.forEach(makeResourceActor);
   function makeNpcActor(n){
    const group=new THREE.Group();group.name='three-npc-'+(n.id||n.name||'villager');
    const roof=n.s&&Array.isArray(n.s.roof)?new THREE.Color(...n.s.roof):new THREE.Color(.20,.34,.32);
@@ -1801,7 +1819,13 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    originalSword.position.set(.29,.96,.02);originalSword.rotation.set(-swing*.72,0,-.20-swing*.82);
    originalSword.visible=true;
    silkRibbons.forEach((r,i)=>{r.rotation.z=(i?1:-1)*(.10+Math.sin(phase*1.3+i)*.10);r.rotation.x=Math.sin(phase*1.6+i)*.08});
-   syncAllWolves();for(const [n,actor] of npcActors){
+   syncAllWolves();for(const [r,actor] of resourceActors){
+    const active=r.cooldown<=0&&Math.hypot(r.x-player.x,r.z-player.z)<18;
+    actor.visible=active;if(!active)continue;
+    actor.position.set(r.x,ground(r.x,r.z)+Math.sin(time*2.1+r.x)*.018,r.z);
+    actor.rotation.y=Math.sin(time*.7+r.z)*.12;
+   }
+   for(const [n,actor] of npcActors){
     const d=Math.hypot(n.x-player.x,n.z-player.z);actor.group.visible=d<24;
     if(!actor.group.visible)continue;
     const targetYaw=d<4?Math.atan2(n.x-player.x,n.z-player.z):Math.PI+(n.side||0)*.95;
@@ -1834,4 +1858,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v031/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v032/100</div></body></html>
