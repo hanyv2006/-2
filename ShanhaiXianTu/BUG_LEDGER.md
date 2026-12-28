@@ -161,3 +161,14 @@
 - 防复发：发布验收必须检查最新 commit SHA 对应 Actions run 为 completed/success，并确认 Pages 已发布；游戏内必须显示 `高精度人物已启用`，且 `sxCharacterStatus.state==='active'`，同时 `rigVisible=true`、`fallbackVisible=false`、`wardrobeVisible=true`。构建成功不等于部署成功。
 - 回归：确认新 Actions run 的 deploy-pages 步骤成功；手机清缓存打开 v088；检查角标的角色状态，若 fallback 则按其具体 reason 修复，不再猜测。
 - 状态：v088 源码和工作流修改已提交；部署与手机验收待完成。
+
+
+## BUG-017 · 玩家新旧模型并存，武器被重新挂回旧骨架，GLB 自带白色裙摆未被替换
+- 现象：v088 安卓截图显示上身为黑色、下身出现巨大白色球/裙摆，服装不完整且玩家模型比例异常；用户确认模型重叠、旧服装仍存在。
+- 根因 A：玩家旧系统包含 `originalRig` 手工 B18 网格，以及另一套隐藏的 primitive torso/arms/legs；新 GLB 加载后仍保留旧模型构造、动作更新和回退路径，架构复杂且容易重新显示旧人物。
+- 根因 B：新 GLB 资源 `humanoid-base.glb` 的单个 SkinnedMesh 本身带有大面积白色下装；之前仅创建覆盖躯干的 `LatheGeometry`，没有替换原模型腰部以下的白色网格，因此白裙/白球始终露出。
+- 根因 C：武器先执行 `weaponHand.attach(playerSword)`，随后又执行 `originalRig.add(playerSword)`，将武器重新从右手骨骼移回旧人物根节点，破坏了新模型挂点。
+- 修复（v089）：删除旧 `originalRig` 手工人物构造、旧 primitive torso/limbs/head/sword 动作循环、旧人物披风/飘带更新及旧人物回退；只允许 GLB skinned rig 作为玩家身体。移除错误的武器二次 reparent，剑只挂接 `hand_r`。对 GLB 蒙皮网格按腰部高度过滤旧白色下装三角面（保留原 skinIndex/skinWeight 属性），在 `pelvis` 骨骼上新增黑色长袍裙摆，并保留独立躯干、袖子、肩部与背部服装组件。模型失败时显示明确失败状态，不再悄悄回退旧人物。
+- 防复发：玩家身体只能有一个权威 SkinnedMesh rig；禁止恢复 `originalRig` 或 primitive player body；禁止在 attach 到手骨后再次 add 到其他父节点；基础模型自带衣物必须在服装方案中明确保留/裁剪/替换，不能只覆盖上半身；服装需挂接骨骼或按骨骼每帧更新，且验证腰部以下三角面数量与裙摆父骨骼。
+- 回归：静态检查旧人物标识符全部不存在；确认武器父节点为 `hand_r`；确认裁剪下装三角面数大于 0、长袍父节点为 `pelvis`；手机正面/背面检查黑白长袍连续覆盖腰部到脚踝、没有白色球体/重叠人物；行走、奔跑、三段攻击检查服装跟随骨骼且脚不穿地；GLB 加载失败时只显示失败提示，不出现旧人物。
+- 状态：v089 源码与本条台账已提交；Pages 部署与安卓实机视觉回归待完成。
