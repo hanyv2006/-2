@@ -14,16 +14,28 @@
 <div id="top"><button id="inventory">背包</button><button id="map">地图</button><button id="save">存档</button><button id="quality">画质</button><button id="gear">装备</button><button id="quest">任务</button><button id="cultivate">修炼</button><button id="technique">功法</button></div>
 <div id="stick"><div id="knob"></div></div><div id="tip">左侧移动 · 右侧战斗 · 拖动场景转镜头</div>
 <div id="actions"><button id="attack">攻击</button><button id="skill">技能</button><button id="dodge">闪避</button><button id="potion">药水</button></div>
-<div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate">请旋转设备至横屏游玩</div><div id="version">WebGL2 检测中 · v0.6</div>
+<div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate">请旋转设备至横屏游玩</div><div id="version">WebGL2 检测中 · v1.1</div>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
-import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/utils/SkeletonUtils.js';
+let THREE,GLTFLoader,SkeletonUtils;
+const moduleUrls=[
+ 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js',
+ 'https://unpkg.com/three@0.180.0/build/three.module.js'
+];
+let moduleError=null;
+for(const url of moduleUrls){try{THREE=await import(url);break}catch(e){moduleError=e;console.warn('Three.js CDN failed:',url,e)}}
+if(!THREE){const el=document.getElementById('version');el.textContent='3D引擎加载失败：请检查网络/CDN';el.style.color='#ff7777';throw moduleError||new Error('Three.js unavailable')}
+try{const m=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js');GLTFLoader=m.GLTFLoader}catch(e){console.warn('GLTFLoader unavailable; procedural fallback enabled',e)}
+try{SkeletonUtils=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/utils/SkeletonUtils.js')}catch(e){console.warn('SkeletonUtils unavailable; clone fallback enabled',e)}
+if(!GLTFLoader){GLTFLoader=class{load(url,onLoad,onProgress,onError){onError?.(new Error('GLTF loader CDN unavailable'))}}}
+if(!SkeletonUtils)SkeletonUtils={clone:o=>o.clone(true)};
+
+window.addEventListener('error',e=>{const v=document.getElementById('version');if(v){v.textContent='运行错误：'+(e.message||'未知错误');v.style.color='#ff7777'}});
+window.addEventListener('unhandledrejection',e=>{const v=document.getElementById('version');if(v){v.textContent='资源加载异常：'+(e.reason?.message||'网络或模块错误');v.style.color='#ff7777'}});
 const root=document.getElementById('world');
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 const gl=renderer.getContext();const webgl2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;
-document.getElementById('version').textContent=(webgl2?'WebGL 2.0 已启用':'WebGL2 不可用')+' · Three.js r180 · v0.7';
+document.getElementById('version').textContent=(webgl2?'WebGL 2.0 已启用':'WebGL2 不可用')+' · Three.js r180 · v1.1';
 if(!webgl2){say('设备未提供 WebGL2，无法启动当前版本');}
 let quality='balanced';function setQuality(q){quality=q;const high=q==='high',low=q==='low';renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.8:low?1:1.35));sun.shadow.mapSize.set(high?2048:low?512:1024,high?2048:low?512:1024);sun.shadow.needsUpdate=true;sun.castShadow=!low;renderer.shadowMap.enabled=!low;renderer.toneMappingExposure=high?1.18:1.1;say('画质：'+(high?'高':low?'流畅':'均衡'));}
 
