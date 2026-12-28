@@ -1108,7 +1108,7 @@ function resolveEnemyStrike(e=enemy){
 function cast(){if(!player.locked){let n=nearestEnemy(11);if(n)enemy=n}if(player.mp<12){toast('灵力不足');return}if(player.attack||player.castAnim>0||player.dodge>0||player.guardHeld||player.guardBreak>0)return;player.meditating=false;player.mp-=12;player.castAnim=.45;let start=worldPoint(player.x,player.y+floorOf(player),player.z,player.yaw,[.25,1.1,-.6]),dir=[-Math.sin(player.yaw),0,-Math.cos(player.yaw)];if(enemy.alive&&Math.hypot(enemy.x-player.x,enemy.z-player.z)<11){player.yaw=Math.atan2(player.x-enemy.x,player.z-enemy.z);dir=norm(sub([enemy.x,.8+floorOf(enemy),enemy.z],start))}bolts.push({p:start,v:mul(dir,16),life:.7});burst(start[0],start[1]-ground(start[0],start[2]),start[2],[.35,.8,1],8,1.2)}
 function meditate(){if(player.qi>=need()){showBreak();return}if(player.y>.05||player.attack||player.dodge>0||player.guardHeld)return;player.meditating=!player.meditating;toast(player.meditating?'开始打坐修炼':'结束打坐')}
 function capture(){if(!player.locked){let n=nearestEnemy(4);if(n)enemy=n}if(enemy.id!=='wood'){toast('该妖兽暂不可捕捉');return}if(pet){toast('已经收服青木灵狼');return}if(!enemy.alive||Math.hypot(player.x-enemy.x,player.z-enemy.z)>4){toast('靠近可捕捉的妖兽');return}if(enemy.hp>enemy.max*.25){toast('先将妖兽削弱至25%生命以下');return}pet={x:enemy.x,z:enemy.z,yaw:enemy.yaw,phase:0,gait:0};enemy.alive=false;enemy.death=0;enemy.respawn=8;player.locked=false;addQi(20);toast('收服成功：青木灵狼');log('青木灵狼开始跟随你。');save();updateUI()}
-function movement(){let sx=moveX+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),sy=moveY+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),mag=Math.hypot(sx,sy);if(mag<.10)return [0,0,0];let power=clamp((mag-.10)/.90,0,1);sx/=mag;sy/=mag;const rightX=Math.cos(camera.yaw),rightZ=-Math.sin(camera.yaw),forwardX=Math.sin(camera.yaw),forwardZ=Math.cos(camera.yaw);let x=rightX*sx+forwardX*sy,z=rightZ*sx+forwardZ*sy;return [x*power,z*power,power]}
+function movement(){let sx=moveX+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),sy=moveY+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),mag=Math.hypot(sx,sy);if(mag<.10)return [0,0,0];let power=clamp((mag-.10)/.90,0,1);sx/=mag;sy/=mag;const rightX=Math.cos(camera.yaw),rightZ=-Math.sin(camera.yaw),forwardX=-Math.sin(camera.yaw),forwardZ=-Math.cos(camera.yaw);let x=rightX*sx+forwardX*sy,z=rightZ*sx+forwardZ*sy;return [x*power,z*power,power]}
 function dodge(){if(player.dodge>0||player.y>.05||player.guardBreak>0||!spend(18))return;player.guardHeld=false;player.attack=null;player.meditating=false;player.dodge=.34;let [x,z,p]=movement();if(p){player.dx=x/p;player.dz=z/p}else{player.dx=-Math.sin(player.yaw);player.dz=-Math.cos(player.yaw)}player.yaw=Math.atan2(-player.dx,-player.dz)}
 function jump(){if(player.y>.001||player.vy>0){if(player.vy<0&&player.y<.55)player.jumpBuffer=.23;return}if(player.jumpPrep>0||player.dodge>0||player.guardBreak>0||!spend(8))return;player.meditating=false;setGuard(false);player.jumpPrep=.045}
 function launchJump(){player.vy=5.6;player.y=.008;player.jumpPrep=0;if(player.attack)player.attack.air=true;burst(player.x,.06,player.z,[.67,.62,.45],5,1.15);groundFX(player.x,player.z,0)}
@@ -2016,43 +2016,52 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      const compatible=Object.values(clips).every(c=>c&&c.tracks.filter(t=>Array.from(bones).some(n=>t.name.startsWith(n+'.')||t.name.includes(n))).length>=5);
      if(!bones.size||!compatible)throw new Error('骨骼/动作轨道不匹配：bones='+bones.size+', clips='+Object.values(clips).map(c=>c?c.tracks.length:0).join('/'));
      root.add(rig);
-     // Bone-following fitted wardrobe: every garment section follows the matching animated joint.
-     const wardrobeScene=new THREE.Group();wardrobeScene.name='cultivator-fitted-wardrobe';scene.add(wardrobeScene);
-     const clothMain=new THREE.MeshStandardMaterial({color:0x153b3d,roughness:.78,metalness:.035,side:THREE.DoubleSide});
-     const clothInner=new THREE.MeshStandardMaterial({color:0x101f30,roughness:.88,side:THREE.DoubleSide});
-     const clothJade=new THREE.MeshStandardMaterial({color:0x276d65,roughness:.56,metalness:.08});
-     const clothGold=new THREE.MeshStandardMaterial({color:0xb58a42,roughness:.42,metalness:.52});
-     const garmentBindings=[];
-     function fittedPart(boneName,geometry,material,offset=[0,0,0],rotation=[0,0,0]){
-      const bone=rig.getObjectByName(boneName);if(!bone)throw new Error('服装骨骼缺失：'+boneName);
-      const mesh=new THREE.Mesh(geometry,material);mesh.name='garment-'+boneName+'-'+garmentBindings.length;mesh.castShadow=true;mesh.receiveShadow=true;wardrobeScene.add(mesh);
-      garmentBindings.push({bone,mesh,offset:new THREE.Vector3(...offset),rotation:new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation))});return mesh;
-     }
-     const robeProfile=[new THREE.Vector2(.245,-.37),new THREE.Vector2(.225,-.29),new THREE.Vector2(.205,-.12),new THREE.Vector2(.198,.02),new THREE.Vector2(.212,.20),new THREE.Vector2(.235,.31),new THREE.Vector2(.205,.36)];
-     const robeGeo=new THREE.LatheGeometry(robeProfile,36);robeGeo.computeVertexNormals();
-     fittedPart('spine_02',robeGeo,clothMain,[0,-.025,0]);
-     fittedPart('spine_02',new THREE.TorusGeometry(.235,.018,10,36),clothGold,[0,-.355,0]);
-     fittedPart('spine_02',new THREE.BoxGeometry(.085,.55,.018),clothJade,[0,-.015,.225]);
-     fittedPart('spine_02',new THREE.BoxGeometry(.012,.53,.012),clothGold,[.055,-.015,.238]);
-     fittedPart('spine_02',new THREE.BoxGeometry(.012,.53,.012),clothGold,[-.055,-.015,.238]);
-     fittedPart('spine_02',new THREE.TorusGeometry(.135,.023,10,24),clothGold,[0,.305,.015],[Math.PI/2,0,0]);
-     const skirtProfile=[new THREE.Vector2(.205,-.68),new THREE.Vector2(.265,-.57),new THREE.Vector2(.31,-.34),new THREE.Vector2(.285,-.12),new THREE.Vector2(.22,.03)];
-     const skirtGeo=new THREE.LatheGeometry(skirtProfile,36);skirtGeo.computeVertexNormals();
-     fittedPart('pelvis',skirtGeo,clothInner,[0,-.02,0]);
-     fittedPart('pelvis',new THREE.TorusGeometry(.31,.018,10,36),clothGold,[0,-.70,0]);
-     fittedPart('pelvis',new THREE.CylinderGeometry(.255,.255,.085,24),clothGold,[0,.015,0]);
+     // v060 fitted robe: garment proportions are calculated from live body joints.
+     const wardrobeScene=new THREE.Group();wardrobeScene.name='tailored-cultivator-robe-v060';scene.add(wardrobeScene);
+     const clothMain=new THREE.MeshStandardMaterial({color:0x123d3b,roughness:.82,metalness:.025,side:THREE.DoubleSide});
+     const clothJade=new THREE.MeshStandardMaterial({color:0x2d756b,roughness:.62,metalness:.06});
+     const clothGold=new THREE.MeshStandardMaterial({color:0xb88b42,roughness:.48,metalness:.38});
+     const axisY=new THREE.Vector3(0,1,0),axisZ=new THREE.Vector3(0,0,1),jointA=new THREE.Vector3(),jointB=new THREE.Vector3(),jointDir=new THREE.Vector3(),jointMid=new THREE.Vector3(),forwardWorld=new THREE.Vector3();
+     const torsoBone=rig.getObjectByName('spine_02'),pelvisBone=rig.getObjectByName('pelvis');
+     if(!torsoBone||!pelvisBone)throw new Error('衣服躯干骨骼缺失');
+     const robeProfile=[new THREE.Vector2(.225,-.50),new THREE.Vector2(.245,-.40),new THREE.Vector2(.285,-.18),new THREE.Vector2(.265,.12),new THREE.Vector2(.225,.38),new THREE.Vector2(.215,.50)];
+     const robeGeo=new THREE.LatheGeometry(robeProfile,48);robeGeo.computeVertexNormals();
+     const robeMesh=new THREE.Mesh(robeGeo,clothMain);robeMesh.name='continuous-tailored-long-robe';robeMesh.castShadow=true;robeMesh.receiveShadow=true;wardrobeScene.add(robeMesh);
+     const frontShape=new THREE.Shape();frontShape.moveTo(-.105,.40);frontShape.lineTo(.105,.40);frontShape.lineTo(.13,-.48);frontShape.lineTo(-.13,-.48);frontShape.closePath();
+     const frontPanel=new THREE.Mesh(new THREE.ShapeGeometry(frontShape),clothJade);frontPanel.name='embroidered-front-panel';robeMesh.add(frontPanel);frontPanel.position.set(0,0,.274);frontPanel.scale.set(.78,1,1);
+     const piping=new THREE.Mesh(new THREE.BoxGeometry(.012,.90,.012),clothGold);piping.position.set(.125,0,.27);robeMesh.add(piping);
+     const piping2=piping.clone();piping2.position.x=-.125;robeMesh.add(piping2);
+     const waistBand=new THREE.Mesh(new THREE.TorusGeometry(.275,.022,10,48),clothGold);wardrobeScene.add(waistBand);
+     const waistKnot=new THREE.Mesh(new THREE.SphereGeometry(.065,18,14),clothGold);wardrobeScene.add(waistKnot);
+     const collar=new THREE.Mesh(new THREE.TorusGeometry(.155,.022,12,32),clothGold);wardrobeScene.add(collar);
+     waistBand.rotation.x=Math.PI/2;collar.rotation.x=Math.PI/2;
+     const sleeves=[];
      for(const side of [-1,1]){
-      const armBone=side<0?'upperarm_l':'upperarm_r',shoulderBone=side<0?'clavicle_l':'clavicle_r';
-      fittedPart(armBone,new THREE.CylinderGeometry(.088,.112,.43,20,3,false),clothMain,[0,-.205,0]);
-      fittedPart(armBone,new THREE.CylinderGeometry(.137,.137,.045,18),clothGold,[0,-.415,0]);
-      fittedPart(shoulderBone,new THREE.SphereGeometry(.115,20,16),clothJade,[0,0,0]);
-      fittedPart(shoulderBone,new THREE.TorusGeometry(.102,.009,8,24),clothGold,[0,-.015,.025],[Math.PI/2,0,0]);
-      const tail=fittedPart('pelvis',new THREE.BoxGeometry(.17,.62,.035),side<0?clothJade:clothMain,[side*.14,-.37,-.19],[side*.12,0,side*.04]);tail.userData.clothTail=true;
+      const suffix=side<0?'l':'r',upper=rig.getObjectByName('upperarm_'+suffix),lower=rig.getObjectByName('lowerarm_'+suffix)||rig.getObjectByName('hand_'+suffix),shoulder=rig.getObjectByName('clavicle_'+suffix);
+      if(!upper||!lower||!shoulder)throw new Error('衣袖骨骼缺失：'+suffix);
+      const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.105,.125,1,24,3,true),clothMain);sleeve.name='tailored-sleeve-'+suffix;sleeve.castShadow=true;sleeve.receiveShadow=true;wardrobeScene.add(sleeve);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(1,22,16),clothJade);cap.name='fitted-shoulder-cap-'+suffix;wardrobeScene.add(cap);
+      const cuff=new THREE.Mesh(new THREE.TorusGeometry(.112,.014,10,28),clothGold);wardrobeScene.add(cuff);
+      sleeves.push({upper,lower,sleeve,cap,cuff});
      }
-     fittedPart('spine_03',new THREE.TorusGeometry(.145,.018,10,28),clothGold,[0,.045,0],[Math.PI/2,0,0]);
-     fittedPart('spine_03',new THREE.SphereGeometry(.075,14,10),clothGold,[0,-.075,.19]);
-     wardrobeUpdate=()=>{root.updateMatrixWorld(true);rig.updateMatrixWorld(true);for(const b of garmentBindings){b.bone.getWorldPosition(b.mesh.position);b.bone.getWorldQuaternion(b.mesh.quaternion);b.mesh.position.add(b.offset.clone().applyQuaternion(b.mesh.quaternion));b.mesh.quaternion.multiply(b.rotation);if(b.mesh.userData.clothTail)b.mesh.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(time*5)*.025,0,Math.sin(time*3)*.04)))}};
-     // Legacy rigid overlay is superseded by articulated clothing.
+     wardrobeUpdate=()=>{
+      root.updateMatrixWorld(true);rig.updateMatrixWorld(true);
+      torsoBone.getWorldPosition(jointA);pelvisBone.getWorldPosition(jointB);
+      jointDir.copy(jointA).sub(jointB);const torsoLength=jointDir.length();
+      if(torsoLength>.05){
+       jointDir.normalize();jointMid.copy(jointA).add(jointB).multiplyScalar(.5).addScaledVector(jointDir,-.30);
+       robeMesh.position.copy(jointMid);robeMesh.quaternion.setFromUnitVectors(axisY,jointDir);robeMesh.scale.set(1,torsoLength+.60,1);
+       waistBand.position.copy(jointB);waistBand.quaternion.setFromUnitVectors(axisZ,jointDir);
+       waistKnot.position.copy(jointB).addScaledVector(jointDir,.035);root.getWorldQuaternion(handWorldQuat);forwardWorld.set(0,0,1).applyQuaternion(handWorldQuat);waistKnot.position.addScaledVector(forwardWorld,.245);
+       collar.position.copy(jointA);collar.quaternion.setFromUnitVectors(axisZ,jointDir);
+      }
+      for(const a of sleeves){
+       a.upper.getWorldPosition(jointA);a.lower.getWorldPosition(jointB);jointDir.copy(jointB).sub(jointA);const len=Math.max(.12,jointDir.length());jointDir.normalize();jointMid.copy(jointA).add(jointB).multiplyScalar(.5);
+       a.sleeve.position.copy(jointMid);a.sleeve.quaternion.setFromUnitVectors(axisY,jointDir);a.sleeve.scale.set(1,len*1.06,1);
+       a.cap.position.copy(jointA);a.cap.scale.set(.145,.15,.15);a.cuff.position.copy(jointB);a.cuff.quaternion.setFromUnitVectors(axisZ,jointDir);
+      }
+     };
+     // Live torso/arm joint spans drive robe and sleeve proportions each frame.
 
      cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
      for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);if(name==='attack'){cc0Actions[name].setLoop(THREE.LoopOnce,1);cc0Actions[name].clampWhenFinished=true}else cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
@@ -2112,4 +2121,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v059/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v060/100</div></body></html>
