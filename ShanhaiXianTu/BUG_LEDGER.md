@@ -152,3 +152,12 @@
 - 防复发：模型资源加载成功与模型正式启用必须是两个明确状态；提交前搜索检查禁止在成功路径保留 `rig.visible=false;originalRig.visible=true`；需要确认 `cc0Rig===rig`、`rig.visible`、`originalRig.visible`、`wardrobeScene.visible` 和武器父节点。
 - 回归：安卓首帧确认高精度模型替换低模；正面/背面检查长袍、袖子、披风；走跑时脚步贴地；攻击时剑仍在右手；加载或服装失败时自动回退到完整备用人物。
 - 状态：v087 源码与本条台账已提交；自动部署和安卓实机验收待完成。
+
+
+## BUG-016 · v087 实际未上线：GitHub Pages 部署步骤失败
+- 现象：用户反馈高精度模型仍未显示。检查 GitHub Actions run 52402714705：checkout/configure-pages/upload-pages-artifact 成功，但 `actions/deploy-pages@v4` 失败，日志显示 `Found 0 artifact(s)` / `No artifacts named github-pages were found`。因此 v087 源码提交不等于网页已更新。
+- 根因：Pages 部署阶段未能从本次 run 读取刚上传的 `github-pages` artifact；工作流配置 `cancel-in-progress: true`，多个连续提交时存在取消/部署竞争风险。该次日志中上传显示成功但部署 API 返回 0 artifacts，需以新 run 实际完成为准。
+- 修复（v088）：将 Pages concurrency 改为 `cancel-in-progress: false`，避免相邻部署互相取消；在页面暴露 `window.sxCharacterStatus`，明确报告高精度人物 active 或 fallback 及失败原因，避免把源码提交误报为人物已上线。
+- 防复发：发布验收必须检查最新 commit SHA 对应 Actions run 为 completed/success，并确认 Pages 已发布；游戏内必须显示 `高精度人物已启用`，且 `sxCharacterStatus.state==='active'`，同时 `rigVisible=true`、`fallbackVisible=false`、`wardrobeVisible=true`。构建成功不等于部署成功。
+- 回归：确认新 Actions run 的 deploy-pages 步骤成功；手机清缓存打开 v088；检查角标的角色状态，若 fallback 则按其具体 reason 修复，不再猜测。
+- 状态：v088 源码和工作流修改已提交；部署与手机验收待完成。
