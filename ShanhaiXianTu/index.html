@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v029/100 Three.js 原模型迁移</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v030/100 Three.js 人物妖兽迁移</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1440,10 +1440,10 @@ if(locSurface!==null)gl.uniform1f(locSurface,1);if(locDetail!==null)gl.uniform1f
 // Contact shadows.
 contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);if(!window.sxThreeMigration?.ready)drawCharacter();draw16();if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
 if(trial||sectDistance(gate17)<21){let X=trial?48:0,Z=trial?48:29,Y=ground(X,Z);groundRing(X,Z,trial?4.9:1.5,[.39,.94,.89],.86);for(let j=0;j<14;j++){let a=j*6.283/14+time;ell([X+cos(a)*(trial?4.9:1.23),Y+(trial?.4:1.53)+sin(a)*(trial?.24:1.29),Z+(trial?4.9*sin(a):0)],[.063,.087,.062],[.54,.99,.94],0,false)}}
-for(let e of enemies){if((e.alive||e.death>0)&&hypot(e.x-player.x,e.z-player.z)<22){contactShadow(e,.34*e.scale,.62*e.scale);drawWolf(e);if(e.alive&&e.attack>=0&&e.attack<.43)groundRing(e.x,e.z,1.12*e.scale,[1,.43,.16],.47+.25*Math.sin(time*20));else if(e.alive&&e===enemy&&player.locked)groundRing(e.x,e.z,.91,[.93,.76,.36],.45)}}
+for(let e of enemies){if((e.alive||e.death>0)&&hypot(e.x-player.x,e.z-player.z)<22){contactShadow(e,.34*e.scale,.62*e.scale);if(!window.sxThreeMigration?.ready)drawWolf(e);if(e.alive&&e.attack>=0&&e.attack<.43)groundRing(e.x,e.z,1.12*e.scale,[1,.43,.16],.47+.25*Math.sin(time*20));else if(e.alive&&e===enemy&&player.locked)groundRing(e.x,e.z,.91,[.93,.76,.36],.45)}}
 for(let r of resources){if(r.cooldown>0||hypot(r.x-player.x,r.z-player.z)>14)continue;let y=ground(r.x,r.z);if(r.type==='herb'){for(let i=0;i<4;i++){let a=i*1.57;segment([r.x,y+.02,r.z],[r.x+cos(a)*.14,y+.38,r.z+sin(a)*.14],.038,.024,[.25,.68,.32],sphere)}ell([r.x,y+.43,r.z],[.09,.07,.09],[.75,.95,.40],time,false)}else{ell([r.x,y+.15,r.z],[.24,.19,.22],[.38,.48,.52]);for(let i=0;i<3;i++){let a=i*2.1;segment([r.x+cos(a)*.09,y+.15,r.z+sin(a)*.09],[r.x+cos(a)*.15,y+.39,r.z+sin(a)*.15],.07,.065,[.61,.84,.93],boxMesh)}}groundRing(r.x,r.z,.36,r.type==='herb'?[.40,.77,.33]:[.43,.75,.92],.35+.13*sin(time*2))}
 
-if(pet)drawWolf(pet,true);
+if(pet&&!window.sxThreeMigration?.ready)drawWolf(pet,true);
 
 for(const b of bolts){ell(b.p,[.14,.14,.14],[.35,.85,1],0,false);ell(add(b.p,mul(b.v,-.016)),[.095,.095,.095],[.60,.94,1],0,false)}
 drawTrail();positionHUD();try{worldLabels()}catch(e){}}
@@ -1590,6 +1590,81 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   function part(parent,name,geo,material,pos,scale){
    const mesh=new THREE.Mesh(geo,material);mesh.name=name;mesh.position.set(...pos);if(scale)mesh.scale.set(...scale);mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);return mesh;
   }
+  // Three.js wolf rigs: reusable geometry/materials, one lightweight rig per live beast.
+  function legacyGeometry(source){
+   if(!source||!source.data)return null;const raw=source.data,pos=new Float32Array(raw.length/2),nor=new Float32Array(raw.length/2);
+   for(let i=0,j=0;i<raw.length;i+=6,j+=3){pos[j]=raw[i];pos[j+1]=raw[i+1];pos[j+2]=raw[i+2];nor[j]=raw[i+3];nor[j+1]=raw[i+4];nor[j+2]=raw[i+5]}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));return g;
+  }
+  const wolfGeo={ear:legacyGeometry(beastEar),muzzle:legacyGeometry(beastMuzzle)};
+  const wolfSphere=new THREE.SphereGeometry(1,18,14),wolfCone=new THREE.ConeGeometry(1,.34,10);
+  const wolfRigs=new Map();
+  function rgbColor(c){return new THREE.Color().setRGB(c[0],c[1],c[2])}
+  function wolfMat(c,rough=.88,metal=0){return new THREE.MeshStandardMaterial({color:rgbColor(c),roughness:rough,metalness:metal})}
+  function wolfPiece(parent,name,geo,material,pos,scale){
+   const m=new THREE.Mesh(geo,material);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=false;m.receiveShadow=false;parent.add(m);return m;
+  }
+  function makeWolfRig(e,isPet=false){
+   const rootWolf=new THREE.Group();rootWolf.name=(isPet?'pet-':'beast-')+e.id;scene.add(rootWolf);
+   const fur=wolfMat(isPet?[.30,.43,.32]:(e.color||[.20,.27,.21])),darkFur=wolfMat([.095,.15,.12]),lightFur=wolfMat(isPet?[.48,.62,.46]:[.38,.43,.34]),backFur=wolfMat([.13,.20,.16]),eyeMat=new THREE.MeshStandardMaterial({color:isPet?0x9cff62:0xff6a20,emissive:isPet?0x326b16:0x8c2107,emissiveIntensity:.7,roughness:.3});
+   const body=new THREE.Group();body.name='body';rootWolf.add(body);
+   wolfPiece(body,'ribcage',wolfSphere,fur,[0,.65,.01],[.235,.255,.56]);
+   wolfPiece(body,'haunches',wolfSphere,fur,[0,.72,-.31],[.29,.35,.33]);
+   wolfPiece(body,'chest',wolfSphere,fur,[0,.63,.41],[.235,.25,.25]);
+   wolfPiece(body,'spine',wolfSphere,backFur,[0,.84,-.04],[.18,.13,.49]);
+   wolfPiece(body,'belly',wolfSphere,lightFur,[0,.49,-.22],[.19,.16,.30]);
+   const neck=new THREE.Group();neck.name='neck-head';neck.position.set(0,.80,-.36);body.add(neck);
+   wolfPiece(neck,'neck-muscle',wolfSphere,fur,[0,.10,-.18],[.24,.26,.34]);
+   wolfPiece(neck,'cheek',wolfSphere,lightFur,[0,.15,-.34],[.19,.20,.25]);
+   wolfPiece(neck,'skull',wolfSphere,fur,[0,.26,-.50],[.225,.22,.25]);
+   wolfPiece(neck,'muzzle',wolfSphere,lightFur,[0,.15,-.72],[.15,.105,.27]);
+   wolfPiece(neck,'nose',wolfSphere,darkFur,[0,.16,-.965],[.085,.064,.055]);
+   wolfPiece(neck,'jaw',wolfSphere,darkFur,[0,.07,-.82],[.105,.05,.16]);
+   const ears=[];
+   for(const side of [-1,1]){
+    const ear=new THREE.Group();ear.position.set(side*.15,.39,-.47);ear.rotation.z=-side*.13;neck.add(ear);
+    wolfPiece(ear,'ear',wolfCone,backFur,[0,.13,0],[.105,.24,.085]);
+    wolfPiece(ear,'ear-inner',wolfCone,lightFur,[0,.135,-.012],[.055,.17,.045]);
+    ears.push(ear);
+    wolfPiece(neck,'eye-socket',wolfSphere,darkFur,[side*.171,.19,-.667],[.043,.036,.057]);
+    wolfPiece(neck,'eye-glow',wolfSphere,eyeMat,[side*.183,.194,-.69],[.025,.019,.031]);
+    wolfPiece(neck,'brow',wolfSphere,backFur,[side*.20,.255,-.64],[.065,.035,.09]);
+   }
+   const legs=[];
+   for(const side of [-1,1])for(const front of [-1,1]){
+    const hip=new THREE.Group();hip.position.set(side*.19,front===-1?.65:.60,front===-1?-.34:.40);hip.name=(front===-1?'front':'rear')+'-leg-'+side;body.add(hip);
+    wolfPiece(hip,'upper-leg',wolfSphere,fur,[0,-.13,0],[.105,.22,.115]);
+    const lower=new THREE.Group();lower.position.set(0,-.25,.015);hip.add(lower);
+    wolfPiece(lower,'lower-leg',wolfSphere,backFur,[0,-.11,0],[.064,.16,.068]);
+    wolfPiece(lower,'paw',wolfSphere,darkFur,[0,-.22,-.045],[.078,.055,.101]);
+    legs.push({side,front,hip,lower});
+   }
+   const tail=new THREE.Group();tail.position.set(0,.69,.50);body.add(tail);
+   wolfPiece(tail,'tail-base',wolfSphere,fur,[0,-.08,.19],[.115,.115,.29]);
+   const tailTip=new THREE.Group();tailTip.position.set(0,-.13,.39);tail.add(tailTip);
+   wolfPiece(tailTip,'tail-tip',wolfSphere,backFur,[0,-.02,.14],[.075,.078,.22]);
+   wolfPiece(tailTip,'tail-light',wolfSphere,lightFur,[0,.045,.30],[.052,.05,.10]);
+   wolfRigs.set(e,{root:rootWolf,body,neck,ears,legs,tail,tailTip,isPet});
+   return wolfRigs.get(e);
+  }
+  function syncWolfRig(e,isPet=false){
+   let rig=wolfRigs.get(e);if(!rig)rig=makeWolfRig(e,isPet);
+   const gait=e.gait||0,ph=e.phase||phase,attack=e.attack>=0?e.attack:-1;
+   const leap=attack>=0?Math.sin(clamp((attack-.27)/.38,0,1)*Math.PI):0;
+   const wind=attack>=0&&attack<.27?Math.sin(attack/.27*Math.PI/2):0;
+   const death=!e.alive&&!isPet?1-e.death/.75:0;
+   rig.root.visible=isPet||e.alive||e.death>0;
+   rig.root.position.set(e.x,floorOf(e)+Math.abs(Math.sin(ph))*gait*.028+leap*.18-wind*.065+death*.24,e.z);
+   rig.root.rotation.set(0,e.yaw,death*1.46);
+   rig.root.scale.setScalar(e.scale||1);
+   rig.body.position.z=-leap*.38;
+   rig.neck.rotation.x=wind*.16-leap*.22;
+   rig.ears.forEach((ear,i)=>{ear.rotation.z=(i?-.13:.13)+Math.sin(ph*.7+i)*.025});
+   rig.legs.forEach(o=>{const swing=Math.sin(ph+(o.side===o.front?0:Math.PI))*gait*.42;o.hip.rotation.x=swing+(leap&&o.front?-.30:0);o.lower.rotation.x=Math.max(0,-swing)*.65+(leap?.18:0)});
+   rig.tail.rotation.x=Math.sin(time*3.8)*.18;rig.tail.rotation.z=Math.sin(time*2.8)*.12;
+   rig.tailTip.rotation.x=Math.sin(time*4.4+.7)*.20;
+  }
+  function syncAllWolves(){for(const e of enemies)if(e.alive||e.death>0)syncWolfRig(e,false);if(pet)syncWolfRig(pet,true)}
   const torso=new THREE.Group();torso.name='torso';root.add(torso);
   part(torso,'longBlueRobe',new THREE.CylinderGeometry(.44,.78,1.35,20,1),blue,[0,.83,0]);
   part(torso,'innerRobe',new THREE.CylinderGeometry(.11,.14,1.12,16),dark,[0,.85,.19]);
@@ -1659,9 +1734,9 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    originalSword.position.set(.29,.96,.02);originalSword.rotation.set(-swing*.72,0,-.20-swing*.82);
    originalSword.visible=true;
    silkRibbons.forEach((r,i)=>{r.rotation.z=(i?1:-1)*(.10+Math.sin(phase*1.3+i)*.10);r.rotation.x=Math.sin(phase*1.6+i)*.08});
-   renderer.render(scene,cam);
+   syncAllWolves();renderer.render(scene,cam);
   }};
-  badge.textContent='Three.js · WebGL 2.0 原版人物模型已迁移';
+  badge.textContent='Three.js · WebGL 2.0 原版人物与妖兽模型已迁移';
  }catch(e){badge.textContent='Three.js 初始化失败 · 使用原版角色';console.error(e)}};
  script.onerror=()=>{badge.textContent='Three.js CDN 加载失败 · 使用原版角色'};
  document.head.appendChild(script);
@@ -1670,4 +1745,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v029/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v030/100</div></body></html>
