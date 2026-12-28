@@ -1,6 +1,6 @@
-<!-- v069/100: Weapon-path ribbon trail and cleaner combo input buffering. -->
+<!-- v070/100: Blade-swept ribbon trail with full-window combo input buffering. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v069/100 武器轨迹剑气与连击优化</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v070/100 武器轨迹剑气与连击优化</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1085,7 +1085,7 @@ function hurtEnemy(n,magic=false,e=enemy){if(!e.alive)return;if(magic&&member===
 const attacks=[{duration:.52,impact:.24,name:'疾风横斩',cost:9},{duration:.56,impact:.26,name:'回身斩',cost:9},{duration:.70,impact:.34,name:'裂空纵劈',cost:13}];
 function spend(n){if(player.stamina<n){toast('体力不足');return false}player.stamina-=n;player.stDelay=.55;return true}
 function attack(){
- if(player.attack){if(player.attack.t>=player.attack.info.duration*.42)player.attack.queued=true;return}
+ if(player.attack){player.attack.queued=true;return}
  if(player.dodge>0||player.castAnim>0||player.guardHeld||player.guardBreak>0||$('breakmodal').style.display==='block')return;
  let index=player.comboWindow>0?(player.combo+1)%3:0,info=attacks[index];if(!spend(info.cost))return;
  player.meditating=false;player.combo=index;player.attack={t:0,info,hit:false,queued:false,index,counter:player.counter>0,air:player.y>.12||player.jumpPrep>0};player.counter=0;player.comboWindow=1.05;
@@ -2115,4 +2115,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v069/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v070/100</div></body></html>
