@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v026/100 修复版</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v027/100 修复版</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -184,7 +184,7 @@ button,.stick{pointer-events:auto;color:inherit;font:inherit;cursor:pointer}
 })();
 </script><script>
 (()=>{'use strict';
-window.sxBoot.stage('初始化 WebGL 1.0');
+window.sxBoot.stage('初始化 WebGL 兼容渲染层');
 const canvas=document.getElementById('gl');let gl=null;
 const options={antialias:false,alpha:false,depth:true,stencil:false,preserveDrawingBuffer:false};
 for(let name of ['webgl','experimental-webgl']){try{gl=canvas.getContext(name,options)||canvas.getContext(name)}catch(e){}if(gl)break}
@@ -1438,7 +1438,7 @@ let right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)],shift=.64, center=[play
 // Fixed valley mesh.
 if(locSurface!==null)gl.uniform1f(locSurface,1);if(locDetail!==null)gl.uniform1f(locDetail,quality*.5);if(locClock!==null)gl.uniform1f(locClock,time%1000);gl.uniform1f(locLit,0);gl.uniform1f(locAlpha,1);gl.uniformMatrix4fv(locM,false,vp);gl.bindBuffer(gl.ARRAY_BUFFER,worldBuf);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,enhanced?36:24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,enhanced?36:24,12);if(enhanced){gl.enableVertexAttribArray(locN);gl.vertexAttribPointer(locN,3,gl.FLOAT,false,36,24)}else gl.disableVertexAttribArray(locN);if(enhanced)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,worldIndex);drawValley(vp);if(locSurface!==null)gl.uniform1f(locSurface,0);
 // Contact shadows.
-contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);if(!window.sxBabylonMigration?.ready)drawCharacter();draw16();if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
+contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);if(!window.sxThreeMigration?.ready)drawCharacter();draw16();if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
 if(trial||sectDistance(gate17)<21){let X=trial?48:0,Z=trial?48:29,Y=ground(X,Z);groundRing(X,Z,trial?4.9:1.5,[.39,.94,.89],.86);for(let j=0;j<14;j++){let a=j*6.283/14+time;ell([X+cos(a)*(trial?4.9:1.23),Y+(trial?.4:1.53)+sin(a)*(trial?.24:1.29),Z+(trial?4.9*sin(a):0)],[.063,.087,.062],[.54,.99,.94],0,false)}}
 for(let e of enemies){if((e.alive||e.death>0)&&hypot(e.x-player.x,e.z-player.z)<22){contactShadow(e,.34*e.scale,.62*e.scale);drawWolf(e);if(e.alive&&e.attack>=0&&e.attack<.43)groundRing(e.x,e.z,1.12*e.scale,[1,.43,.16],.47+.25*Math.sin(time*20));else if(e.alive&&e===enemy&&player.locked)groundRing(e.x,e.z,.91,[.93,.76,.36],.45)}}
 for(let r of resources){if(r.cooldown>0||hypot(r.x-player.x,r.z-player.z)>14)continue;let y=ground(r.x,r.z);if(r.type==='herb'){for(let i=0;i<4;i++){let a=i*1.57;segment([r.x,y+.02,r.z],[r.x+cos(a)*.14,y+.38,r.z+sin(a)*.14],.038,.024,[.25,.68,.32],sphere)}ell([r.x,y+.43,r.z],[.09,.07,.09],[.75,.95,.40],time,false)}else{ell([r.x,y+.15,r.z],[.24,.19,.22],[.38,.48,.52]);for(let i=0;i<3;i++){let a=i*2.1;segment([r.x+cos(a)*.09,y+.15,r.z+sin(a)*.09],[r.x+cos(a)*.15,y+.39,r.z+sin(a)*.15],.07,.065,[.61,.84,.93],boxMesh)}}groundRing(r.x,r.z,.36,r.type==='herb'?[.40,.77,.33]:[.43,.75,.92],.35+.13*sin(time*2))}
@@ -1449,7 +1449,7 @@ for(const b of bolts){ell(b.p,[.14,.14,.14],[.35,.85,1],0,false);ell(add(b.p,mul
 drawTrail();positionHUD();try{worldLabels()}catch(e){}}
 let last=performance.now(),lastPausedRender=-1000,lastPauseWidth=0,lastPauseHeight=0;
 let nextWorldRender=0;
-function frame(now){let dt=clamp((now-last)/1000,0,.10);last=now;if(window.sxBabylonMigration?.ready)window.sxBabylonMigration.update(dt);
+function frame(now){let dt=clamp((now-last)/1000,0,.10);last=now;if(window.sxThreeMigration?.ready)window.sxThreeMigration.update(dt);
  if(gl.isContextLost&&gl.isContextLost()){window.sxBoot.fail('图形上下文丢失，请尝试兼容模式。');return}
  if(panelMode||$('breakmodal').style.display==='block'){nextWorldRender=0;if(now-lastPausedRender>200||canvas.clientWidth!==lastPauseWidth||canvas.clientHeight!==lastPauseHeight){lastPausedRender=now;lastPauseWidth=canvas.clientWidth;lastPauseHeight=canvas.clientHeight;render()}requestAnimationFrame(frame);return}
  while(dt>0.00001){let slice=Math.min(dt,.0167);dt-=slice;if(hitPause>0){hitPause=Math.max(0,hitPause-slice);step(slice*.12)}else step(slice)}
@@ -1512,86 +1512,110 @@ for(let ev of ['pointerdown','pointermove','pointerup','pointercancel','click'])
 window.addEventListener('resize',paint20);window.addEventListener('blur',()=>drag20=null);paint20();
 
 
-// v028 Babylon.js articulated player rig and attack animation.
+// v027 Three.js + WebGL2 player renderer migration (legacy world renderer retained as fallback).
 (function(){
- const badge=document.createElement('div');badge.id='babylonBridgeStatus';
+ const badge=document.createElement('div');badge.id='threeBridgeStatus';
  badge.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9998;padding:5px 8px;border-radius:8px;background:#102322d9;color:#d9e9d8;font:10px system-ui;pointer-events:none';
- badge.textContent='Babylon.js 骨骼动作加载中…';document.body.appendChild(badge);
- const layer=document.createElement('canvas');layer.id='babylonPlayerCanvas';
+ badge.textContent='Three.js / WebGL2 引擎加载中…';document.body.appendChild(badge);
+ const layer=document.createElement('canvas');layer.id='threePlayerCanvas';
  layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:.5;pointer-events:none;background:transparent';
  document.body.insertBefore(layer,document.getElementById('hud'));
- const script=document.createElement('script');script.src='https://cdn.babylonjs.com/babylon.js';
+ const script=document.createElement('script');
+ script.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
  script.onload=function(){try{
-  const engine=new BABYLON.Engine(layer,true,{alpha:true,stencil:false,preserveDrawingBuffer:false});
-  const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(0,0,0,0);
-  const cam=new BABYLON.FreeCamera('playerCamera',new BABYLON.Vector3(0,3,-6),scene);cam.fov=.92;cam.minZ=.1;cam.maxZ=100;
-  const hemi=new BABYLON.HemisphericLight('skyLight',new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.05;
-  const key=new BABYLON.DirectionalLight('robeLight',new BABYLON.Vector3(-.5,-1,.4),scene);key.intensity=.55;
-  const root=new BABYLON.TransformNode('cultivator',scene);
-  const mat=(n,c)=>{const m=new BABYLON.StandardMaterial(n,scene);m.diffuseColor=BABYLON.Color3.FromHexString(c);m.specularColor=new BABYLON.Color3(.3,.27,.2);return m};
-  const blue=mat('blueSilk','#243e58'),dark=mat('robeShadow','#101e31'),jade=mat('jade','#17615d'),gold=mat('gold','#c9a45b'),skin=mat('skin','#e4bd9a'),hair=mat('hair','#171923'),steel=mat('steel','#b8c6cc');
-  function part(parent,n,k,o,m,p,sc){const x=k==='sphere'?BABYLON.MeshBuilder.CreateSphere(n,o,scene):k==='cylinder'?BABYLON.MeshBuilder.CreateCylinder(n,o,scene):BABYLON.MeshBuilder.CreateBox(n,o,scene);x.parent=parent;x.material=m;x.position.set(...p);if(sc)x.scaling.set(...sc);return x}
-  const torso=new BABYLON.TransformNode('torso',scene);torso.parent=root;
-  part(torso,'longBlueRobe','cylinder',{height:1.35,diameterTop:.48,diameterBottom:.88,tessellation:24},blue,[0,.83,0]);
-  part(torso,'innerRobe','cylinder',{height:1.12,diameterTop:.22,diameterBottom:.28,tessellation:18},dark,[0,.85,.19]);
-  part(torso,'goldSash','cylinder',{height:.105,diameter:.59,tessellation:24},gold,[0,.91,0]);
-  part(torso,'jadeCollar','sphere',{diameter:1},jade,[0,1.48,.015],[.31,.19,.25]);
-  const head=new BABYLON.TransformNode('headJoint',scene);head.parent=torso;head.position.set(0,1.65,0);
-  part(head,'face','sphere',{diameter:1},skin,[0,.07,.015],[.19,.25,.18]);
-  part(head,'hairCap','sphere',{diameter:1},hair,[0,.26,-.015],[.22,.16,.21]);
-  part(head,'hairTail','cylinder',{height:.55,diameterTop:.07,diameterBottom:.13,tessellation:10},hair,[0,-.01,-.20]);
+  if(!window.THREE)throw new Error('Three.js 未导出 THREE');
+  const context=layer.getContext('webgl2',{alpha:true,antialias:false,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
+  if(!context)throw new Error('当前设备不支持 WebGL 2.0');
+  const renderer=new THREE.WebGLRenderer({canvas:layer,context,alpha:true,antialias:false,powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+  renderer.setSize(window.innerWidth,window.innerHeight,false);
+  renderer.setClearColor(0x000000,0);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(.92*180/Math.PI,window.innerWidth/window.innerHeight,.1,100);
+  scene.add(new THREE.HemisphereLight(0xdcecff,0x35402d,1.12));
+  const key=new THREE.DirectionalLight(0xffe2b2,.82);key.position.set(-5,9,4);scene.add(key);
+  const fill=new THREE.DirectionalLight(0x8ab9d0,.28);fill.position.set(4,3,-6);scene.add(fill);
+  const root=new THREE.Group();root.name='cultivator';scene.add(root);
+  const mat=(color,roughness=.76,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+  const blue=mat('#243e58'),dark=mat('#101e31'),jade=mat('#17615d',.35,.12),gold=mat('#c9a45b',.34,.48),skin=mat('#e4bd9a'),hair=mat('#171923'),steel=mat('#b8c6cc',.28,.72);
+  const sphere=new THREE.SphereGeometry(1,16,12),box=new THREE.BoxGeometry(1,1,1);
+  function part(parent,name,geo,material,pos,scale){
+   const mesh=new THREE.Mesh(geo,material);mesh.name=name;mesh.position.set(...pos);if(scale)mesh.scale.set(...scale);mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);return mesh;
+  }
+  const torso=new THREE.Group();torso.name='torso';root.add(torso);
+  part(torso,'longBlueRobe',new THREE.CylinderGeometry(.44,.78,1.35,20,1),blue,[0,.83,0]);
+  part(torso,'innerRobe',new THREE.CylinderGeometry(.11,.14,1.12,16),dark,[0,.85,.19]);
+  part(torso,'goldSash',new THREE.CylinderGeometry(.295,.295,.105,20),gold,[0,.91,0]);
+  part(torso,'jadeCollar',sphere,jade,[0,1.48,.015],[.31,.19,.25]);
+  const head=new THREE.Group();head.name='headJoint';head.position.set(0,1.65,0);torso.add(head);
+  part(head,'face',sphere,skin,[0,.07,.015],[.19,.25,.18]);
+  part(head,'hairCap',sphere,hair,[0,.26,-.015],[.22,.16,.21]);
+  part(head,'hairTail',new THREE.CylinderGeometry(.035,.065,.55,10),hair,[0,-.01,-.20]);
   const arms=[];
   for(const side of [-1,1]){
-   const shoulder=new BABYLON.TransformNode('shoulderJoint'+side,scene);shoulder.parent=torso;shoulder.position.set(side*.29,1.38,0);
-   part(shoulder,'shoulderPad'+side,'sphere',{diameter:1},blue,[0,0,0],[.23,.17,.23]);
-   part(shoulder,'goldShoulder'+side,'box',{width:.27,height:.07,depth:.24},gold,[0,.11,0]);
-   const arm=new BABYLON.TransformNode('armJoint'+side,scene);arm.parent=shoulder;arm.position.set(side*.09,-.06,0);
-   part(arm,'sleeve'+side,'cylinder',{height:.53,diameterTop:.19,diameterBottom:.27,tessellation:12},blue,[0,-.25,0]);
-   part(arm,'hand'+side,'sphere',{diameter:.13},skin,[0,-.54,.02]);
+   const shoulder=new THREE.Group();shoulder.position.set(side*.29,1.38,0);torso.add(shoulder);
+   part(shoulder,'shoulderPad',sphere,blue,[0,0,0],[.23,.17,.23]);
+   part(shoulder,'goldShoulder',box,gold,[0,.11,0],[.27,.07,.24]);
+   const arm=new THREE.Group();arm.position.set(side*.09,-.06,0);shoulder.add(arm);
+   part(arm,'sleeve',new THREE.CylinderGeometry(.095,.135,.53,12),blue,[0,-.25,0]);
+   part(arm,'hand',sphere,skin,[0,-.54,.02],[.065,.065,.065]);
+   part(arm,'bracer',new THREE.CylinderGeometry(.095,.08,.19,12),gold,[0,-.39,.015]);
    arms.push({side,joint:arm});
   }
-  const swordPivot=new BABYLON.TransformNode('swordPivot',scene);swordPivot.parent=arms[1].joint;swordPivot.position.set(.02,-.48,.10);
-  part(swordPivot,'swordBlade','box',{width:.045,height:.95,depth:.025},steel,[0,.48,0]).rotation.z=-.18;
-  part(swordPivot,'swordGuard','box',{width:.23,height:.045,depth:.06},gold,[0,.02,0]);
+  const swordPivot=new THREE.Group();swordPivot.position.set(.02,-.48,.10);arms[1].joint.add(swordPivot);
+  const blade=part(swordPivot,'swordBlade',box,steel,[0,.48,0],[.045,.95,.025]);blade.rotation.z=-.18;
+  part(swordPivot,'swordGuard',box,gold,[0,.02,0],[.23,.045,.06]);
   const legs=[];
   for(const side of [-1,1]){
-   const hip=new BABYLON.TransformNode('hipJoint'+side,scene);hip.parent=root;hip.position.set(side*.16,.25,0);
-   part(hip,'leg'+side,'cylinder',{height:.48,diameter:.16,tessellation:12},dark,[0,-.22,0]);
+   const hip=new THREE.Group();hip.position.set(side*.16,.25,0);root.add(hip);
+   part(hip,'leg',new THREE.CylinderGeometry(.08,.08,.48,12),dark,[0,-.22,0]);
    legs.push({side,joint:hip});
   }
-  const robeTail=part(torso,'robeTail','box',{width:.58,height:.38,depth:.06},blue,[0,.20,-.20]);
-  const robeFront=part(torso,'robeFront','box',{width:.24,height:.78,depth:.025},dark,[0,.48,.255]);
-  const robeGold=part(torso,'robeGold','box',{width:.035,height:.78,depth:.012},gold,[.105,.48,.273]);
-  const belt=part(torso,'waistBelt','cylinder',{height:.09,diameter:.62,tessellation:24},gold,[0,.91,0]);
-  const pendant=part(torso,'jadePendant','sphere',{diameter:.10},jade,[0,.78,.31],[.8,1.3,.45]);
-  const bracers=[];
-  arms.forEach((o,i)=>{const b=part(o.joint,'bracer'+i,'cylinder',{height:.19,diameterTop:.19,diameterBottom:.16,tessellation:12},gold,[0,-.39,.015]);bracers.push(b)});
-  const shoulderCloth=part(torso,'backMantle','box',{width:.66,height:.12,depth:.20},dark,[0,1.34,-.12]);
-  let phase=0,attackPhase=0,wasAttacking=false,hitPulse=0;
-  window.sxBabylonMigration={engine,scene,root,ready:true,update:function(dt){
-   const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)],center=[player.x+right[0]*.64,floorOf(player)+player.y+1.20,player.z+right[2]*.64],h=Math.cos(camera.pitch)*camera.distance;
+  const robeTail=part(torso,'robeTail',box,blue,[0,.20,-.20],[.58,.38,.06]);
+  const robeFront=part(torso,'robeFront',box,dark,[0,.48,.255],[.24,.78,.025]);
+  const robeGold=part(torso,'robeGold',box,gold,[.105,.48,.273],[.035,.78,.012]);
+  part(torso,'waistBelt',new THREE.CylinderGeometry(.31,.31,.09,20),gold,[0,.91,0]);
+  part(torso,'jadePendant',sphere,jade,[0,.78,.31],[.08,.13,.045]);
+  part(torso,'backMantle',box,dark,[0,1.34,-.12],[.66,.12,.20]);
+  let phase=0,attackPhase=0,wasAttacking=false,hitPulse=0,lastW=0,lastH=0;
+  function resize(){
+   const w=Math.max(1,window.innerWidth),h=Math.max(1,window.innerHeight);
+   if(w!==lastW||h!==lastH){lastW=w;lastH=h;cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setSize(w,h,false)}
+  }
+  window.addEventListener('resize',resize);
+  window.sxThreeMigration={renderer,scene,root,ready:true,update:function(dt){
+   resize();
+   const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)];
+   const center=[player.x+right[0]*.64,floorOf(player)+player.y+1.20,player.z+right[2]*.64];
+   const h=Math.cos(camera.pitch)*camera.distance;
    const eye=[center[0]+Math.sin(camera.yaw)*h,center[1]+Math.sin(camera.pitch)*camera.distance,center[2]+Math.cos(camera.yaw)*h];
-   cam.position.set(...eye);cam.setTarget(new BABYLON.Vector3(...center));root.position.set(player.x,floorOf(player)+player.y,player.z);root.rotation.y=player.yaw;
-   const moving=player.gait>.04;phase+=dt*(moving?8+player.gait*3:1.5);hitPulse=Math.max(0,hitPulse-dt*3.8);if(player.hitFlash>0)hitPulse=1;
-   const atk=player.attack&&player.attack.t<.52;
-   if(atk&&!wasAttacking)attackPhase=0;wasAttacking=!!atk;if(atk)attackPhase=Math.min(1,attackPhase+dt*4.5);
-   const swing=atk?Math.sin(attackPhase*Math.PI):0,run=moving?Math.sin(phase)*.48:0;const dodging=player.dodge>0,jumping=player.y>.12||player.jumpPrep>0;const dodgeLean=dodging?-.32:0,jumpT=jumping?Math.min(1,Math.abs(player.y)/1.8):0;
+   cam.position.set(...eye);cam.lookAt(...center);
+   const moving=player.gait>.04;phase+=dt*(moving?8+player.gait*3:1.5);
+   hitPulse=Math.max(0,hitPulse-dt*3.8);if(player.hitFlash>0)hitPulse=1;
+   const atk=!!(player.attack&&player.attack.t<.52);
+   if(atk&&!wasAttacking)attackPhase=0;wasAttacking=atk;if(atk)attackPhase=Math.min(1,attackPhase+dt*4.5);
+   const swing=atk?Math.sin(attackPhase*Math.PI):0,run=moving?Math.sin(phase)*.48:0;
+   const dodging=player.dodge>0,jumping=player.y>.12||player.jumpPrep>0;
    legs.forEach(o=>{o.joint.rotation.x=run*(o.side===1?1:-1)+(jumping?-.48:0)+(dodging?o.side*.42:0)});
-   arms.forEach(o=>{o.joint.rotation.x=run*(o.side===1?-.55:.55)+(jumping?-.25:0)+(dodging?-.65:0);o.joint.rotation.z=o.side*(.08+(o.side===1?swing*1.55:0)+(dodging?-.18:0));});
+   arms.forEach(o=>{o.joint.rotation.x=run*(o.side===1?-.55:.55)+(jumping?-.25:0)+(dodging?-.65:0);o.joint.rotation.z=o.side*(.08+(o.side===1?swing*1.55:0)+(dodging?-.18:0))});
    swordPivot.rotation.x=-swing*1.1;swordPivot.rotation.z=-swing*.8;
    head.rotation.y=Math.sin(phase*.3)*.035;
-   torso.rotation.z=atk?-swing*.12:run*.045+dodgeLean+(hitPulse*.10);torso.rotation.x=jumping?-.10:0;
-   robeTail.rotation.x=Math.sin(phase*1.4)*.09+(moving?.08:0)+(dodging?.22:0);robeFront.rotation.x=Math.sin(phase*1.6)*.035;robeGold.rotation.x=robeFront.rotation.x;shoulderCloth.rotation.z=run*.04;
-   root.position.y+=moving?Math.abs(Math.sin(phase*2))*.025:0;root.scaling.y=hitPulse>0?1-hitPulse*.035:1;
-   engine.resize();scene.render();
+   torso.rotation.z=atk?-swing*.12:run*.045+(dodging?-.32:0)+hitPulse*.10;
+   torso.rotation.x=jumping?-.10:0;
+   robeTail.rotation.x=Math.sin(phase*1.4)*.09+(moving?.08:0)+(dodging?.22:0);
+   robeFront.rotation.x=Math.sin(phase*1.6)*.035;robeGold.rotation.x=robeFront.rotation.x;
+   root.position.set(player.x,floorOf(player)+player.y+(moving?Math.abs(Math.sin(phase*2))*.025:0),player.z);
+   root.rotation.y=player.yaw;root.scale.y=hitPulse>0?1-hitPulse*.035:1;
+   renderer.render(scene,cam);
   }};
-  badge.textContent='Babylon.js 主角骨骼动作已接入 · WebGL '+engine.webGLVersion;
- }catch(e){badge.textContent='Babylon.js 初始化失败 · 原版角色继续显示';console.error(e)}};
- script.onerror=()=>{badge.textContent='Babylon.js CDN 不可用 · 原版角色继续显示'};
+  badge.textContent='Three.js · WebGL 2.0 主角渲染已接入';
+ }catch(e){badge.textContent='Three.js 初始化失败 · 使用原版角色';console.error(e)}};
+ script.onerror=()=>{badge.textContent='Three.js CDN 加载失败 · 使用原版角色'};
  document.head.appendChild(script);
 })();
 
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v026/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v027/100</div></body></html>
