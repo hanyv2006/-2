@@ -1,6 +1,6 @@
-<!-- v044/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v045/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v044/100 植被平滑法线与远景大气层次</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v045/100 云层与远景氛围增强</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1578,6 +1578,22 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const skyUniforms={topColor:{value:new THREE.Color(0x526f91)},horizonColor:{value:new THREE.Color(0xc58b78)},groundColor:{value:new THREE.Color(0x617d70)},sunColor:{value:new THREE.Color(0xffd5a0)},sunDirection:{value:new THREE.Vector3(-.35,.42,.84)}};
   const skyMaterial=new THREE.ShaderMaterial({uniforms:skyUniforms,vertexShader:'varying vec3 vSkyDirection; void main(){vec4 worldPosition=modelMatrix*vec4(position,1.0);vSkyDirection=normalize(worldPosition.xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*worldPosition;}',fragmentShader:'uniform vec3 topColor;uniform vec3 horizonColor;uniform vec3 groundColor;uniform vec3 sunColor;uniform vec3 sunDirection;varying vec3 vSkyDirection;void main(){vec3 d=normalize(vSkyDirection);float h=clamp(d.y*.5+.5,0.0,1.0);float t=smoothstep(.28,.88,h);vec3 col=mix(horizonColor,topColor,t);col=mix(groundColor,col,smoothstep(.18,.48,h));float sun=pow(max(dot(d,normalize(sunDirection)),0.0),52.0);col+=sun*sunColor*.72;gl_FragColor=vec4(col,1.0);}',side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false});
   const skyDome=new THREE.Mesh(new THREE.SphereGeometry(95,32,20),skyMaterial);skyDome.name='three-sky-dome';skyDome.renderOrder=-1000;scene.add(skyDome);
+  // Layered stylized cloud banks add depth to the open-world horizon.
+  const cloudGroups=[],cloudGeo=new THREE.SphereGeometry(1,18,12);
+  const cloudMats=[
+   new THREE.MeshLambertMaterial({color:0xf2c8b9,transparent:true,opacity:.68,depthWrite:false}),
+   new THREE.MeshLambertMaterial({color:0xd9c5c0,transparent:true,opacity:.52,depthWrite:false})
+  ];
+  const cloudSpecs=[
+   [-42,14,-42,1.25],[-12,17,-52,1.05],[22,15,-44,1.18],[48,16,-4,.92],
+   [38,13,36,1.12],[2,16,48,.88],[-39,14,26,1.04],[-57,17,-6,.82]
+  ];
+  cloudSpecs.forEach((spec,index)=>{
+   const group=new THREE.Group();group.name='three-cloud-bank-'+index;group.position.set(spec[0],spec[1],spec[2]);
+   const scale=spec[3],puffs=[[-1.05,0,0,1.45,.55,.68],[-.48,.34,.06,1.12,.76,.82],[.28,.25,-.02,1.38,.82,.88],[1.05,.02,.04,1.10,.58,.72],[.02,-.12,.32,1.65,.46,.72]];
+   puffs.forEach((p,i)=>{const m=new THREE.Mesh(cloudGeo,cloudMats[(index+i)%2]);m.position.set(p[0]*scale,p[1]*scale,p[2]*scale);m.scale.set(p[3]*scale,p[4]*scale,p[5]*scale);group.add(m)});
+   scene.add(group);cloudGroups.push(group);
+  });
   scene.add(new THREE.HemisphereLight(0xdcecff,0x35402d,1.12));
   const key=new THREE.DirectionalLight(0xffe2b2,.82);key.position.set(-5,9,4);scene.add(key);
   const fill=new THREE.DirectionalLight(0x8ab9d0,.28);fill.position.set(4,3,-6);scene.add(fill);
@@ -1829,7 +1845,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    const h=Math.cos(camera.pitch)*camera.distance;
    const eye=[center[0]+Math.sin(camera.yaw)*h,center[1]+Math.sin(camera.pitch)*camera.distance,center[2]+Math.cos(camera.yaw)*h];
    for(let i=1;i<=16;i++){const f=i/16,x=mix(center[0],eye[0],f),z=mix(center[2],eye[2],f);eye[1]=Math.max(eye[1],center[1]+(ground(x,z)+.39-center[1])/f)}
-   cam.position.set(...eye);cam.lookAt(...center);skyDome.position.copy(cam.position);
+   cam.position.set(...eye);cam.lookAt(...center);skyDome.position.copy(cam.position);cloudGroups.forEach((g,i)=>{g.rotation.y=Math.sin(time*.035+i)*.018;g.position.y+=Math.sin(time*.18+i*1.7)*.0007});
    const moving=player.gait>.04;phase+=dt*(moving?8+player.gait*3:1.5);
    hitPulse=Math.max(0,hitPulse-dt*3.8);if(player.hitFlash>0)hitPulse=1;
    const atk=!!(player.attack&&player.attack.t<.52);
@@ -1895,4 +1911,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v044/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v045/100</div></body></html>
