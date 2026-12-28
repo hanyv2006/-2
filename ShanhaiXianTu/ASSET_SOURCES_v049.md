@@ -24,3 +24,9 @@
 - Models and textures are bundled locally; the game does not need to fetch these assets from third-party servers at runtime.
 - WebGL 1.0 rendering path is retained. Texture effects use transparent additive sprites; character files use GLTFLoader.
 - Existing procedural models remain as fallbacks if a model fails to load.
+
+
+## v051 combat animation update
+- Enemy character GLBs contain the clips `idle`, `walk`, `run`, `jump`, `fall`, `punch`, and `death`.
+- Enemy attack telegraph now plays a one-shot jump/wind-up clip during the opening 0.16 seconds, then transitions to a one-shot punch/attack clip. Death remains a clamped one-shot. Missing clips fall back to the previous available animation.
+- No additional external asset files were needed for this iteration; the update uses the already bundled CC0 character files.

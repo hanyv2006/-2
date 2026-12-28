@@ -1935,7 +1935,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
     const e=actor.enemy,live=e.alive||e.death>0;actor.root.visible=live;
     if(!live)continue;
     actor.root.position.set(e.x,ground(e.x,e.z)+Math.max(0,Math.sin(time*7+e.x)*.018*(e.gait||0)),e.z);actor.root.rotation.y=e.yaw;
-    const key=!e.alive?'death':(e.attack>=0?'attack':((e.gait||0)>.42?'run':((e.gait||0)>.04?'walk':'idle')));
+    const key=!e.alive?'death':(e.attack>=0?(e.attack<.16?'jump':'attack'):((e.gait||0)>.42?'run':((e.gait||0)>.04?'walk':'idle')));
     const next=actor.actions[key]||actor.actions.idle;
     if(next&&next!==actor.active){next.reset().fadeIn(.16).play();if(actor.active)actor.active.fadeOut(.16);actor.active=next}
     actor.mixer.update(dt);
@@ -2019,11 +2019,10 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
       const actor=asset.scene;actor.name='cc0-'+spec.id;const bb=new THREE.Box3().setFromObject(actor),h=Math.max(.01,bb.max.y-bb.min.y),scale=(1.78*(e.scale||1))/h;
       actor.scale.setScalar(scale);actor.position.y=-bb.min.y*scale;scene.add(actor);
       const mixer=new THREE.AnimationMixer(actor),clips=asset.animations||[],choose=re=>clips.find(c=>re.test(c.name));
-      const actions={idle:choose(/idle|stand/i),walk:choose(/walk/i),run:choose(/run/i),attack:choose(/attack|punch|slash/i),death:choose(/death|die/i)};
+      const actions={idle:choose(/idle|stand/i),walk:choose(/walk/i),run:choose(/run/i),jump:choose(/^jump$/i),fall:choose(/^fall$/i),attack:choose(/attack|punch|slash/i),death:choose(/death|die/i)};
       Object.keys(actions).forEach(k=>{if(actions[k]){
        actions[k]=mixer.clipAction(actions[k]);
-       if(k==='death'){actions[k].setLoop(THREE.LoopOnce,1);actions[k].clampWhenFinished=true}
-       else if(k==='attack'){actions[k].setLoop(THREE.LoopOnce,1);actions[k].clampWhenFinished=true}
+       if(k==='death'||k==='attack'||k==='jump'||k==='fall'){actions[k].setLoop(THREE.LoopOnce,1);actions[k].clampWhenFinished=true}
        else actions[k].setLoop(THREE.LoopRepeat,Infinity);
       }});
       const first=actions.idle||clips[0]&&mixer.clipAction(clips[0]);if(first)first.play();
@@ -2045,4 +2044,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v050/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v051/100</div></body></html>
