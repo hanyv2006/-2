@@ -1,6 +1,6 @@
-<!-- v041/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v042/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v041/100 角色与妖兽重复渲染修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v042/100 Three.js 渲染路径精简</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1435,7 +1435,15 @@ function drawSky(eye,center,aspect){
 }
 function render(){window.sxThreeMigration?.beginFrame();let w=Math.max(1,canvas.clientWidth||window.innerWidth||320),h=Math.max(1,canvas.clientHeight||window.innerHeight||240),dpr=[.70,Math.min(Math.max(window.devicePixelRatio||1,1),1.15,Math.sqrt(1100000/(w*h))),Math.min(Math.max(window.devicePixelRatio||1,1.25),1.65,Math.sqrt(2000000/(w*h)))][quality],cw=Math.max(1,Math.floor(w*dpr)),ch=Math.max(1,Math.floor(h*dpr));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;gl.viewport(0,0,cw,ch)}gl.enable(gl.DEPTH_TEST);gl.clearColor(.78,.854,.82,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 let right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)],shift=.64, center=[player.x+right[0]*shift,floorOf(player)+player.y+1.20,player.z+right[2]*shift],horizontal=Math.cos(camera.pitch)*camera.distance,eye=[center[0]+Math.sin(camera.yaw)*horizontal,center[1]+Math.sin(camera.pitch)*camera.distance,center[2]+Math.cos(camera.yaw)*horizontal];for(let i=1;i<=16;i++){let f=i/16,x=mix(center[0],eye[0],f),z=mix(center[2],eye[2],f);eye[1]=Math.max(eye[1],center[1]+(ground(x,z)+.39-center[1])/f)}
- if(settings.shake&&shake>0){let q=Math.sin(time*95)*shake*.42;eye[0]+=right[0]*q;eye[2]+=right[2]*q;eye[1]+=Math.cos(time*79)*shake*.22}vp=matMul(perspective(.92,cw/ch,.1,100),look(eye,center,[0,1,0]));if(!window.sxThreeMigration?.ready)drawSky(eye,center,cw/ch);if(locEye!==null)gl.uniform3f(locEye,...eye);
+ if(settings.shake&&shake>0){let q=Math.sin(time*95)*shake*.42;eye[0]+=right[0]*q;eye[2]+=right[2]*q;eye[1]+=Math.cos(time*79)*shake*.22}vp=matMul(perspective(.92,cw/ch,.1,100),look(eye,center,[0,1,0]));
+if(window.sxThreeMigration?.ready){
+ contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);
+ if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
+ for(const e of enemies){if((e.alive||e.death>0)&&hypot(e.x-player.x,e.z-player.z)<22){contactShadow(e,.34*e.scale,.62*e.scale);if(e.alive&&e.attack>=0&&e.attack<.43)groundRing(e.x,e.z,1.12*e.scale,[1,.43,.16],.47+.25*Math.sin(time*20));else if(e.alive&&e===enemy&&player.locked)groundRing(e.x,e.z,.91,[.93,.76,.36],.45)}}
+ if(pet)contactShadow(pet,.30,.48);
+ draw16();drawTrail();positionHUD();try{worldLabels()}catch(e){}return;
+}
+drawSky(eye,center,cw/ch);if(locEye!==null)gl.uniform3f(locEye,...eye);
 // Fixed valley mesh.
 if(locSurface!==null)gl.uniform1f(locSurface,1);if(locDetail!==null)gl.uniform1f(locDetail,quality*.5);if(locClock!==null)gl.uniform1f(locClock,time%1000);gl.uniform1f(locLit,0);gl.uniform1f(locAlpha,1);gl.uniformMatrix4fv(locM,false,vp);gl.bindBuffer(gl.ARRAY_BUFFER,worldBuf);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,enhanced?36:24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,enhanced?36:24,12);if(enhanced){gl.enableVertexAttribArray(locN);gl.vertexAttribPointer(locN,3,gl.FLOAT,false,36,24)}else gl.disableVertexAttribArray(locN);if(enhanced)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,worldIndex);if(!window.sxThreeMigration?.ready)drawValley(vp);if(locSurface!==null)gl.uniform1f(locSurface,0);
 // Contact shadows.
@@ -1877,4 +1885,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v041/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v042/100</div></body></html>
