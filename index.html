@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>秘境猎宝 · Three.js 0.5</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>秘境猎宝 · Three.js WebGL2 v0.7</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f3e7ce;font-family:system-ui}#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;left:10px;top:10px;z-index:4;background:#09131ddd;border:1px solid #b79b63;border-radius:12px;padding:8px 10px;font-size:11px;width:min(52vw,330px);min-width:0;pointer-events:none;backdrop-filter:blur(6px)}#hud b{font-size:clamp(12px,2.2vw,15px)}#hp,#mp{height:7px;background:#422b2b;border-radius:8px;margin:5px 0;overflow:hidden}#hp i{display:block;height:100%;width:100%;background:#d45a45}#mp{background:#202d49}#mp i{display:block;height:100%;width:100%;background:#559ce5}
@@ -17,11 +17,13 @@
 <div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate">请旋转设备至横屏游玩</div><div id="version">WebGL2 检测中 · v0.6</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/utils/SkeletonUtils.js';
 const root=document.getElementById('world');
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 const gl=renderer.getContext();const webgl2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;
-document.getElementById('version').textContent=(webgl2?'WebGL 2.0 已启用':'WebGL2 不可用')+' · Three.js r180 · v0.6';
+document.getElementById('version').textContent=(webgl2?'WebGL 2.0 已启用':'WebGL2 不可用')+' · Three.js r180 · v0.7';
 if(!webgl2){say('设备未提供 WebGL2，无法启动当前版本');}
 let quality='balanced';function setQuality(q){quality=q;const high=q==='high',low=q==='low';renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.8:low?1:1.35));sun.shadow.mapSize.set(high?2048:low?512:1024,high?2048:low?512:1024);sun.shadow.needsUpdate=true;sun.castShadow=!low;renderer.shadowMap.enabled=!low;renderer.toneMappingExposure=high?1.18:1.1;say('画质：'+(high?'高':low?'流畅':'均衡'));}
 
@@ -55,6 +57,17 @@ const legL=new THREE.Group();legL.position.set(-.25,1,0);hero.add(legL);part(leg
 const legR=new THREE.Group();legR.position.set(.25,1,0);hero.add(legR);part(legR,new THREE.CapsuleGeometry(.19,.7,4,7),cloth,[0,-.38,0]);
 const sword=new THREE.Group();sword.position.set(0,-.72,0);armR.add(sword);part(sword,new THREE.BoxGeometry(.12,.85,.07),mat(0xbacbd0,.2,.8),[0,-.55,0]);part(sword,new THREE.BoxGeometry(.42,.1,.16),gold,[0,-.12,0]);
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,24),new THREE.MeshBasicMaterial({color:0x172019,transparent:true,opacity:.4}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.04;hero.add(shadow);
+const gltfLoader=new GLTFLoader();let playerMixer=null,playerActions=null,playerMotion='idle';
+gltfLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Soldier.glb',g=>{
+ const model=g.scene;model.scale.setScalar(1.35);model.rotation.y=Math.PI;
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ hero.add(model);torso.visible=false;head.visible=false;armL.visible=false;armR.visible=false;legL.visible=false;legR.visible=false;sword.visible=false;
+ playerMixer=new THREE.AnimationMixer(model);const clips=g.animations;
+ const idle=clips.find(a=>/idle/i.test(a.name))||clips[0],walk=clips.find(a=>/walk/i.test(a.name))||idle,run=clips.find(a=>/run/i.test(a.name))||walk;
+ playerActions={idle:playerMixer.clipAction(idle),walk:playerMixer.clipAction(walk),run:playerMixer.clipAction(run)};playerActions.idle.play();say('真实 GLB 主角与骨骼动画已加载');
+},undefined,e=>{console.warn('Soldier GLB failed',e);say('主角模型加载失败，保留兼容模型')});
+function setPlayerMotion(name){if(!playerActions||playerMotion===name)return;const next=playerActions[name]||playerActions.idle,prev=playerActions[playerMotion]||playerActions.idle;next.reset().play();if(prev!==next)prev.crossFadeTo(next,.22,false);playerMotion=name}
+
 // enemies
 const enemies=[];function makeEnemy(x,z,type=0){const e=new THREE.Group();const skinM=mat(type?0x667c55:0x8c5145),dark=mat(0x2b3028);part(e,new THREE.SphereGeometry(.62,12,10),skinM,[0,1.05,0]);part(e,new THREE.SphereGeometry(.38,12,10),skinM,[0,1.8,0]);for(let s of [-1,1])part(e,new THREE.ConeGeometry(.16,.55,6),dark,[s*.25,2.2,.05]);const eye=mat(0xffc45e,.2,0);for(let s of [-1,1])part(e,new THREE.SphereGeometry(.07,8,6),eye,[s*.15,1.85,.32]);e.position.set(x,0,z);e.userData={hp:3,max:3,attack:0,type,phase:Math.random()*6};scene.add(e);enemies.push(e)}
 for(let i=0;i<9;i++)makeEnemy(Math.sin(i*8.3)*18+((i%3)-1)*4,-12-Math.cos(i*5.1)*22,i%3===0?1:0);
