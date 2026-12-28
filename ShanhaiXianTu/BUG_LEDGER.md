@@ -217,3 +217,16 @@
 - 防复发：服装裁剪必须使用精确平面裁剪而非面心阈值；任何角色网格裁剪后检查 skinIndex/skinWeight、非索引几何、裁剪交点数；服装尺寸必须由实际骨骼距离驱动，不叠加任意常量偏移；删除备用资源前先全仓库检索引用，确认零引用后再删除。
 - 回归：两个内嵌 JS 脚本均通过 new Function 语法检查；精确裁剪代码存在，旧质心裁剪判断已移除；robeMesh 使用真实 torsoLength；五个备用 GLB 已删除且 index.html 零引用；安卓实机需确认白色半球消失、黑色长袍从肩/腰连续覆盖到小腿、披风连接背部、行走/攻击无破面。
 - 状态：v096 源码、资产删除和本条台账已提交；Actions 部署与安卓实机验收待完成。
+
+
+## CHARACTER-REBUILD-001 · v098：以 CC0 写实 MakeHuman 人物替换旧 Mesh2Motion 基础人体
+- 目标：停止继续用低细节基础人体叠加程序化衣物；导入真实人体比例、皮肤、眼睛、头发与 PBR 纹理更完整的正式人物，再覆盖黑白修仙袍和披风。
+- 开源检索：检查了 GitHub 上的 Pacheco95/sonnet 人物样例、Kyneloom CC0 Quaternius 角色管线及其他 CC0 humanoid 资源。选择 Pacheco95/sonnet 中 MakeHuman/MPFB 生成的写实人物：约 6.4 MiB、18,441 顶点、33,688 三角面、53 骨骼、7 个材质子网格，皮肤与衣物贴图最高 2048px。其上游 LICENSES.md 明确模型几何、皮肤、头发、眼睛、衣服和鞋均为 CC0 1.0。
+- 固定来源：Pacheco95/sonnet commit 1ceca59a796fb8f0cf972c7bb1678e91acf0381f，运行时通过固定 commit 的 jsDelivr URL 加载，避免跟随 main 漂移。
+- 骨架适配：新骨架保留 pelvis/spine_02/clavicle/upperarm/lowerarm/hand/foot 等服装与武器挂点所需名称；将 Root 统一重命名为 root，并同步修正新模型 Walk/Run 动画轨道。保留本项目现有 Idle_Sword/Sword_Attack，过滤 53 骨架中不存在的旧手指末端轨道。
+- 动作来源：使用新模型内 Idle/Walk/Run（上游注明源于 ACCAD/Open Motion Project，CC BY 3.0），保留其规定署名；攻击/持剑待机仍使用项目原有 Mesh2Motion 动作。新增 assets/licenses/CC0-MakeHuman-Realistic-Character.txt 记录模型和动作来源、许可、固定版本及修改方式。
+- 网格裁剪兼容：新模型的一个 SkinnedMesh 含 7 个材质 group。此前腰线裁剪会清空 groups，导致多材质 GLB 可能整件消失或只剩一个材质；本次改为逐 material group 裁剪，并重建 group start/count/materialIndex，插值 POSITION/NORMAL/UV/skinWeight，保留离散 skinIndex。
+- 外观：将原捐赠 T 恤和鞋材质染为黑色系；沿用根据 pelvis/spine_02 骨骼长度驱动的黑色长袍、袖子、银白滚边、腰带和背部披风。
+- 静态回归：两个内嵌 JS 脚本均通过 new Function 语法检查；新模型 URL 固定 commit；Walk/Run/Idle_Sword/Sword_Attack 资源映射存在；Root 重命名与缺失骨骼轨道过滤存在；多材质 group 重建存在；授权说明文件存在。
+- 限制与验收：当前候选仍穿 T 恤和牛仔裤，靠腰线裁剪及黑白袍覆盖；尚未制作独立高分辨率修仙服装网格，也未完成 Android 实机外观/动作验收。远程模型加载依赖 jsDelivr 可用性。不得把静态代码检查说成实机通过。
+- 状态：v098 源码与许可说明已提交；GitHub Actions 部署待完成；手机实机验收待用户刷新后提供截图。
