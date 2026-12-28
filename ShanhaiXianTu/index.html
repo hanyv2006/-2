@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v028/100 Three.js WebGL2 迁移版</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v029/100 Three.js 原模型迁移</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -655,7 +655,7 @@ const mul=(v,s)=>v.map(x=>x*s), lerp=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t));
 const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
 function angleTo(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a))}
 function turn(a,b,k){return a+angleTo(a,b)*k}
-function mesh(data){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return {b,count:data.length/6}}
+function mesh(data){const array=new Float32Array(data),b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW);return {b,count:array.length/6,data:array}}
 function clothMesh(tris){
  let normals=new Map(),data=[];
  let key=p=>p.map(v=>Math.round(v*10000)).join(',');
@@ -1438,7 +1438,7 @@ let right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)],shift=.64, center=[play
 // Fixed valley mesh.
 if(locSurface!==null)gl.uniform1f(locSurface,1);if(locDetail!==null)gl.uniform1f(locDetail,quality*.5);if(locClock!==null)gl.uniform1f(locClock,time%1000);gl.uniform1f(locLit,0);gl.uniform1f(locAlpha,1);gl.uniformMatrix4fv(locM,false,vp);gl.bindBuffer(gl.ARRAY_BUFFER,worldBuf);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,enhanced?36:24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,enhanced?36:24,12);if(enhanced){gl.enableVertexAttribArray(locN);gl.vertexAttribPointer(locN,3,gl.FLOAT,false,36,24)}else gl.disableVertexAttribArray(locN);if(enhanced)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,worldIndex);drawValley(vp);if(locSurface!==null)gl.uniform1f(locSurface,0);
 // Contact shadows.
-contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);drawCharacter();draw16();if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
+contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);if(!window.sxThreeMigration?.ready)drawCharacter();draw16();if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
 if(trial||sectDistance(gate17)<21){let X=trial?48:0,Z=trial?48:29,Y=ground(X,Z);groundRing(X,Z,trial?4.9:1.5,[.39,.94,.89],.86);for(let j=0;j<14;j++){let a=j*6.283/14+time;ell([X+cos(a)*(trial?4.9:1.23),Y+(trial?.4:1.53)+sin(a)*(trial?.24:1.29),Z+(trial?4.9*sin(a):0)],[.063,.087,.062],[.54,.99,.94],0,false)}}
 for(let e of enemies){if((e.alive||e.death>0)&&hypot(e.x-player.x,e.z-player.z)<22){contactShadow(e,.34*e.scale,.62*e.scale);drawWolf(e);if(e.alive&&e.attack>=0&&e.attack<.43)groundRing(e.x,e.z,1.12*e.scale,[1,.43,.16],.47+.25*Math.sin(time*20));else if(e.alive&&e===enemy&&player.locked)groundRing(e.x,e.z,.91,[.93,.76,.36],.45)}}
 for(let r of resources){if(r.cooldown>0||hypot(r.x-player.x,r.z-player.z)>14)continue;let y=ground(r.x,r.z);if(r.type==='herb'){for(let i=0;i<4;i++){let a=i*1.57;segment([r.x,y+.02,r.z],[r.x+cos(a)*.14,y+.38,r.z+sin(a)*.14],.038,.024,[.25,.68,.32],sphere)}ell([r.x,y+.43,r.z],[.09,.07,.09],[.75,.95,.40],time,false)}else{ell([r.x,y+.15,r.z],[.24,.19,.22],[.38,.48,.52]);for(let i=0;i<3;i++){let a=i*2.1;segment([r.x+cos(a)*.09,y+.15,r.z+sin(a)*.09],[r.x+cos(a)*.15,y+.39,r.z+sin(a)*.15],.07,.065,[.61,.84,.93],boxMesh)}}groundRing(r.x,r.z,.36,r.type==='herb'?[.40,.77,.33]:[.43,.75,.92],.35+.13*sin(time*2))}
@@ -1536,7 +1536,54 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   scene.add(new THREE.HemisphereLight(0xdcecff,0x35402d,1.12));
   const key=new THREE.DirectionalLight(0xffe2b2,.82);key.position.set(-5,9,4);scene.add(key);
   const fill=new THREE.DirectionalLight(0x8ab9d0,.28);fill.position.set(4,3,-6);scene.add(fill);
-  const root=new THREE.Group();root.name='cultivator';root.visible=false;scene.add(root);
+  const root=new THREE.Group();root.name='cultivator';scene.add(root);
+  // Reuse the game's original high-detail character meshes instead of replacing them with primitive-only geometry.
+  const originalRig=new THREE.Group();originalRig.name='originalB18Character';root.add(originalRig);
+  function originalPart(key,name,pos,scale,color,materialOptions={}){
+   const source=window.B18&&B18[key];if(!source||!source.data)return null;
+   const raw=source.data,positions=new Float32Array(raw.length/2),normals=new Float32Array(raw.length/2);
+   for(let i=0,j=0;i<raw.length;i+=6,j+=3){positions[j]=raw[i];positions[j+1]=raw[i+1];positions[j+2]=raw[i+2];normals[j]=raw[i+3];normals[j+1]=raw[i+4];normals[j+2]=raw[i+5]}
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(positions,3));geo.setAttribute('normal',new THREE.BufferAttribute(normals,3));
+   const material=new THREE.MeshStandardMaterial({color,roughness:.82,metalness:0,side:THREE.DoubleSide,...materialOptions});
+   const obj=new THREE.Mesh(geo,material);obj.name=name;obj.position.set(...pos);obj.scale.set(...scale);originalRig.add(obj);return obj;
+  }
+  originalPart('jacket','original-jacket',[0,1.18,0],[.265,.318,.209],'#243b4b');
+  originalPart('collar','original-collar',[0,1.44,0],[.318,.122,.225],'#c4d5c8');
+  originalPart('mantle','original-mantle',[0,1.19,.177],[.202,.253,.051],'#17615d');
+  originalPart('skirt','original-skirt',[0,.75,0],[.325,.319,.246],'#182a36');
+  originalPart('band','original-band',[0,.75,0],[.325,.319,.246],'#c9a45b');
+  originalPart('mantle','left-robe-panel',[-.15,.56,.055],[.142,.247,.179],'#243b4b');
+  originalPart('mantle','right-robe-panel',[.15,.56,.055],[.142,.247,.179],'#243b4b');
+  originalPart('armor','left-shoulder-armor',[-.264,1.407,.006],[.136,.108,.151],'#17615d');
+  originalPart('armor','right-shoulder-armor',[.264,1.407,.006],[.136,.108,.151],'#17615d');
+  originalPart('edge','left-shoulder-trim',[-.264,1.407,.006],[.136,.108,.151],'#c9a45b');
+  originalPart('edge','right-shoulder-trim',[.264,1.407,.006],[.136,.108,.151],'#c9a45b');
+  originalPart('face','original-face',[0,1.71,-.015],[.158,.195,.159],'#dfb895');
+  originalPart('hair','original-hair',[0,1.837,.025],[.169,.107,.166],'#171923');
+  originalPart('crown','original-crown',[0,1.91,.071],[1,1,1],'#c9a45b',{metalness:.48,roughness:.4});
+  const bodyNeck=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.14,12),skin);bodyNeck.position.set(0,1.53,0);originalRig.add(bodyNeck);
+  const bodyHairBack=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.43,10),hair);bodyHairBack.position.set(0,1.59,-.18);bodyHairBack.rotation.x=-.18;originalRig.add(bodyHairBack);
+  const bodyArms=[],bodyLegs=[];
+  for(const side of [-1,1]){
+   const shoulder=new THREE.Group();shoulder.position.set(side*.263,1.41,0);originalRig.add(shoulder);
+   const upper=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,.36,12),blue);upper.position.y=-.18;shoulder.add(upper);
+   const fore=new THREE.Group();fore.position.set(0,-.35,0);shoulder.add(fore);
+   const foreMesh=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,.30,12),blue);foreMesh.position.y=-.15;fore.add(foreMesh);
+   const handMesh=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),skin);handMesh.position.y=-.32;fore.add(handMesh);
+   bodyArms.push({side,shoulder,fore});
+   const leg=new THREE.Group();leg.position.set(side*.145,.46,0);originalRig.add(leg);
+   const thigh=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.38,12),dark);thigh.position.y=-.18;leg.add(thigh);
+   const shin=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.32,12),dark);shin.position.set(0,-.50,.015);leg.add(shin);
+   const boot=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.27),leather);boot.position.set(0,-.67,.07);leg.add(boot);
+   bodyLegs.push({side,joint:leg});
+  }
+  const originalSword=new THREE.Group();originalSword.name='original-weapon';originalRig.add(originalSword);
+  const swordBlade=new THREE.Mesh(new THREE.BoxGeometry(.045,.98,.025),steel);swordBlade.position.y=.50;originalSword.add(swordBlade);
+  const swordGuard=new THREE.Mesh(new THREE.BoxGeometry(.23,.045,.06),gold);swordGuard.position.y=.035;originalSword.add(swordGuard);
+  const swordGrip=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.24,10),hair);swordGrip.position.y=-.12;originalSword.add(swordGrip);
+  const silkRibbons=[];
+  for(const side of [-1,1]){const ribbon=new THREE.Mesh(new THREE.ConeGeometry(.035,.48,8),jade);ribbon.position.set(side*.09,.68,.23);ribbon.rotation.z=side*.12;originalRig.add(ribbon);silkRibbons.push(ribbon)}
+  originalRig.visible=true;
   const mat=(color,roughness=.76,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const blue=mat('#243e58'),dark=mat('#101e31'),jade=mat('#17615d',.35,.12),gold=mat('#c9a45b',.34,.48),skin=mat('#e4bd9a'),hair=mat('#171923'),steel=mat('#b8c6cc',.28,.72);
   const sphere=new THREE.SphereGeometry(1,16,12),box=new THREE.BoxGeometry(1,1,1);
@@ -1607,6 +1654,11 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    robeFront.rotation.x=Math.sin(phase*1.6)*.035;robeGold.rotation.x=robeFront.rotation.x;
    root.position.set(player.x,floorOf(player)+player.y+(moving?Math.abs(Math.sin(phase*2))*.025:0),player.z);
    root.rotation.y=player.yaw;root.scale.y=hitPulse>0?1-hitPulse*.035:1;
+   bodyLegs.forEach(o=>{o.joint.rotation.x=run*(o.side===1?1:-1)+(jumping?-.48:0)+(dodging?o.side*.42:0)});
+   bodyArms.forEach(o=>{o.shoulder.rotation.x=run*(o.side===1?-.48:.48)+(jumping?-.2:0)+(dodging?-.45:0);o.shoulder.rotation.z=o.side*(.06+(o.side===1?swing*1.12:0));o.fore.rotation.x=-.10+(o.side===1?-swing*.62:0)});
+   originalSword.position.set(.29,.96,.02);originalSword.rotation.set(-swing*.72,0,-.20-swing*.82);
+   originalSword.visible=true;
+   silkRibbons.forEach((r,i)=>{r.rotation.z=(i?1:-1)*(.10+Math.sin(phase*1.3+i)*.10);r.rotation.x=Math.sin(phase*1.6+i)*.08});
    renderer.render(scene,cam);
   }};
   badge.textContent='Three.js · WebGL 2.0 主角渲染已接入';
@@ -1618,4 +1670,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v028/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v029/100</div></body></html>
