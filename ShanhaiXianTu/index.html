@@ -1079,7 +1079,7 @@ function spawnSlash(a){
 function impact(x,y,z,kind){impacts.push({p:[x,y+ground(x,z),z],life:.36,kind});if(impacts.length>8)impacts.shift()}
 function burst(x,y,z,c,count=12,speed=2){count=Math.max(1,Math.round(count*[.50,1,1.55][settings.fx]));for(let i=0;i<count;i++){let a=Math.random()*Math.PI*2,v=speed*(.35+Math.random()*.65);particles.push({p:[x,y+ground(x,z),z],v:[Math.cos(a)*v,.6+Math.random()*2,Math.sin(a)*v],life:.3+Math.random()*.35,c,r:.025+Math.random()*.04})}if(particles.length>160)particles.splice(0,particles.length-160)}
 function damageNumber(x,y,z,n){if(!settings.numbers)return;const el=document.createElement('div');el.className='damage';el.textContent='−'+n;$('damageLayer').appendChild(el);numbers.push({p:[x,y+ground(x,z),z],life:.8,el})}
-function hurtEnemy(n,magic=false,e=enemy){if(!e.alive)return;if(magic&&member==='joy')n+=3;hitPause=Math.max(hitPause,.032);shake=Math.max(shake,.085);e.hp=Math.max(0,e.hp-n);e.hit=.26;e.attack=-1;e.cd=.55;let dx=e.x-player.x,dz=e.z-player.z,d=hypot(dx,dz)||1;e.x=clamp(e.x+dx/d*.22,-60,36);e.z=clamp(e.z+dz/d*.22,-60,36);impact(e.x,.85*e.scale,e.z,magic?1:0);burst(e.x,.85,e.z,magic?[.28,.83,1]:[1,.70,.25],14,3.1);damageNumber(e.x,1.2*e.scale,e.z,n);
+function hurtEnemy(n,magic=false,e=enemy){if(!e.alive)return;if(magic&&member==='joy')n+=3;hitPause=Math.max(hitPause,.032);shake=Math.max(shake,.085);e.hp=Math.max(0,e.hp-n);e.hit=.26;e.attack=-1;e.cd=.55;let dx=e.x-player.x,dz=e.z-player.z,d=hypot(dx,dz)||1;e.x=clamp(e.x+dx/d*.34,-60,36);e.z=clamp(e.z+dz/d*.34,-60,36);e.knockX=(e.knockX||0)+dx/d*1.15;e.knockZ=(e.knockZ||0)+dz/d*1.15;impact(e.x,.85*e.scale,e.z,magic?1:0);burst(e.x,.85,e.z,magic?[.28,.83,1]:[1,.70,.25],14,3.1);damageNumber(e.x,1.2*e.scale,e.z,n);
  if(e.hp<=0){e.alive=false;if(e===guardian){e.death=.7;e.respawn=Infinity;player.locked=false;player.mp=Math.min(mpMax(),player.mp+14);toast('击破第 '+trial+' 重');return}e.death=.75;e.respawn=e.id==='king'?32:12;if(e===enemy)player.locked=false;progress.kills++;if(e.id==='king')progress.elite++;let reward19=loot19(e);give('fang',e.id==='king'?3:1);give('stone',e.id==='king'?5:2);give('pill');if(e.id==='fire')give('ore');addQi(e.id==='king'?95:45);player.mp=Math.min(mpMax(),player.mp+10);toast('击败'+e.name+(reward19||'，获得修为与战利品'));log('获得狼牙、灵石和回春丹');save();if(player.qi>=need())showBreak()}
  else log('命中'+e.name+'，造成 '+n+' 点伤害');updateUI()}
 const attacks=[{duration:.48,impact:.21,name:'疾风横斩',cost:9},{duration:.50,impact:.22,name:'回身斩',cost:9},{duration:.64,impact:.30,name:'裂空纵劈',cost:13}];
@@ -1173,6 +1173,9 @@ function step(dt){tick17(dt);for(let i=0;i<3;i++)cd19[i]=Math.max(0,cd19[i]-dt);
  function blocked(x,z){return sects.some(s=>abs(x-s.x)<1.99&&abs(z-(s.z-3.1))<1.32)}
  if(!blocked(nx,player.z)||blocked(player.x,player.z))player.x=nx;
  if(!blocked(player.x,nz)||blocked(player.x,player.z))player.z=nz;
+ // Capsule-like horizontal enemy collision: resolve overlap after terrain/building collision.
+ // Keep a small combat radius so melee range and dodge movement remain responsive.
+ for(const foe of enemies){if(!foe.alive||Math.abs(floorOf(foe)-floorOf(player)-player.y)>1.25)continue;let dx=player.x-foe.x,dz=player.z-foe.z,d=Math.hypot(dx,dz)||.0001,min=.48+(foe.scale||1)*.48;if(d<min){let push=(min-d)+.012,px=dx/d*push,pz=dz/d*push,txp=clamp(player.x+px,lo20,hi20),tzp=clamp(player.z+pz,lo20,hi20);if(!blocked(txp,player.z))player.x=txp;if(!blocked(player.x,tzp))player.z=tzp;}}
  if(player.y===0&&oldY-floorOf(player)>.34){player.y=.001;player.vy=0}
  if(player.y>0||player.vy>0){player.y+=oldY-floorOf(player)+player.vy*dt;player.vy-=13.1*dt;if(player.y<=0){player.y=0;player.vy=0;player.land=.26;burst(player.x,.04,player.z,[.67,.60,.42],10,1.4);groundFX(player.x,player.z,1);if(player.jumpBuffer>0){player.jumpBuffer=0;jump()}}}
  const actualSpeed=Math.hypot(player.x-prevX,player.z-prevZ)/Math.max(dt,.001),active=player.dodge>0?.50:clamp(actualSpeed/5.65,0,1);player.gait=mix(player.gait,active,1-Math.exp(-14*dt));
@@ -1188,7 +1191,7 @@ function step(dt){tick17(dt);for(let i=0;i<3;i++)cd19[i]=Math.max(0,cd19[i]-dt);
  for(let e of enemies){
  if(e.alive){let dx=player.x-e.x,dz=player.z-e.z,d=hypot(dx,dz)||.001,home=hypot(e.x-e.homeX,e.z-e.homeZ);e.cd-=dt;e.hit=Math.max(0,e.hit-dt);e.stagger=Math.max(0,e.stagger-dt);let moving=0;
   if(e!==guardian&&home>9&&d>5){e.attack=-1;let hx=e.homeX-e.x,hz=e.homeZ-e.z,l=hypot(hx,hz)||1;e.x+=hx/l*dt*2.0;e.z+=hz/l*dt*2.0;e.yaw=turn(e.yaw,Math.atan2(-hx,-hz),1-Math.exp(-10*dt));moving=1}
-  else{if(e.attack<0||e.attack<.27)e.yaw=turn(e.yaw,Math.atan2(-dx,-dz),1-Math.exp(-12*dt));
+  else{e.knockX=(e.knockX||0)*Math.exp(-9*dt);e.knockZ=(e.knockZ||0)*Math.exp(-9*dt);e.x=clamp(e.x+e.knockX*dt,-60,36);e.z=clamp(e.z+e.knockZ*dt,-60,36);if(e.attack<0||e.attack<.27)e.yaw=turn(e.yaw,Math.atan2(-dx,-dz),1-Math.exp(-12*dt));
    if(e.stagger>0)e.attack=-1;
    else if(e.attack>=0){let before=e.attack;e.attack+=dt;if(before<.43&&e.attack>=.43&&d<2.55*e.scale&&Math.abs(floorOf(player)-floorOf(e))<1.4&&player.dodge<=0&&player.y<.75)resolveEnemyStrike(e);if(e.attack>.80){e.attack=-1;e.cd=1.2}}
    else if(e.hit<=0&&(d<10||e===guardian)){if(d>1.86*e.scale){e.x+=dx/d*dt*(e.id==='fire'?2.27:1.85);e.z+=dz/d*dt*(e.id==='fire'?2.27:1.85);moving=1}else if(e.cd<=0)e.attack=0}
@@ -1803,7 +1806,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    rig.root.visible=isPet||e.alive||e.death>0;
    rig.root.position.set(e.x,floorOf(e)+Math.abs(Math.sin(ph))*gait*.028+leap*.18-wind*.065+death*.24,e.z);
    rig.root.rotation.set(0,e.yaw,death*1.46);
-   rig.root.scale.setScalar(e.scale||1);
+   const hitPulse=clamp(e.hit||0,0,.26)/.26;rig.root.scale.setScalar((e.scale||1)*(1+hitPulse*.055));rig.body.rotation.x=hitPulse*.10;rig.body.position.y=.65+hitPulse*.035;
    rig.body.position.z=-leap*.38;
    rig.neck.rotation.x=wind*.16-leap*.22;
    rig.ears.forEach((ear,i)=>{ear.rotation.z=(i?-.13:.13)+Math.sin(ph*.7+i)*.025});
@@ -2124,4 +2127,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v063/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v064/100</div></body></html>
