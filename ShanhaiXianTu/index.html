@@ -1,6 +1,6 @@
-<!-- v067/100: Root-local fitted robe, grounded gait, restrained combo motion and three distinct blade arcs. -->
+<!-- v068/100: Fix slash lifetime, tune locomotion and stabilize combo VFX. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v067/100 服装贴合与三段斩击重制</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v068/100 服装贴合与三段斩击重制</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1146,7 +1146,7 @@ function step(dt){tick17(dt);for(let i=0;i<3;i++)cd19[i]=Math.max(0,cd19[i]-dt);
  time+=dt;player.jumpBuffer=Math.max(0,player.jumpBuffer-dt);if(player.jumpPrep>0){player.jumpPrep-=dt;if(player.jumpPrep<=0)launchJump()}shake=Math.max(0,shake-dt*.75);
  if(player.locked){if(!enemy.alive||Math.hypot(enemy.x-player.x,enemy.z-player.z)>16)player.locked=false;else if(lookPointers.size===0)camera.targetYaw=Math.atan2(player.x-enemy.x,player.z-enemy.z)}
  camera.yaw=turn(camera.yaw,camera.targetYaw,1-Math.exp(-14*dt));camera.pitch=mix(camera.pitch,camera.targetPitch,1-Math.exp(-12*dt));camera.distance=mix(camera.distance,camera.targetDistance,1-Math.exp(-10*dt));
- let [mx,mz,power]=movement(),speed=3.5+2.15*smooth(clamp((power-.52)/.34,0,1));
+ let [mx,mz,power]=movement(),speed=3.25+1.80*smooth(clamp((power-.52)/.34,0,1));
  $('pace16').textContent=power>.68?'奔跑':power?'行走':'轻推走 · 推远跑';
  player.comboWindow=Math.max(0,player.comboWindow-dt);player.castAnim=Math.max(0,player.castAnim-dt);player.hurt=Math.max(0,player.hurt-dt);player.land=Math.max(0,player.land-dt);player.guardBreak=Math.max(0,player.guardBreak-dt);player.counter=Math.max(0,player.counter-dt);player.stDelay=Math.max(0,player.stDelay-dt);
  if(player.stDelay<=0&&!player.guardHeld&&!player.attack&&!player.dodge)player.stamina=Math.min(100,player.stamina+dt*25);
@@ -1156,7 +1156,7 @@ function step(dt){tick17(dt);for(let i=0;i<3;i++)cd19[i]=Math.max(0,cd19[i]-dt);
  let lungeX=0,lungeZ=0;
  if(player.dodge>0){player.dodge=Math.max(0,player.dodge-dt);mx=player.dx;mz=player.dz;speed=6.7+player.dodge*8.1}
  else if(player.guardBreak>0){speed=.45}
- else if(player.attack){let a=player.attack,wind=a.t<a.info.impact;speed=power>0?(player.y>.02?3.9:wind?2.9:3.6):0;
+ else if(player.attack){let a=player.attack,wind=a.t<a.info.impact;speed=power>0?(player.y>.02?3.5:wind?2.55:3.15):0;
   if(enemy.alive&&hypot(enemy.x-player.x,enemy.z-player.z)<3.6){player.yaw=turn(player.yaw,Math.atan2(player.x-enemy.x,player.z-enemy.z),1-Math.exp(-35*dt))}else if(power>.1&&!player.locked){player.yaw=turn(player.yaw,Math.atan2(-mx,-mz),1-Math.exp(-14*dt))}
   if(a.t>a.info.impact-.11&&a.t<a.info.impact+.04&&enemy.alive){let d=hypot(enemy.x-player.x,enemy.z-player.z);if(d>1.55&&d<3.1){let thrust=a.index===2?1.3:.85;lungeX=-sin(player.yaw)*thrust;lungeZ=-cos(player.yaw)*thrust}}
  }else if(player.guardHeld){speed=1.8;if(enemy.alive&&hypot(enemy.x-player.x,enemy.z-player.z)<4)player.yaw=turn(player.yaw,Math.atan2(player.x-enemy.x,player.z-enemy.z),1-Math.exp(-20*dt))}
@@ -1900,7 +1900,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    }
    const fxKey=atk?'a'+player.attack.index:player.castAnim>0?'s'+skill19:'';if(fxKey&&fxKey!==fxWasAttacking){const fxIndex=atk?player.attack.index:2;slashFx.forEach((mesh,i)=>{mesh.visible=i===fxIndex;mesh.material.opacity=i===fxIndex?.94:0});slashFxUntil=time+(fxIndex===2?.38:.30);impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length,origin=weaponHand?swordWorldTip:new THREE.Vector3(player.x,floorOf(player)+player.y+1.08,player.z);sp.position.set(origin.x+Math.sin(a)*(.12+(i%3)*.05),origin.y+Math.cos(a)*(.10+(i%2)*.06),origin.z+Math.cos(a)*.12);sp.scale.set(.12+(i%3)*.045,.12+(i%3)*.045,1);sp.material.opacity=.86;sp.visible=true})}
    fxWasAttacking=fxKey;
-   if(fxKey){const remain=Math.max(0,slashFxUntil-time),p=1-remain/.38,fxIndex=atk?player.attack.index:2,mesh=slashFx[fxIndex];if(mesh.visible){if(weaponHand){syncWeapon();mesh.position.copy(swordWorldTip)}else mesh.position.set(player.x+Math.sin(player.yaw)*.5,floorOf(player)+player.y+1.05,player.z+Math.cos(player.yaw)*.5);mesh.position.y+=.03;mesh.rotation.set(0,player.yaw,mesh.userData.tilt+(fxIndex===1?-.25:0)+p*(fxIndex===0?.32:fxIndex===1?-.42:.24));mesh.material.opacity=remain>0?(remain/.38)*.92:0;const sc=mesh.userData.baseScale;mesh.scale.set(sc.x*(.94+p*.20),sc.y*(.94+p*.20),1);if(remain<=0){mesh.visible=false;impactSparks.forEach(sp=>{sp.visible=false})}else impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length;sp.position.x+=Math.sin(a)*dt*(fxIndex===2?1.1:1.5);sp.position.y+=dt*(.45+(i%3)*.09);sp.position.z+=Math.cos(a)*dt*(fxIndex===2?1.1:1.5);sp.material.opacity=remain/.38})}}
+   if(slashFx.some(mesh=>mesh.visible)){const remain=Math.max(0,slashFxUntil-time),p=1-remain/.38,fxIndex=Math.max(0,slashFx.findIndex(mesh=>mesh.visible)),mesh=slashFx[fxIndex];if(mesh.visible){if(weaponHand){syncWeapon();mesh.position.copy(swordWorldTip)}else mesh.position.set(player.x+Math.sin(player.yaw)*.5,floorOf(player)+player.y+1.05,player.z+Math.cos(player.yaw)*.5);mesh.position.y+=.03;mesh.rotation.set(0,player.yaw,mesh.userData.tilt+(fxIndex===1?-.25:0)+p*(fxIndex===0?.32:fxIndex===1?-.42:.24));mesh.material.opacity=remain>0?(remain/.38)*.92:0;const sc=mesh.userData.baseScale;mesh.scale.set(sc.x*(.94+p*.20),sc.y*(.94+p*.20),1);if(remain<=0){mesh.visible=false;impactSparks.forEach(sp=>{sp.visible=false})}else impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length;sp.position.x+=Math.sin(a)*dt*(fxIndex===2?1.1:1.5);sp.position.y+=dt*(.45+(i%3)*.09);sp.position.z+=Math.cos(a)*dt*(fxIndex===2?1.1:1.5);sp.material.opacity=remain/.38})}}
    if(atk&&!wasAttacking)attackPhase=0;wasAttacking=atk;if(atk)attackPhase=Math.min(1,attackPhase+dt*4.5);
    const swing=atk?Math.sin(attackPhase*Math.PI):0,run=moving?gaitCycle*(.18+stride*.36):0;
    const dodging=player.dodge>0,jumping=player.y>.12||player.jumpPrep>0;
@@ -2115,4 +2115,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v067/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v068/100</div></body></html>
