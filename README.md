@@ -1,29 +1,25 @@
-# 秘境猎宝 · 横屏动作版 v2.3.0
+# 秘境猎宝 · 横屏动作版 v2.4.0
 
 在线入口：https://hanyv2006.github.io/-2/
 
-## v2.3.0：环境碰撞与坡面适配
-- 新增场景障碍物碰撞登记：松树、橡树和岩石散布时同步登记圆形碰撞代理。
-- 主角移动经过 placeHeroOnTerrain 时执行多轮水平碰撞推出，避免直接穿过树干和大型岩石。
-- 怪物追击和击退也经过同一障碍物碰撞求解，避免怪物穿过树木/岩石。
-- GLB 主角新增 HeroVisualRoot 视觉根节点，与移动根节点分离。
-- 根据 getGroundNormal 计算地面法线，并对视觉根节点做平滑四元数插值，使角色模型适度贴合坡面；碰撞/移动根节点保持竖直。
-- 修正 heroModelRoot 的全局作用域初始化，避免 GLB 模型尚未加载时移动更新引用未定义变量。
+## v2.4.0：主角修仙服装视觉重做（第一阶段）
+- 保留 Quaternius Universal Base Characters 的原始 CC0 Humanoid GLB 骨架和现有动画，避免更换模型导致动画/武器挂点失效。
+- 在 HeroVisualRoot 下增加独立 CultivatorRobeVisual 服装层：深蓝长袍外观、金色中线、腰带与扣件、肩部护甲、袖口、立领和背部披风。
+- 服装层与角色视觉根节点一起移动/转向/贴合坡面，不改变 GLB 骨骼、动画 mixer 和碰撞根节点。
+- 服装目前是第一阶段视觉覆盖件，尚未进行骨骼蒙皮；快速跑动、手臂大幅攻击时可能出现局部穿插，后续需要替换为真正 skinned outfit。
 
-## 本轮 GitHub 源码研究
-- https://github.com/hh-hang/three-player-controller
-  - 继续参考 PlayerController 胶囊体与移动系统分层、FootIK 插件分离设计。
-  - 阅读 capsuleCollision.ts 中 ground probe 的支撑面筛选逻辑。
-- 当前实现采用轻量圆形障碍代理，不是完整三角网格/BVH 胶囊物理；复杂树冠、悬空结构、狭窄台阶仍需后续完善。
-
-## v2.3.0 测试重点
-1. 等待树木/岩石 GLB 加载完成后，推动主角撞向树干和岩石，检查是否被阻挡。
-2. 怪物追击时检查是否绕不开障碍；当前采用推出式碰撞，尚未实现完整寻路。
-3. 在斜坡移动，检查视觉模型是否平滑倾斜，移动根节点是否保持稳定。
-4. 模型加载失败时，检查程序化人物回退和移动是否正常。
+## GitHub 资源研究
+- https://github.com/NoLimitNexus/game-models
+  - 阅读 README、library/ours/manifest.json、library/animations/roles.json。
+  - 该项目提供统一 KayKit Rig_Medium 的 Body.glb、long hair、tunic、trousers、boots 等 skinned parts，并说明服装与动画共用同一骨架。
+  - 其骨架与当前 Quaternius Universal Base Characters 不同，不能把这些 skinned parts 直接挂到当前人物上；因此本轮没有直接混用，以免骨骼错位/模型穿插。
+- https://quaternius.com/packs/universalbasecharacters
+  - 当前主角基础模型来源，Humanoid rig，CC0，支持 glTF。
+- https://github.com/programasweights/avatar
+  - 检查了现用 character.glb 的来源说明与骨骼保留方式。
 
 ## 下一步
-- 采用可靠的骨骼角色资产替换临时/旧主角模型，并确认动画骨架映射。
-- 加入完整 capsule-vs-world 碰撞与斜坡可行走角度限制。
-- 在真实骨骼模型上接入 Foot IK，调整骨盆高度和脚掌倾斜。
-- 增加怪物障碍绕行，替代简单推出式移动。
+1. 获取与当前 Quaternius Humanoid rig 对应的模块化长发、长袍、护腕、靴子，或将角色统一迁移到 KayKit Rig_Medium 后再使用 NoLimitNexus skinned parts。
+2. 对服装做真正骨骼蒙皮，不再依赖静态覆盖几何。
+3. 加入头发骨骼/披风摆动、布料动态和武器手部 socket 对齐。
+4. 做实际移动、跳跃、攻击动作的模型穿插检查。
