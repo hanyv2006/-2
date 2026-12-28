@@ -1509,7 +1509,7 @@ function pointer20(e){
  select20(node.id);let p=fit20(draft20[chosen20]);drag20={pid:e.pointerId,dx:e.clientX-p.x,dy:e.clientY-p.y};try{node.setPointerCapture(e.pointerId)}catch(_){}
 }
 for(let ev of ['pointerdown','pointermove','pointerup','pointercancel','click'])window.addEventListener(ev,pointer20,true);
-window.addEventListener('resize',paint20);window.addEventListener('blur',()=>drag20=null);paint20()
+window.addEventListener('resize',paint20);window.addEventListener('blur',()=>drag20=null);paint20();
 
 
 // v028 Babylon.js articulated player rig and attack animation.
@@ -1594,4 +1594,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v025/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v026/100</div></body></html>
