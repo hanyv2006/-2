@@ -1,6 +1,6 @@
-<!-- v092/100: Strict quality-only actors; clip donor garment in rig space and rebuild fitted black robe. -->
+<!-- v093/100: Remove remaining enemy fallback draw calls and orphaned actor updater. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v092/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v093/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1289,10 +1289,10 @@ if(locSurface!==null)gl.uniform1f(locSurface,1);if(locDetail!==null)gl.uniform1f
 // Contact shadows.
 contactShadow(player,.33+player.y*.05,.25+player.y*.05,player.y);if(!window.sxThreeMigration?.ready)drawCharacter();draw16();if(flash19>0)groundRing(player.x,player.z,.4+(.42-flash19)*8,hue19,flash19*2);
 if(!window.sxThreeMigration?.ready&&(trial||sectDistance(gate17)<21)){let X=trial?48:0,Z=trial?48:29,Y=ground(X,Z);groundRing(X,Z,trial?4.9:1.5,[.39,.94,.89],.86);for(let j=0;j<14;j++){let a=j*6.283/14+time;ell([X+cos(a)*(trial?4.9:1.23),Y+(trial?.4:1.53)+sin(a)*(trial?.24:1.29),Z+(trial?4.9*sin(a):0)],[.063,.087,.062],[.54,.99,.94],0,false)}}
-for(let e of enemies){if((e.alive||e.death>0)&&hypot(e.x-player.x,e.z-player.z)<22){contactShadow(e,.34*e.scale,.62*e.scale);if(!window.sxThreeMigration?.ready)drawWolf(e);if(e.alive&&e.attack>=0&&e.attack<.43)groundRing(e.x,e.z,1.12*e.scale,[1,.43,.16],.47+.25*Math.sin(time*20));else if(e.alive&&e===enemy&&player.locked)groundRing(e.x,e.z,.91,[.93,.76,.36],.45)}}
+for(let e of enemies){if((e.alive||e.death>0)&&hypot(e.x-player.x,e.z-player.z)<22){contactShadow(e,.34*e.scale,.62*e.scale);if(e.alive&&e.attack>=0&&e.attack<.43)groundRing(e.x,e.z,1.12*e.scale,[1,.43,.16],.47+.25*Math.sin(time*20));else if(e.alive&&e===enemy&&player.locked)groundRing(e.x,e.z,.91,[.93,.76,.36],.45)}}
 if(!window.sxThreeMigration?.ready)for(let r of resources){if(r.cooldown>0||hypot(r.x-player.x,r.z-player.z)>14)continue;let y=ground(r.x,r.z);if(r.type==='herb'){for(let i=0;i<4;i++){let a=i*1.57;segment([r.x,y+.02,r.z],[r.x+cos(a)*.14,y+.38,r.z+sin(a)*.14],.038,.024,[.25,.68,.32],sphere)}ell([r.x,y+.43,r.z],[.09,.07,.09],[.75,.95,.40],time,false)}else{ell([r.x,y+.15,r.z],[.24,.19,.22],[.38,.48,.52]);for(let i=0;i<3;i++){let a=i*2.1;segment([r.x+cos(a)*.09,y+.15,r.z+sin(a)*.09],[r.x+cos(a)*.15,y+.39,r.z+sin(a)*.15],.07,.065,[.61,.84,.93],boxMesh)}}groundRing(r.x,r.z,.36,r.type==='herb'?[.40,.77,.33]:[.43,.75,.92],.35+.13*sin(time*2))}
 
-if(pet&&!window.sxThreeMigration?.ready)drawWolf(pet,true);
+
 
 if(!window.sxThreeMigration?.ready)for(const b of bolts){ell(b.p,[.14,.14,.14],[.35,.85,1],0,false);ell(add(b.p,mul(b.v,-.016)),[.095,.095,.095],[.60,.94,1],0,false)}
 drawTrail();positionHUD();try{worldLabels()}catch(e){}}
@@ -1550,16 +1550,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    root.position.set(player.x,floorOf(player)+player.y,player.z);
    root.rotation.y=player.yaw;root.scale.y=hitPulse>0?1-hitPulse*.035:1;if(cc0Rig){try{wardrobeUpdate()}catch(err){console.warn('角色服装更新异常，保留服装并重试:',err)}try{syncWeapon()}catch(err){console.warn('武器挂点同步异常，已停用武器附属动画:',err);syncWeapon=()=>{};if(swordTrail)swordTrail.visible=false}}
    syncAllWolves();
-   if(window.sxExtraActors)for(const actor of window.sxExtraActors){
-    const e=actor.enemy,live=e.alive||e.death>0;actor.root.visible=live;
-    if(!live)continue;
-    actor.root.position.set(e.x,ground(e.x,e.z)+Math.max(0,Math.sin(time*7+e.x)*.018*(e.gait||0)),e.z);actor.root.rotation.y=e.yaw;
-    const key=!e.alive?'death':(e.attack>=0?(e.attack<.16?'jump':'attack'):((e.gait||0)>.42?'run':((e.gait||0)>.04?'walk':'idle')));
-    const next=actor.actions[key]||actor.actions.idle;
-    if(next&&next!==actor.active){next.reset().fadeIn(.16).play();if(actor.active)actor.active.fadeOut(.16);actor.active=next}
-    actor.mixer.update(dt);
-    const old=wolfRigs.get(e);if(old)old.root.visible=false;
-   }
+
    for(const [r,actor] of resourceActors){
     const active=r.cooldown<=0&&Math.hypot(r.x-player.x,r.z-player.z)<18;
     actor.visible=active;if(!active)continue;
@@ -1738,4 +1729,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v092/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v093/100</div></body></html>
