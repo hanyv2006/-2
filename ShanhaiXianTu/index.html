@@ -2009,6 +2009,9 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      loadGLB(base+'sword-attack.glb')
     ]).then(([model,walk,jog,idle,attack])=>{
      const rig=model.scene;rig.name='cc0-mesh2motion-humanoid';
+     // The imported GLB/animation pack faces +Z, while the game yaw contract faces -Z at zero.
+     // Keep world movement and combat yaw unchanged; rotate only the imported visual rig by 180 degrees.
+     rig.rotation.y=Math.PI;
      const bounds=new THREE.Box3().setFromObject(rig),height=Math.max(.001,bounds.max.y-bounds.min.y),fit=1.82/height;
      rig.scale.setScalar(fit);rig.position.y=-bounds.min.y*fit;
      const bones=new Set();rig.traverse(o=>{if(o.isBone)bones.add(o.name)});
@@ -2121,4 +2124,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v061/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v062/100</div></body></html>
