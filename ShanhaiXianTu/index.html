@@ -1,6 +1,6 @@
-<!-- v034/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v035/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v034/100 Three.js 地面特效迁移</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v035/100 Three.js 战斗特效迁移</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1417,7 +1417,7 @@ function drawTrail(){
  }
  for(let q of particles){let f=clamp(q.life/.4,0,1),c=mul(q.c,f),v=mul(q.v,.025),right=[cos(camera.yaw)*q.r,0,-sin(camera.yaw)*q.r];triangle(add(q.p,right),sub(q.p,right),sub(q.p,v),c,c,[0,0,0])}
  for(let b of bolts){let right=[cos(camera.yaw)*.085,0,-sin(camera.yaw)*.085],tip=sub(b.p,mul(b.v,.095));triangle(add(b.p,right),sub(b.p,right),tip,[.42,.91,1],[.42,.91,1],[0,0,0])}
- if(!data.length)return;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.uniform1f(locLit,-1);gl.uniform1f(locAlpha,1);gl.uniformMatrix4fv(locM,false,vp);gl.disableVertexAttribArray(locN);gl.bindBuffer(gl.ARRAY_BUFFER,trailBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,data.length/6);gl.depthMask(true);gl.disable(gl.BLEND);
+ if(window.sxThreeMigration?.ready){window.sxThreeMigration.setTrailData(data);return}if(!data.length)return;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.uniform1f(locLit,-1);gl.uniform1f(locAlpha,1);gl.uniformMatrix4fv(locM,false,vp);gl.disableVertexAttribArray(locN);gl.bindBuffer(gl.ARRAY_BUFFER,trailBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,data.length/6);gl.depthMask(true);gl.disable(gl.BLEND);
 }
 function project(p){let x=p[0],y=p[1],z=p[2],w=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];if(w<=.1)return null;let a=(vp[0]*x+vp[4]*y+vp[8]*z+vp[12])/w,b=(vp[1]*x+vp[5]*y+vp[9]*z+vp[13])/w;if(Math.abs(a)>1.04||Math.abs(b)>1.04)return null;return [(a*.5+.5)*canvas.clientWidth,(.5-b*.5)*canvas.clientHeight]}
 function positionHUD(){let el=$('enemyBillboard'),p=enemy.alive?project([enemy.x,floorOf(enemy)+1.59*enemy.scale,enemy.z]):null;$('enemyName').textContent=enemy.name;extraEnemyHUD();$('enemyTell').textContent=enemy.stagger>0?'破绽 · 可反击':enemy.attack>=0&&enemy.attack<.43?'即将扑击':player.locked?'已锁定':'';if(p&&Math.hypot(player.x-enemy.x,player.z-enemy.z)<18){el.style.display='block';el.style.left=p[0]+'px';el.style.top=p[1]+'px';$('enemyHealth').style.width=100*enemy.hp/enemy.max+'%';$('enemyHealth').style.background=enemy.hp/enemy.max<.25?'#e8aa65':'linear-gradient(90deg,#40a859,#89d98d)';$('enemyValue').textContent=Math.ceil(enemy.hp)+'/'+enemy.max}else el.style.display='none';for(const n of numbers){let p=project(n.p);n.el.style.display=p?'block':'none';if(p){n.el.style.left=p[0]+'px';n.el.style.top=p[1]+'px';n.el.style.opacity=Math.min(1,n.life/.24)}}}
@@ -1446,7 +1446,7 @@ if(!window.sxThreeMigration?.ready)for(let r of resources){if(r.cooldown>0||hypo
 
 if(pet&&!window.sxThreeMigration?.ready)drawWolf(pet,true);
 
-for(const b of bolts){ell(b.p,[.14,.14,.14],[.35,.85,1],0,false);ell(add(b.p,mul(b.v,-.016)),[.095,.095,.095],[.60,.94,1],0,false)}
+if(!window.sxThreeMigration?.ready)for(const b of bolts){ell(b.p,[.14,.14,.14],[.35,.85,1],0,false);ell(add(b.p,mul(b.v,-.016)),[.095,.095,.095],[.60,.94,1],0,false)}
 drawTrail();positionHUD();try{worldLabels()}catch(e){}}
 let last=performance.now(),lastPausedRender=-1000,lastPauseWidth=0,lastPauseHeight=0;
 let nextWorldRender=0;
@@ -1816,6 +1816,17 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   }
   window.addEventListener('resize',resize);
   const ringPool=[];let ringIndex=0;
+  const trailGeometry=new THREE.BufferGeometry();
+  let trailCapacity=0,trailMesh=null;
+  function ensureTrailCapacity(count){
+   if(count<=trailCapacity)return;
+   trailCapacity=Math.max(1024,2**Math.ceil(Math.log2(count)));
+   const p=new THREE.BufferAttribute(new Float32Array(trailCapacity*3),3).setUsage(THREE.DynamicDrawUsage);
+   const c=new THREE.BufferAttribute(new Float32Array(trailCapacity*3),3).setUsage(THREE.DynamicDrawUsage);
+   trailGeometry.setAttribute('position',p);trailGeometry.setAttribute('color',c);
+  }
+  const trailMaterial=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.94,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  trailMesh=new THREE.Mesh(trailGeometry,trailMaterial);trailMesh.frustumCulled=false;trailMesh.visible=false;scene.add(trailMesh);
   window.sxThreeMigration={renderer,scene,root,ready:true,update:function(dt){
    resize();
    const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)];
@@ -1877,6 +1888,12 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
     let item=ringPool[ringIndex];if(!item){const material=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:alpha,depthWrite:false,side:THREE.DoubleSide});item=new THREE.Mesh(new THREE.RingGeometry(.91,1,36),material);item.rotation.x=-Math.PI/2;scene.add(item);ringPool.push(item)}
     item.visible=true;item.position.set(x,ground(x,z)+.058,z);item.scale.set(r,r,1);item.material.color.setRGB(c[0],c[1],c[2]);item.material.opacity=alpha;ringIndex++;
    },
+   setTrailData:function(data){
+    const count=data.length/6;trailMesh.visible=count>0;if(!count){trailGeometry.setDrawRange(0,0);return}
+    ensureTrailCapacity(count);const p=trailGeometry.attributes.position.array,c=trailGeometry.attributes.color.array;
+    for(let i=0,j=0;i<count;i++,j+=6){const k=i*3;p[k]=data[j];p[k+1]=data[j+1];p[k+2]=data[j+2];c[k]=data[j+3];c[k+1]=data[j+4];c[k+2]=data[j+5]}
+    trailGeometry.attributes.position.needsUpdate=true;trailGeometry.attributes.color.needsUpdate=true;trailGeometry.setDrawRange(0,count);trailGeometry.computeBoundingSphere();
+   },
    render:function(){resize();renderer.render(scene,cam)}
   };
   badge.textContent='Three.js · WebGL 2.0 人物/妖兽/NPC/资源 · 地形已转换';
@@ -1888,4 +1905,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v034/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v035/100</div></body></html>
