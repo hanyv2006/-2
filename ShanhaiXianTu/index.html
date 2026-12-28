@@ -1855,6 +1855,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   }
   const trailMaterial=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.94,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   trailMesh=new THREE.Mesh(trailGeometry,trailMaterial);trailMesh.frustumCulled=false;trailMesh.visible=false;scene.add(trailMesh);
+  let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null;
   window.sxThreeMigration={renderer,scene,root,ready:true,update:function(dt){
    resize();
    const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)];
@@ -1867,6 +1868,11 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    const gaitCycle=Math.sin(phase),breath=Math.sin(time*1.7)*.012;
    hitPulse=Math.max(0,hitPulse-dt*3.8);if(player.hitFlash>0)hitPulse=1;
    const atk=!!(player.attack&&player.attack.t<.52);
+   if(cc0Mixer){
+    const next=atk?'attack':(moving?(stride>.72?'jog':'walk'):'idle');
+    if(cc0Actions[next]&&next!==cc0Active){cc0Actions[next].reset().fadeIn(.18).play();if(cc0Actions[cc0Active])cc0Actions[cc0Active].fadeOut(.18);cc0Active=next}
+    cc0Mixer.update(dt);
+   }
    if(atk&&!wasAttacking)attackPhase=0;wasAttacking=atk;if(atk)attackPhase=Math.min(1,attackPhase+dt*4.5);
    const swing=atk?Math.sin(attackPhase*Math.PI):0,run=moving?gaitCycle*(.18+stride*.36):0;
    const dodging=player.dodge>0,jumping=player.y>.12||player.jumpPrep>0;
@@ -1934,6 +1940,39 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    },
    render:function(){resize();renderer.render(scene,cam)}
   };
+  // CC0 humanoid motion pack: load the matching rig and real skeletal clips from Mesh2Motion.
+  // The existing handcrafted character remains visible until the donor rig and its clips pass compatibility checks.
+  const motionScript=document.createElement('script');
+  motionScript.src='https://cdn.jsdelivr.net/npm/three@0.124.0/examples/js/loaders/GLTFLoader.js';
+  motionScript.onload=function(){
+   try{
+    if(!THREE.GLTFLoader)throw new Error('GLTFLoader unavailable');
+    const gltfLoader=new THREE.GLTFLoader();
+    const base='https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/main/static/assets/';
+    const loadGLB=url=>new Promise((resolve,reject)=>gltfLoader.load(url,resolve,undefined,reject));
+    Promise.all([
+     loadGLB(base+'human/variations/sintel.glb'),
+     loadGLB(base+'human/animations/walk.glb'),
+     loadGLB(base+'human/animations/jog.glb'),
+     loadGLB(base+'human/animations/idle-sword.glb'),
+     loadGLB(base+'human/animations/sword-attack.glb')
+    ]).then(([model,walk,jog,idle,attack])=>{
+     const rig=model.scene;rig.name='cc0-mesh2motion-humanoid';
+     const bounds=new THREE.Box3().setFromObject(rig),height=Math.max(.001,bounds.max.y-bounds.min.y),fit=1.82/height;
+     rig.scale.setScalar(fit);rig.position.y=-bounds.min.y*fit;
+     const bones=new Set();rig.traverse(o=>{if(o.isBone)bones.add(o.name)});
+     const clips={walk:walk.animations[0],jog:jog.animations[0],idle:idle.animations[0],attack:attack.animations[0]};
+     const compatible=Object.values(clips).every(c=>c&&c.tracks.filter(t=>Array.from(bones).some(n=>t.name.includes(n))).length>=5);
+     if(!bones.size||!compatible)throw new Error('Downloaded clips do not match the humanoid skeleton; keeping the original rig');
+     root.add(rig);cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
+     for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
+     cc0Actions.idle.play();cc0Active='idle';originalRig.visible=false;
+     badge.textContent='Three.js · CC0 骨骼动作已加载';
+    }).catch(err=>{console.warn('CC0 humanoid animation pack fallback:',err);badge.textContent='Three.js · 使用内置人物动作（动作资源备用）'});
+   }catch(err){console.warn('GLTFLoader unavailable; keeping original character',err)}
+  };
+  motionScript.onerror=()=>{badge.textContent='Three.js · 使用内置人物动作（GLTFLoader 不可用）'};
+  document.head.appendChild(motionScript);
   if(terrainTransferStatus==='ready'){badge.textContent='Three.js · WebGL 1.0 全场景渲染已接管';canvas.style.visibility='hidden'}else{badge.textContent='Three.js · WebGL 1.0 兼容渲染中（地形回退）';console.warn('Three.js terrain transfer unavailable; legacy canvas kept visible')}
  }catch(e){badge.textContent='Three.js 初始化失败：'+(e&&e.message?e.message:String(e));console.error('Three.js bridge init failed',e)}};
  script.onerror=()=>{badge.textContent='Three.js CDN 加载失败 · 使用原版角色'};
@@ -1943,4 +1982,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v047/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v048/100</div></body></html>
