@@ -1,6 +1,6 @@
-<!-- v093/100: Remove remaining enemy fallback draw calls and orphaned actor updater. -->
+<!-- v094/100: Tighten robe silhouette, refine continuous cape mesh, and forbid all low-detail character fallback. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v093/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v094/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1650,10 +1650,10 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      const clothMain=new THREE.MeshStandardMaterial({color:0x17191e,roughness:.82,metalness:.025,side:THREE.DoubleSide});
      const clothJade=new THREE.MeshStandardMaterial({color:0xe7e6e1,roughness:.62,metalness:.06});
      const clothGold=new THREE.MeshStandardMaterial({color:0xc8cbd0,roughness:.48,metalness:.38});
-     const capeGeo=new THREE.PlaneGeometry(.58,1.05,24,36),cape=new THREE.Mesh(capeGeo,clothMain);cape.name='continuous-back-cape';cape.castShadow=true;window.wardrobeScene.add(cape);const axisY=new THREE.Vector3(0,1,0),axisZ=new THREE.Vector3(0,0,1),jointA=new THREE.Vector3(),jointB=new THREE.Vector3(),jointDir=new THREE.Vector3(),jointMid=new THREE.Vector3(),forwardWorld=new THREE.Vector3();
+     const capeGeo=new THREE.PlaneGeometry(.66,1.08,32,48),cape=new THREE.Mesh(capeGeo,clothMain);cape.name='continuous-back-cape';cape.castShadow=true;window.wardrobeScene.add(cape);const axisY=new THREE.Vector3(0,1,0),axisZ=new THREE.Vector3(0,0,1),jointA=new THREE.Vector3(),jointB=new THREE.Vector3(),jointDir=new THREE.Vector3(),jointMid=new THREE.Vector3(),forwardWorld=new THREE.Vector3();
      const torsoBone=rig.getObjectByName('spine_02'),pelvisBone=rig.getObjectByName('pelvis');
      if(!torsoBone||!pelvisBone)throw new Error('衣服躯干骨骼缺失');
-     const skirtProfile=[new THREE.Vector2(.30,-.92),new THREE.Vector2(.36,-.78),new THREE.Vector2(.35,-.48),new THREE.Vector2(.30,-.18),new THREE.Vector2(.245,.12),new THREE.Vector2(.225,.34)];
+     const skirtProfile=[new THREE.Vector2(.215,-.92),new THREE.Vector2(.235,-.78),new THREE.Vector2(.245,-.48),new THREE.Vector2(.238,-.18),new THREE.Vector2(.225,.12),new THREE.Vector2(.215,.34)];
      const skirtGeo=new THREE.LatheGeometry(skirtProfile,64);skirtGeo.computeVertexNormals();
      const robeSkirt=new THREE.Mesh(skirtGeo,clothMain);robeSkirt.name='black-full-length-robe-skirt';robeSkirt.castShadow=true;robeSkirt.receiveShadow=true;robeSkirt.frustumCulled=false;pelvisBone.add(robeSkirt);robeSkirt.position.set(0,-.08,0);robeSkirt.renderOrder=3;
      const skirtFront=new THREE.Mesh(new THREE.BoxGeometry(.018,.94,.018),clothGold);skirtFront.name='robe-front-silver-piping';robeSkirt.add(skirtFront);skirtFront.position.set(0,-.25,.335);
@@ -1722,11 +1722,11 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   document.head.appendChild(meshoptScript);
   if(terrainTransferStatus==='ready'){badge.textContent='Three.js · WebGL 1.0 全场景渲染已接管';canvas.style.opacity='0';canvas.style.visibility='visible'}else{badge.textContent='Three.js · WebGL 1.0 兼容渲染中（地形回退）';console.warn('Three.js terrain transfer unavailable; legacy canvas kept visible')}
  }catch(e){const detail=(e&&e.stack?String(e.stack):String(e)).split('\n').slice(0,3).join(' | ').slice(0,210);window.sxThreeInitError={stage:bridgeStage,message:e&&e.message?e.message:String(e),stack:detail};badge.textContent='Three.js 初始化失败 ['+bridgeStage+']：'+(e&&e.message?e.message:String(e))+' · '+detail.slice(0,105);console.error('Three.js bridge init failed at '+bridgeStage,e)}};
- script.onerror=()=>{badge.textContent='Three.js CDN 加载失败 · 使用原版角色'};
+ script.onerror=()=>{window.sxCharacterStatus={state:'failed',reason:'Three.js renderer unavailable',strictQualityOnly:true};badge.textContent='高质量人物渲染不可用 · 已禁用低模替代'};
  document.head.appendChild(script);
 })();
 
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v093/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v094/100</div></body></html>
