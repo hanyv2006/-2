@@ -1,7 +1,21 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>秘境猎宝 · Unity WebGL</title>
-<style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101713;color:#eee;font-family:system-ui}#game{width:100vw;height:100vh;display:none;background:#000}canvas{width:100%;height:100%;object-fit:contain}#loading{height:100%;display:grid;place-items:center;padding:22px;text-align:center;background:radial-gradient(ellipse at 50% 20%,#304b3c,#101713 68%)}.card{width:min(560px,100%);padding:26px;border:1px solid #8a744c;border-radius:18px;background:#101b18ed;box-shadow:0 18px 70px #0009}h1{font-size:28px;margin:0 0 8px;color:#f0d49a}p{line-height:1.65;color:#c7cbbb}.version{color:#f0d49a;font-weight:700}button{background:#8d6b36;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:16px}#bar{height:6px;background:#314036;border-radius:8px;overflow:hidden;margin:18px 0}#progress{height:100%;width:0;background:#e6c17a}a{color:#e6c17a}</style></head>
-<body><section id="loading"><div class="card"><h1>秘境猎宝</h1><div class="version">Unity WebGL · v0.1.0</div><p id="status">正在检查游戏构建文件……</p><div id="bar"><div id="progress"></div></div><p id="detail">正式游戏需要先由 Unity 6 Editor 完成 WebGL 编译。</p><a href="https://github.com/hanyv2006/-2/tree/main/UnityWeb">查看 Unity 工程</a></div></section><div id="game"></div>
-<script>
-(async()=>{const base='Build/';try{const res=await fetch(base+'MysticHunt.loader.js',{method:'HEAD'});if(!res.ok)throw new Error('missing build');document.getElementById('status').textContent='正在加载游戏……';const script=document.createElement('script');script.src=base+'MysticHunt.loader.js';script.onload=()=>{document.getElementById('loading').style.display='none';const game=document.getElementById('game');game.style.display='block';const canvas=document.createElement('canvas');canvas.id='unity-canvas';game.appendChild(canvas);createUnityInstance(canvas,{dataUrl:base+'MysticHunt.data',frameworkUrl:base+'MysticHunt.framework.js',codeUrl:base+'MysticHunt.wasm',streamingAssetsUrl:'StreamingAssets',companyName:'MysticHunt',productName:'秘境猎宝',productVersion:'0.1.0'},p=>{document.getElementById('progress').style.width=(p*100)+'%';}).catch(e=>{document.getElementById('loading').style.display='grid';document.getElementById('status').textContent='游戏加载失败：'+e;});};script.onerror=()=>{document.getElementById('status').textContent='WebGL 加载器未找到';};document.body.appendChild(script);}catch(e){document.getElementById('status').textContent='当前还没有可运行的 WebGL 构建';document.getElementById('detail').textContent='Unity 源码与初始场景已准备。配置 Unity 授权后运行 GitHub Actions 构建，即可发布 Build 文件。';}})();
-</script></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>秘境猎宝 · 手机试玩入口</title>
+<meta http-equiv="refresh" content="0; url=../index.html">
+<style>
+html,body{margin:0;height:100%;background:#101820;color:#f3e7ce;font-family:system-ui;display:grid;place-items:center}
+main{text-align:center;padding:24px}a{color:#ffdf94}
+</style>
+</head>
+<body>
+<main>
+<h2>正在进入手机试玩版</h2>
+<p>如果没有自动跳转，请点击下面的按钮。</p>
+<p><a href="../index.html">开始游戏</a></p>
+</main>
+<script>location.replace('../index.html');</script>
+</body>
+</html>
