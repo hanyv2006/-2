@@ -590,8 +590,8 @@ if(enhanced){
 }
 if(enhanced){
  let grassSeed=seed;seed=91723;
- for(let i=0;i<1600;i++){
-  let z=rand()*39-18,x=i<850?pathX(z)+(rand()<.5?-1:1)*(1.35+rand()*5.1):rand()*40-20,y=land(x,z);
+ for(let i=0;i<3200;i++){
+  let z=rand()*54-27,x=i<1650?pathX(z)+(rand()<.5?-1:1)*(1.25+rand()*6.2):rand()*54-27,y=land(x,z);
   if(y<.08||nearCompound(x,z,4.5)||abs(x-pathX(z))<1.22)continue;
   let h=.10+rand()*.24,c=blend([.215,.37,.16],[.48,.59,.25],rand()),width=.012+rand()*.012;
   for(let j=0;j<3;j++){let a=rand()*6.283,dx=cos(a),dz=sin(a),px=x+(rand()-.5)*.09,pz=z+(rand()-.5)*.09,hh=h*(.75+rand()*.5);
@@ -599,6 +599,17 @@ if(enhanced){
    quad(a0,b0,c0,d0,tone(c,.83));tri(d0,c0,e,tone(c,1.09));
   }
  }seed=grassSeed;
+}
+if(enhanced){
+ let detailSeed=seed;seed=481927;
+ // Small clustered field stones break up the broad flat grass plane and reinforce scale.
+ for(let i=0;i<240;i++){
+  let z=rand()*54-27,x=rand()*54-27;
+  if(nearCompound(x,z,5.2)||Math.abs(x-pathX(z))<1.05)continue;
+  let y=land(x,z),r=.055+rand()*.12,h=.045+rand()*.10;
+  mass(x,y-.018,z,r*1.25,h,r,tone([.31,.37,.34],.78+rand()*.45),7,.38);
+ }
+ seed=detailSeed;
 }
 window.sxBoot.stage('上传场景网格');const skyBuffer=gl.createBuffer(),skyData=new Float32Array([
 -1,-1,0,.78,.854,.82, 1,-1,0,.78,.854,.82, 1,1,0,.38,.60,.70,
@@ -2091,4 +2102,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v055/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v056/100</div></body></html>
