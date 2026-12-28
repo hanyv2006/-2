@@ -1725,6 +1725,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   }
   const originalSword=new THREE.Group();originalSword.name='original-weapon';originalRig.add(originalSword);
   const swordBlade=new THREE.Mesh(new THREE.BoxGeometry(.045,.98,.025),steel);swordBlade.position.y=.50;originalSword.add(swordBlade);
+  const swordEdgeGlow=new THREE.Mesh(new THREE.BoxGeometry(.009,.82,.012),new THREE.MeshBasicMaterial({color:0x71ddff,transparent:true,opacity:.78,depthWrite:false}));swordEdgeGlow.position.set(.024,.50,.019);originalSword.add(swordEdgeGlow);
   const swordGuard=new THREE.Mesh(new THREE.BoxGeometry(.23,.045,.06),gold);swordGuard.position.y=.035;originalSword.add(swordGuard);
   const swordGrip=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.24,12),hair);swordGrip.position.y=-.12;originalSword.add(swordGrip);
   const pommel=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),gold);pommel.position.y=-.25;originalSword.add(pommel);
@@ -1876,7 +1877,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   }
   const trailMaterial=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.94,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   trailMesh=new THREE.Mesh(trailGeometry,trailMaterial);trailMesh.frustumCulled=false;trailMesh.visible=false;scene.add(trailMesh);
-  let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null,weaponHand=null,wardrobeUpdate=()=>{},syncWeapon=()=>{};const swordWorldTip=new THREE.Vector3(),swordWorldGrip=new THREE.Vector3(),handWorldQuat=new THREE.Quaternion();
+  let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null,weaponHand=null,wardrobeUpdate=()=>{},syncWeapon=()=>{},swordTrail=null,swordTrailPoints=[];const swordWorldTip=new THREE.Vector3(),swordWorldGrip=new THREE.Vector3(),handWorldQuat=new THREE.Quaternion(),bladeWorldQuat=new THREE.Quaternion(),bladeOffset=new THREE.Vector3(0,.48,0);
   window.sxThreeMigration={renderer,scene,root,ready:true,update:function(dt){
    resize();
    const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)];
@@ -1898,7 +1899,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
     slashFxUntil=time+.24;slashFx.visible=true;
     slashFx.material.opacity=.96;slashFx.position.set(player.x, floorOf(player)+player.y+1.13, player.z);
     slashFx.rotation.set(0,player.yaw,player.yaw*.0-.52);
-    impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length;sp.position.set(player.x+Math.sin(a)*(.30+(i%3)*.11),floorOf(player)+player.y+1.12+Math.cos(a)*(.22+(i%2)*.14),player.z+Math.cos(a)*.28);sp.scale.set(.14+(i%3)*.055,.14+(i%3)*.055,1);sp.material.opacity=.92;sp.visible=true});
+    impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length,origin=weaponHand?swordWorldTip:new THREE.Vector3(player.x,floorOf(player)+player.y+1.12,player.z);sp.position.set(origin.x+Math.sin(a)*(.10+(i%3)*.055),origin.y+Math.cos(a)*(.10+(i%2)*.05),origin.z+Math.cos(a)*.10);sp.scale.set(.14+(i%3)*.055,.14+(i%3)*.055,1);sp.material.opacity=.92;sp.visible=true});
    }
    fxWasAttacking=atk;
    if(slashFx.visible){
@@ -2055,7 +2056,12 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      weaponHand=rig.getObjectByName('hand_r');
      const weaponHolder=new THREE.Group();weaponHolder.name='animated-right-hand-weapon-holder';scene.add(weaponHolder);
      weaponHolder.add(originalSword);originalSword.position.set(0,.12,0);originalSword.rotation.set(1.12,0,Math.PI);originalSword.scale.setScalar(1);
-     syncWeapon=()=>{if(!weaponHand)return;rig.updateMatrixWorld(true);weaponHand.getWorldPosition(swordWorldGrip);weaponHand.getWorldQuaternion(handWorldQuat);weaponHolder.position.copy(swordWorldGrip);weaponHolder.quaternion.copy(handWorldQuat);weaponHolder.scale.set(1,1,1);swordBlade.getWorldPosition(swordWorldTip)};
+     const trailPositions=new Float32Array(18*3),trailGeometry=new THREE.BufferGeometry();trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3));trailGeometry.setDrawRange(0,0);
+     swordTrail=new THREE.Line(trailGeometry,new THREE.LineBasicMaterial({color:0x79dcff,transparent:true,opacity:.68,depthWrite:false}));swordTrail.frustumCulled=false;scene.add(swordTrail);
+     syncWeapon=()=>{if(!weaponHand)return;rig.updateMatrixWorld(true);weaponHand.getWorldPosition(swordWorldGrip);weaponHand.getWorldQuaternion(handWorldQuat);weaponHolder.position.copy(swordWorldGrip);weaponHolder.quaternion.copy(handWorldQuat);weaponHolder.scale.set(1,1,1);originalSword.updateMatrixWorld(true);swordBlade.getWorldPosition(swordWorldTip);originalSword.getWorldQuaternion(bladeWorldQuat);swordWorldTip.add(bladeOffset.clone().applyQuaternion(bladeWorldQuat));
+      if(player.attack){swordTrailPoints.push(swordWorldTip.clone());if(swordTrailPoints.length>18)swordTrailPoints.shift()}else if(swordTrailPoints.length)swordTrailPoints.shift();
+      const attr=trailGeometry.attributes.position;for(let i=0;i<swordTrailPoints.length;i++)attr.setXYZ(i,swordTrailPoints[i].x,swordTrailPoints[i].y,swordTrailPoints[i].z);attr.needsUpdate=true;trailGeometry.setDrawRange(0,swordTrailPoints.length);swordTrail.visible=swordTrailPoints.length>1;
+     };
      badge.textContent='Three.js · CC0 骨骼动作已加载';
      // Additional CC0 character models: knight, wizard and zombie are mapped to elite enemies.
      const importedActors=[];
@@ -2102,4 +2108,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v056/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v057/100</div></body></html>
