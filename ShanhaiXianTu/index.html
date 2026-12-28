@@ -1,6 +1,6 @@
-<!-- v033/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v034/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v033/100 Three.js 地形缓冲迁移</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v034/100 Three.js 地面特效迁移</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1341,7 +1341,7 @@ function drawCharacter(){
 }
 function drawGuardGlow(p,d){if(time-player.guardSince>.20)return;let a=add(p,mul(d,.54));ell(a,[.06,.06,.06],[1,.94,.65],0,false)}
 const groundRingBuffer=gl.createBuffer();
-function groundRing(x,z,r,c,alpha){let data=[];for(let i=0;i<36;i++){let a=i/36*Math.PI*2,b=(i+1)/36*Math.PI*2;let P=(t,s)=>{let X=x+Math.cos(t)*s,Z=z+Math.sin(t)*s;return [X,Math.max(.01,ground(X,Z))+.055,Z]};for(const p of [P(a,r),P(b,r),P(b,r-.055),P(a,r),P(b,r-.055),P(a,r-.055)])data.push(...p,...c)}gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(locLit,0);gl.uniform1f(locAlpha,alpha);gl.uniformMatrix4fv(locM,false,vp);gl.disableVertexAttribArray(locN);gl.bindBuffer(gl.ARRAY_BUFFER,groundRingBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,data.length/6);gl.depthMask(true);gl.disable(gl.BLEND)}
+function groundRing(x,z,r,c,alpha){if(window.sxThreeMigration?.ready){window.sxThreeMigration.groundRing(x,z,r,c,alpha);return}let data=[];for(let i=0;i<36;i++){let a=i/36*Math.PI*2,b=(i+1)/36*Math.PI*2;let P=(t,s)=>{let X=x+Math.cos(t)*s,Z=z+Math.sin(t)*s;return [X,Math.max(.01,ground(X,Z))+.055,Z]};for(const p of [P(a,r),P(b,r),P(b,r-.055),P(a,r),P(b,r-.055),P(a,r-.055)])data.push(...p,...c)}gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(locLit,0);gl.uniform1f(locAlpha,alpha);gl.uniformMatrix4fv(locM,false,vp);gl.disableVertexAttribArray(locN);gl.bindBuffer(gl.ARRAY_BUFFER,groundRingBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,data.length/6);gl.depthMask(true);gl.disable(gl.BLEND)}
 
 // Tapered polygonal ears, muzzle and tufts give the beast a canine silhouette.
 const beastEar=ringMesh([[-1,1,.72],[-.45,.86,.54],[.25,.48,.33],[1,.035,.025]],8);
@@ -1433,7 +1433,7 @@ function drawSky(eye,center,aspect){
  gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.uniform1f(locLit,-2);gl.uniform1f(locAlpha,1);gl.uniformMatrix4fv(locM,false,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));
  if(locSurface!==null)gl.uniform1f(locSurface,0);gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,24,12);gl.disableVertexAttribArray(locN);gl.drawArrays(gl.TRIANGLES,0,6);gl.depthMask(true);gl.enable(gl.DEPTH_TEST)
 }
-function render(){let w=Math.max(1,canvas.clientWidth||window.innerWidth||320),h=Math.max(1,canvas.clientHeight||window.innerHeight||240),dpr=[.70,Math.min(Math.max(window.devicePixelRatio||1,1),1.15,Math.sqrt(1100000/(w*h))),Math.min(Math.max(window.devicePixelRatio||1,1.25),1.65,Math.sqrt(2000000/(w*h)))][quality],cw=Math.max(1,Math.floor(w*dpr)),ch=Math.max(1,Math.floor(h*dpr));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;gl.viewport(0,0,cw,ch)}gl.enable(gl.DEPTH_TEST);gl.clearColor(.78,.854,.82,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+function render(){window.sxThreeMigration?.beginFrame();let w=Math.max(1,canvas.clientWidth||window.innerWidth||320),h=Math.max(1,canvas.clientHeight||window.innerHeight||240),dpr=[.70,Math.min(Math.max(window.devicePixelRatio||1,1),1.15,Math.sqrt(1100000/(w*h))),Math.min(Math.max(window.devicePixelRatio||1,1.25),1.65,Math.sqrt(2000000/(w*h)))][quality],cw=Math.max(1,Math.floor(w*dpr)),ch=Math.max(1,Math.floor(h*dpr));if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;gl.viewport(0,0,cw,ch)}gl.enable(gl.DEPTH_TEST);gl.clearColor(.78,.854,.82,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 let right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)],shift=.64, center=[player.x+right[0]*shift,floorOf(player)+player.y+1.20,player.z+right[2]*shift],horizontal=Math.cos(camera.pitch)*camera.distance,eye=[center[0]+Math.sin(camera.yaw)*horizontal,center[1]+Math.sin(camera.pitch)*camera.distance,center[2]+Math.cos(camera.yaw)*horizontal];for(let i=1;i<=16;i++){let f=i/16,x=mix(center[0],eye[0],f),z=mix(center[2],eye[2],f);eye[1]=Math.max(eye[1],center[1]+(ground(x,z)+.39-center[1])/f)}
  if(settings.shake&&shake>0){let q=Math.sin(time*95)*shake*.42;eye[0]+=right[0]*q;eye[2]+=right[2]*q;eye[1]+=Math.cos(time*79)*shake*.22}vp=matMul(perspective(.92,cw/ch,.1,100),look(eye,center,[0,1,0]));drawSky(eye,center,cw/ch);if(locEye!==null)gl.uniform3f(locEye,...eye);
 // Fixed valley mesh.
@@ -1452,9 +1452,9 @@ let last=performance.now(),lastPausedRender=-1000,lastPauseWidth=0,lastPauseHeig
 let nextWorldRender=0;
 function frame(now){let dt=clamp((now-last)/1000,0,.10);last=now;if(window.sxThreeMigration?.ready)window.sxThreeMigration.update(dt);
  if(gl.isContextLost&&gl.isContextLost()){window.sxBoot.fail('图形上下文丢失，请尝试兼容模式。');return}
- if(panelMode||$('breakmodal').style.display==='block'){nextWorldRender=0;if(now-lastPausedRender>200||canvas.clientWidth!==lastPauseWidth||canvas.clientHeight!==lastPauseHeight){lastPausedRender=now;lastPauseWidth=canvas.clientWidth;lastPauseHeight=canvas.clientHeight;render()}requestAnimationFrame(frame);return}
+ if(panelMode||$('breakmodal').style.display==='block'){nextWorldRender=0;if(now-lastPausedRender>200||canvas.clientWidth!==lastPauseWidth||canvas.clientHeight!==lastPauseHeight){lastPausedRender=now;lastPauseWidth=canvas.clientWidth;lastPauseHeight=canvas.clientHeight;render();if(window.sxThreeMigration?.ready)window.sxThreeMigration.render()}requestAnimationFrame(frame);return}
  while(dt>0.00001){let slice=Math.min(dt,.0167);dt-=slice;if(hitPause>0){hitPause=Math.max(0,hitPause-slice);step(slice*.12)}else step(slice)}
- if(now>=nextWorldRender){render();let interval=1000/settings.fps;nextWorldRender=nextWorldRender===0||now-nextWorldRender>interval*2?now+interval:nextWorldRender+interval}requestAnimationFrame(frame)
+ if(now>=nextWorldRender){render();if(window.sxThreeMigration?.ready)window.sxThreeMigration.render();let interval=1000/settings.fps;nextWorldRender=nextWorldRender===0||now-nextWorldRender>interval*2?now+interval:nextWorldRender+interval}requestAnimationFrame(frame)
 }
 const names20={stick:'摇杆',attack:'攻击',guard:'防御',jump:'跳跃',spell:'灵气弹',lock:'锁定',dodge:'闪避',meditate:'打坐',capture:'捕捉',art0:'武技一',art1:'武技二',art2:'功法技',talk16:'交谈',interact15:'采集',portal17:'秘境'};
 const keys20=Object.keys(names20),style20=$('dynamic20'),bar20=$('editor20');
@@ -1815,6 +1815,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    if(w!==lastW||h!==lastH){lastW=w;lastH=h;cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setSize(w,h,false)}
   }
   window.addEventListener('resize',resize);
+  const ringPool=[];let ringIndex=0;
   window.sxThreeMigration={renderer,scene,root,ready:true,update:function(dt){
    resize();
    const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)];
@@ -1871,8 +1872,13 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
     actor.tail.rotation.z=Math.sin(time*2.7)*.13;
     actor.neck.rotation.x=attacking?-.32:Math.sin(phase*.5)*.035;
    }
-   renderer.render(scene,cam);
-  }};
+  },beginFrame:function(){ringIndex=0;for(const item of ringPool)item.visible=false},
+   groundRing:function(x,z,r,c,alpha){
+    let item=ringPool[ringIndex];if(!item){const material=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:alpha,depthWrite:false,side:THREE.DoubleSide});item=new THREE.Mesh(new THREE.RingGeometry(.91,1,36),material);item.rotation.x=-Math.PI/2;scene.add(item);ringPool.push(item)}
+    item.visible=true;item.position.set(x,ground(x,z)+.058,z);item.scale.set(r,r,1);item.material.color.setRGB(c[0],c[1],c[2]);item.material.opacity=alpha;ringIndex++;
+   },
+   render:function(){resize();renderer.render(scene,cam)}
+  };
   badge.textContent='Three.js · WebGL 2.0 人物/妖兽/NPC/资源 · 地形已转换';
  }catch(e){badge.textContent='Three.js 初始化失败 · 使用原版角色';console.error(e)}};
  script.onerror=()=>{badge.textContent='Three.js CDN 加载失败 · 使用原版角色'};
@@ -1882,4 +1888,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v033/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v034/100</div></body></html>
