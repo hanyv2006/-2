@@ -199,7 +199,7 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha
 void main(){vec3 c=v;float fog=smoothstep(8.,55.,distanceZ);if(lit>.5){vec3 n=N/max(length(N),.0001);float sun=max(0.,dot(n,normalize(vec3(-.6,.9,.45))));float rim=pow(1.-abs(n.z),2.8);float shiny=pow(max(0.,dot(n,normalize(vec3(-.4,.75,.55)))),18.);c=v*(.53+.65*sun)+vec3(.14,.19,.21)*rim*.27+vec3(.94,.82,.62)*shiny*.07;}
 if(surface>.5&&detail>.5&&distanceZ<22.){float d=1.-smoothstep(7.,20.,distanceZ);float fine=noise(position.xz*19.);float broad=sin(position.x*7.+position.z*4.)*sin(position.z*6.-position.x*2.);c*=1.+d*(.12*(fine-.5)+.07*broad);
 if(abs(position.y)<.025&&v.b>v.r*1.33&&v.g>v.r*1.2){float w=pow(.5+.5*sin(position.x*13.+sin(position.z*6.+clock*1.7)*1.5+clock*2.),10.);c+=vec3(.25,.34,.31)*w*.45*d;}
-}if(lit<-.5)c*=1.-fog;else c=mix(c,vec3(.78,.854,.82),fog*.94);gl_FragColor=vec4(c,opacity);}`;
+}if(lit<-.5)c*=1.-fog;else c=mix(c,vec3(.36,.43,.39),fog*.72);gl_FragColor=vec4(c,opacity);}`;
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s;}
 const safeVS=`precision mediump float;attribute vec3 p;attribute vec3 c;attribute vec3 n;uniform mat4 mvp;uniform mat3 normalMat;uniform float lit;varying mediump vec3 v;void main(){v=c;if(lit>.5){vec3 nn=normalMat*n;nn/=max(length(nn),.0001);v=c*(.56+.60*max(dot(nn,normalize(vec3(-.6,.9,.45))),0.));}gl_Position=mvp*vec4(p,1.);float fog=smoothstep(8.,55.,gl_Position.w);if(lit<-.5)v*=1.-fog;else v=mix(v,vec3(.78,.854,.82),fog*.94);}`;
 const safeFS=`precision mediump float;varying mediump vec3 v;uniform float opacity;void main(){gl_FragColor=vec4(v,opacity);}`;
@@ -1097,7 +1097,7 @@ function resolveEnemyStrike(e=enemy){
 function cast(){if(!player.locked){let n=nearestEnemy(11);if(n)enemy=n}if(player.mp<12){toast('灵力不足');return}if(player.attack||player.castAnim>0||player.dodge>0||player.guardHeld||player.guardBreak>0)return;player.meditating=false;player.mp-=12;player.castAnim=.45;let start=worldPoint(player.x,player.y+floorOf(player),player.z,player.yaw,[.25,1.1,-.6]),dir=[-Math.sin(player.yaw),0,-Math.cos(player.yaw)];if(enemy.alive&&Math.hypot(enemy.x-player.x,enemy.z-player.z)<11){player.yaw=Math.atan2(player.x-enemy.x,player.z-enemy.z);dir=norm(sub([enemy.x,.8+floorOf(enemy),enemy.z],start))}bolts.push({p:start,v:mul(dir,16),life:.7});burst(start[0],start[1]-ground(start[0],start[2]),start[2],[.35,.8,1],8,1.2)}
 function meditate(){if(player.qi>=need()){showBreak();return}if(player.y>.05||player.attack||player.dodge>0||player.guardHeld)return;player.meditating=!player.meditating;toast(player.meditating?'开始打坐修炼':'结束打坐')}
 function capture(){if(!player.locked){let n=nearestEnemy(4);if(n)enemy=n}if(enemy.id!=='wood'){toast('该妖兽暂不可捕捉');return}if(pet){toast('已经收服青木灵狼');return}if(!enemy.alive||Math.hypot(player.x-enemy.x,player.z-enemy.z)>4){toast('靠近可捕捉的妖兽');return}if(enemy.hp>enemy.max*.25){toast('先将妖兽削弱至25%生命以下');return}pet={x:enemy.x,z:enemy.z,yaw:enemy.yaw,phase:0,gait:0};enemy.alive=false;enemy.death=0;enemy.respawn=8;player.locked=false;addQi(20);toast('收服成功：青木灵狼');log('青木灵狼开始跟随你。');save();updateUI()}
-function movement(){let sx=moveX+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),sy=moveY+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),mag=Math.hypot(sx,sy);if(mag<.10)return [0,0,0];let power=clamp((mag-.10)/.90,0,1);sx/=mag;sy/=mag;let x=Math.cos(camera.yaw)*sx-Math.sin(camera.yaw)*sy,z=-Math.sin(camera.yaw)*sx-Math.cos(camera.yaw)*sy;return [x*power,z*power,power]}
+function movement(){let sx=moveX+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),sy=moveY+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),mag=Math.hypot(sx,sy);if(mag<.10)return [0,0,0];let power=clamp((mag-.10)/.90,0,1);sx/=mag;sy/=mag;let x=-(Math.cos(camera.yaw)*sx-Math.sin(camera.yaw)*sy),z=-(-Math.sin(camera.yaw)*sx-Math.cos(camera.yaw)*sy);return [x*power,z*power,power]}
 function dodge(){if(player.dodge>0||player.y>.05||player.guardBreak>0||!spend(18))return;player.guardHeld=false;player.attack=null;player.meditating=false;player.dodge=.34;let [x,z,p]=movement();if(p){player.dx=x/p;player.dz=z/p}else{player.dx=-Math.sin(player.yaw);player.dz=-Math.cos(player.yaw)}player.yaw=Math.atan2(-player.dx,-player.dz)}
 function jump(){if(player.y>.001||player.vy>0){if(player.vy<0&&player.y<.55)player.jumpBuffer=.23;return}if(player.jumpPrep>0||player.dodge>0||player.guardBreak>0||!spend(8))return;player.meditating=false;setGuard(false);player.jumpPrep=.045}
 function launchJump(){player.vy=5.6;player.y=.008;player.jumpPrep=0;if(player.attack)player.attack.air=true;burst(player.x,.06,player.z,[.67,.62,.45],5,1.15);groundFX(player.x,player.z,0)}
@@ -1542,7 +1542,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   renderer.setClearColor(0x000000,0);
   renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.12;
+  renderer.toneMappingExposure=.82;
   const scene=new THREE.Scene();
   // CC0 combat VFX sprites (Kenney Particle Pack).
   const fxLoader=new THREE.TextureLoader();
@@ -1554,7 +1554,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const sparkMaterial=new THREE.SpriteMaterial({map:sparkTexture,color:0xb8efff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
   for(let i=0;i<9;i++){const sp=new THREE.Sprite(sparkMaterial.clone());sp.visible=false;sp.scale.set(.22,.22,1);scene.add(sp);impactSparks.push(sp)}
   let slashFxUntil=0,fxWasAttacking=false;
-  scene.fog=new THREE.Fog(0x9f8c87,46,104);
+  scene.fog=new THREE.Fog(0x66766e,52,118);
   // Build the complete static world mesh directly from source vertices.
   // This avoids WebGL2-only readback APIs and keeps JoiPlay/WebGL1 compatibility.
   let threeTerrainGeometry=null,threeTerrainMesh=null,terrainTransferStatus='pending';
@@ -1606,9 +1606,9 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    puffs.forEach((p,i)=>{const m=new THREE.Mesh(cloudGeo,cloudMats[(index+i)%2]);m.position.set(p[0]*scale,p[1]*scale,p[2]*scale);m.scale.set(p[3]*scale,p[4]*scale,p[5]*scale);group.add(m)});
    scene.add(group);cloudGroups.push(group);
   });
-  scene.add(new THREE.HemisphereLight(0xdcecff,0x35402d,1.12));
-  const key=new THREE.DirectionalLight(0xffe2b2,.82);key.position.set(-5,9,4);scene.add(key);
-  const fill=new THREE.DirectionalLight(0x8ab9d0,.28);fill.position.set(4,3,-6);scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xb9c9d8,0x202c25,.76));
+  const key=new THREE.DirectionalLight(0xffd29a,.58);key.position.set(-5,9,4);scene.add(key);
+  const fill=new THREE.DirectionalLight(0x7194aa,.18);fill.position.set(4,3,-6);scene.add(fill);
   const root=new THREE.Group();root.name='cultivator';scene.add(root);
   // World actors are independent of the player root so enemies remain at their world coordinates.
   const worldActors=new THREE.Group();worldActors.name='three-world-actors';scene.add(worldActors);
@@ -2004,7 +2004,26 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      const clips={walk:walk.animations[0],jog:jog.animations[0],idle:idle.animations[0],attack:attack.animations[0]};
      const compatible=Object.values(clips).every(c=>c&&c.tracks.filter(t=>Array.from(bones).some(n=>t.name.startsWith(n+'.')||t.name.includes(n))).length>=5);
      if(!bones.size||!compatible)throw new Error('骨骼/动作轨道不匹配：bones='+bones.size+', clips='+Object.values(clips).map(c=>c?c.tracks.length:0).join('/'));
-     root.add(rig);cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
+     root.add(rig);
+     // Layered cultivator robe: CC0 humanoid stays as the animated base; garment meshes add a fitted outfit.
+     const robeMat=new THREE.MeshStandardMaterial({color:0x173d43,roughness:.84,metalness:.03});
+     const robeDark=new THREE.MeshStandardMaterial({color:0x142638,roughness:.88});
+     const robeGold=new THREE.MeshStandardMaterial({color:0xb18a48,roughness:.48,metalness:.42});
+     const robeJade=new THREE.MeshStandardMaterial({color:0x286e67,roughness:.68});
+     const robeParts=new THREE.Group();robeParts.name='cultivator-layered-robe';
+     const torsoRobe=new THREE.Mesh(new THREE.CylinderGeometry(.235,.285,.69,16,1,false),robeMat);torsoRobe.position.set(0,1.13,0);robeParts.add(torsoRobe);
+     const lowerRobe=new THREE.Mesh(new THREE.CylinderGeometry(.235,.39,.73,18,1,false),robeDark);lowerRobe.position.set(0,.49,0);robeParts.add(lowerRobe);
+     const chestPanel=new THREE.Mesh(new THREE.BoxGeometry(.17,.62,.018),robeJade);chestPanel.position.set(0,1.13,.244);robeParts.add(chestPanel);
+     const belt=new THREE.Mesh(new THREE.CylinderGeometry(.255,.255,.075,18),robeGold);belt.position.y=.80;robeParts.add(belt);
+     const hem=new THREE.Mesh(new THREE.CylinderGeometry(.395,.395,.045,18),robeGold);hem.position.y=.125;robeParts.add(hem);
+     const collar=new THREE.Mesh(new THREE.TorusGeometry(.155,.026,8,20),robeGold);collar.rotation.x=Math.PI/2;collar.position.set(0,1.475,.012);robeParts.add(collar);
+     for(const side of [-1,1]){
+      const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.105,.12,.48,12),robeMat);sleeve.position.set(side*.315,1.16,0);sleeve.rotation.z=side*-.10;robeParts.add(sleeve);
+      const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.055,12),robeGold);cuff.position.set(side*.315,.925,0);robeParts.add(cuff);
+      const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.145,12,9),robeJade);shoulder.scale.set(1,.48,1);shoulder.position.set(side*.275,1.43,0);robeParts.add(shoulder);
+     }
+     rig.add(robeParts);
+     cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
      for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
      cc0Actions.idle.play();cc0Active='idle';root.attach(originalSword);originalSword.visible=true;originalRig.visible=false;
      badge.textContent='Three.js · CC0 骨骼动作已加载';
@@ -2053,4 +2072,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v053/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v054/100</div></body></html>
