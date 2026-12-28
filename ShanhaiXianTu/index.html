@@ -1,6 +1,6 @@
-<!-- v046/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v047/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v046/100 高分辨率抗锯齿与人物步态重制</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v047/100 脚底贴地与步态细化</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1691,7 +1691,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    const foreMesh=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,.30,12),blue);foreMesh.position.y=-.15;fore.add(foreMesh);
    const handMesh=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),skin);handMesh.position.y=-.32;fore.add(handMesh);
    bodyArms.push({side,shoulder,fore});
-   const leg=new THREE.Group();leg.position.set(side*.145,.72,0);originalRig.add(leg);
+   const leg=new THREE.Group();leg.position.set(side*.145,.78,0);originalRig.add(leg);
    const thigh=new THREE.Mesh(new THREE.CylinderGeometry(.085,.092,.40,16),dark);thigh.position.y=-.18;leg.add(thigh);
    const knee=new THREE.Group();knee.position.set(0,-.36,0);leg.add(knee);
    const shin=new THREE.Mesh(new THREE.CylinderGeometry(.060,.074,.34,14),dark);shin.position.set(0,-.16,.012);knee.add(shin);
@@ -1943,4 +1943,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v046/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v047/100</div></body></html>
