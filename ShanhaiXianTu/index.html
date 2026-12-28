@@ -1108,7 +1108,7 @@ function resolveEnemyStrike(e=enemy){
 function cast(){if(!player.locked){let n=nearestEnemy(11);if(n)enemy=n}if(player.mp<12){toast('灵力不足');return}if(player.attack||player.castAnim>0||player.dodge>0||player.guardHeld||player.guardBreak>0)return;player.meditating=false;player.mp-=12;player.castAnim=.45;let start=worldPoint(player.x,player.y+floorOf(player),player.z,player.yaw,[.25,1.1,-.6]),dir=[-Math.sin(player.yaw),0,-Math.cos(player.yaw)];if(enemy.alive&&Math.hypot(enemy.x-player.x,enemy.z-player.z)<11){player.yaw=Math.atan2(player.x-enemy.x,player.z-enemy.z);dir=norm(sub([enemy.x,.8+floorOf(enemy),enemy.z],start))}bolts.push({p:start,v:mul(dir,16),life:.7});burst(start[0],start[1]-ground(start[0],start[2]),start[2],[.35,.8,1],8,1.2)}
 function meditate(){if(player.qi>=need()){showBreak();return}if(player.y>.05||player.attack||player.dodge>0||player.guardHeld)return;player.meditating=!player.meditating;toast(player.meditating?'开始打坐修炼':'结束打坐')}
 function capture(){if(!player.locked){let n=nearestEnemy(4);if(n)enemy=n}if(enemy.id!=='wood'){toast('该妖兽暂不可捕捉');return}if(pet){toast('已经收服青木灵狼');return}if(!enemy.alive||Math.hypot(player.x-enemy.x,player.z-enemy.z)>4){toast('靠近可捕捉的妖兽');return}if(enemy.hp>enemy.max*.25){toast('先将妖兽削弱至25%生命以下');return}pet={x:enemy.x,z:enemy.z,yaw:enemy.yaw,phase:0,gait:0};enemy.alive=false;enemy.death=0;enemy.respawn=8;player.locked=false;addQi(20);toast('收服成功：青木灵狼');log('青木灵狼开始跟随你。');save();updateUI()}
-function movement(){let sx=moveX+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),sy=moveY+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),mag=Math.hypot(sx,sy);if(mag<.10)return [0,0,0];let power=clamp((mag-.10)/.90,0,1);sx/=mag;sy/=mag;const rightX=Math.cos(camera.yaw),rightZ=-Math.sin(camera.yaw),forwardX=-Math.sin(camera.yaw),forwardZ=-Math.cos(camera.yaw);let x=rightX*sx+forwardX*sy,z=rightZ*sx+forwardZ*sy;return [x*power,z*power,power]}
+function movement(){let sx=moveX+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),sy=moveY+(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),mag=Math.hypot(sx,sy);if(mag<.10)return [0,0,0];let power=clamp((mag-.10)/.90,0,1);sx/=mag;sy/=mag;const rightX=Math.cos(camera.yaw),rightZ=-Math.sin(camera.yaw),forwardX=Math.sin(camera.yaw),forwardZ=Math.cos(camera.yaw);let x=rightX*sx+forwardX*sy,z=rightZ*sx+forwardZ*sy;return [x*power,z*power,power]}
 function dodge(){if(player.dodge>0||player.y>.05||player.guardBreak>0||!spend(18))return;player.guardHeld=false;player.attack=null;player.meditating=false;player.dodge=.34;let [x,z,p]=movement();if(p){player.dx=x/p;player.dz=z/p}else{player.dx=-Math.sin(player.yaw);player.dz=-Math.cos(player.yaw)}player.yaw=Math.atan2(-player.dx,-player.dz)}
 function jump(){if(player.y>.001||player.vy>0){if(player.vy<0&&player.y<.55)player.jumpBuffer=.23;return}if(player.jumpPrep>0||player.dodge>0||player.guardBreak>0||!spend(8))return;player.meditating=false;setGuard(false);player.jumpPrep=.045}
 function launchJump(){player.vy=5.6;player.y=.008;player.jumpPrep=0;if(player.attack)player.attack.air=true;burst(player.x,.06,player.z,[.67,.62,.45],5,1.15);groundFX(player.x,player.z,0)}
@@ -2028,26 +2028,30 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
       const mesh=new THREE.Mesh(geometry,material);mesh.name='garment-'+boneName+'-'+garmentBindings.length;mesh.castShadow=true;mesh.receiveShadow=true;wardrobeScene.add(mesh);
       garmentBindings.push({bone,mesh,offset:new THREE.Vector3(...offset),rotation:new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation))});return mesh;
      }
-     fittedPart('spine_02',new THREE.CylinderGeometry(.225,.285,.68,28,2,true),clothMain,[0,-.015,0]);
-     fittedPart('spine_02',new THREE.CylinderGeometry(.232,.292,.035,28),clothGold,[0,-.345,0]);
-     fittedPart('spine_02',new THREE.BoxGeometry(.105,.57,.026),clothJade,[0,-.015,.247]);
-     fittedPart('spine_02',new THREE.BoxGeometry(.018,.54,.018),clothGold,[.065,-.015,.264]);
-     fittedPart('spine_02',new THREE.BoxGeometry(.018,.54,.018),clothGold,[-.065,-.015,.264]);
+     const robeProfile=[new THREE.Vector2(.245,-.37),new THREE.Vector2(.225,-.29),new THREE.Vector2(.205,-.12),new THREE.Vector2(.198,.02),new THREE.Vector2(.212,.20),new THREE.Vector2(.235,.31),new THREE.Vector2(.205,.36)];
+     const robeGeo=new THREE.LatheGeometry(robeProfile,36);robeGeo.computeVertexNormals();
+     fittedPart('spine_02',robeGeo,clothMain,[0,-.025,0]);
+     fittedPart('spine_02',new THREE.TorusGeometry(.235,.018,10,36),clothGold,[0,-.355,0]);
+     fittedPart('spine_02',new THREE.BoxGeometry(.085,.55,.018),clothJade,[0,-.015,.225]);
+     fittedPart('spine_02',new THREE.BoxGeometry(.012,.53,.012),clothGold,[.055,-.015,.238]);
+     fittedPart('spine_02',new THREE.BoxGeometry(.012,.53,.012),clothGold,[-.055,-.015,.238]);
      fittedPart('spine_02',new THREE.TorusGeometry(.135,.023,10,24),clothGold,[0,.305,.015],[Math.PI/2,0,0]);
-     fittedPart('pelvis',new THREE.CylinderGeometry(.215,.365,.70,28,2,true),clothInner,[0,-.34,0]);
-     fittedPart('pelvis',new THREE.CylinderGeometry(.365,.385,.055,28),clothGold,[0,-.685,0]);
+     const skirtProfile=[new THREE.Vector2(.205,-.68),new THREE.Vector2(.265,-.57),new THREE.Vector2(.31,-.34),new THREE.Vector2(.285,-.12),new THREE.Vector2(.22,.03)];
+     const skirtGeo=new THREE.LatheGeometry(skirtProfile,36);skirtGeo.computeVertexNormals();
+     fittedPart('pelvis',skirtGeo,clothInner,[0,-.02,0]);
+     fittedPart('pelvis',new THREE.TorusGeometry(.31,.018,10,36),clothGold,[0,-.70,0]);
      fittedPart('pelvis',new THREE.CylinderGeometry(.255,.255,.085,24),clothGold,[0,.015,0]);
      for(const side of [-1,1]){
       const armBone=side<0?'upperarm_l':'upperarm_r',shoulderBone=side<0?'clavicle_l':'clavicle_r';
-      fittedPart(armBone,new THREE.CylinderGeometry(.112,.135,.43,18,2,true),clothMain,[0,-.205,0]);
+      fittedPart(armBone,new THREE.CylinderGeometry(.088,.112,.43,20,3,false),clothMain,[0,-.205,0]);
       fittedPart(armBone,new THREE.CylinderGeometry(.137,.137,.045,18),clothGold,[0,-.415,0]);
-      fittedPart(shoulderBone,new THREE.SphereGeometry(.145,18,14),clothJade,[0,0,0]);
-      fittedPart(shoulderBone,new THREE.TorusGeometry(.115,.012,8,20),clothGold,[0,-.015,.025],[Math.PI/2,0,0]);
+      fittedPart(shoulderBone,new THREE.SphereGeometry(.115,20,16),clothJade,[0,0,0]);
+      fittedPart(shoulderBone,new THREE.TorusGeometry(.102,.009,8,24),clothGold,[0,-.015,.025],[Math.PI/2,0,0]);
       const tail=fittedPart('pelvis',new THREE.BoxGeometry(.17,.62,.035),side<0?clothJade:clothMain,[side*.14,-.37,-.19],[side*.12,0,side*.04]);tail.userData.clothTail=true;
      }
-     fittedPart('spine_03',new THREE.TorusGeometry(.16,.025,10,24),clothGold,[0,.045,0],[Math.PI/2,0,0]);
+     fittedPart('spine_03',new THREE.TorusGeometry(.145,.018,10,28),clothGold,[0,.045,0],[Math.PI/2,0,0]);
      fittedPart('spine_03',new THREE.SphereGeometry(.075,14,10),clothGold,[0,-.075,.19]);
-     wardrobeUpdate=()=>{rig.updateMatrixWorld(true);for(const b of garmentBindings){b.bone.getWorldPosition(b.mesh.position);b.bone.getWorldQuaternion(b.mesh.quaternion);b.mesh.position.add(b.offset.clone().applyQuaternion(b.mesh.quaternion));b.mesh.quaternion.multiply(b.rotation);if(b.mesh.userData.clothTail)b.mesh.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(time*5)*.025,0,Math.sin(time*3)*.04)))}};
+     wardrobeUpdate=()=>{root.updateMatrixWorld(true);rig.updateMatrixWorld(true);for(const b of garmentBindings){b.bone.getWorldPosition(b.mesh.position);b.bone.getWorldQuaternion(b.mesh.quaternion);b.mesh.position.add(b.offset.clone().applyQuaternion(b.mesh.quaternion));b.mesh.quaternion.multiply(b.rotation);if(b.mesh.userData.clothTail)b.mesh.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(time*5)*.025,0,Math.sin(time*3)*.04)))}};
      // Legacy rigid overlay is superseded by articulated clothing.
 
      cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
@@ -2108,4 +2112,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v058/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v059/100</div></body></html>
