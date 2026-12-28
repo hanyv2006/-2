@@ -1,6 +1,6 @@
-<!-- v074/100: Fix wardrobe scope crash and force fresh browser asset load. -->
+<!-- v075/100: Fix asynchronous foot-planter scope and update-order crash. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v074/100 服装作用域崩溃修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v075/100 异步骨骼作用域修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1880,7 +1880,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   }
   const trailMaterial=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.94,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   trailMesh=new THREE.Mesh(trailGeometry,trailMaterial);trailMesh.frustumCulled=false;trailMesh.visible=false;scene.add(trailMesh);
-  let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null,weaponHand=null,wardrobeUpdate=()=>{},syncWeapon=()=>{},swordTrail=null,swordTrailPoints=[];window.wardrobeScene=null;const swordWorldTip=new THREE.Vector3(),swordWorldGrip=new THREE.Vector3(),handWorldQuat=new THREE.Quaternion(),bladeWorldQuat=new THREE.Quaternion(),bladeOffset=new THREE.Vector3(0,.48,0);
+  let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null,weaponHand=null,wardrobeUpdate=()=>{},syncWeapon=()=>{},swordTrail=null,swordTrailPoints=[],footPlanters=[],updateFootPlant=()=>{};window.wardrobeScene=null;const swordWorldTip=new THREE.Vector3(),swordWorldGrip=new THREE.Vector3(),handWorldQuat=new THREE.Quaternion(),bladeWorldQuat=new THREE.Quaternion(),bladeOffset=new THREE.Vector3(0,.48,0);
   window.sxThreeMigration={renderer,scene,root,ready:true,getMoveBasis:function(){const d=new THREE.Vector3();cam.getWorldDirection(d);d.y=0;d.normalize();return {forwardX:d.x,forwardZ:d.z,rightX:Math.cos(camera.yaw),rightZ:-Math.sin(camera.yaw)}},update:function(dt){
    resize();
    const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)];
@@ -1896,7 +1896,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    if(cc0Mixer){
     const next=atk?'attack'+player.attack.index:(player.castAnim>0?'cast'+(skill19%3):(moving?(stride>.72?'jog':'walk'):'idle'));
     if(cc0Actions[next]&&next!==cc0Active){const incoming=cc0Actions[next],outgoing=cc0Actions[cc0Active];incoming.reset();if(next.startsWith('attack'))incoming.setDuration(player.attack.info.duration);else if(next.startsWith('cast'))incoming.setDuration(.48);incoming.setEffectiveWeight(1).play();if(outgoing)outgoing.crossFadeTo(incoming,next.startsWith('attack')||next.startsWith('cast')?.16:.24,false);cc0Active=next}
-    for(const f of footPlanters)f.bone.position.copy(f.basePosition);cc0Mixer.timeScale=next==='jog'?clamp((player.moveSpeed||4.8)/4.4,.82,1.48):next==='walk'?clamp((player.moveSpeed||3.5)/2.55,.82,1.38):1;cc0Mixer.update(dt);updateFootPlant(moving&&!atk&&player.dodge<=0&&!jumping&&player.castAnim<=0);
+    for(const f of footPlanters)f.bone.position.copy(f.basePosition);cc0Mixer.timeScale=next==='jog'?clamp((player.moveSpeed||4.8)/4.4,.82,1.48):next==='walk'?clamp((player.moveSpeed||3.5)/2.55,.82,1.38):1;cc0Mixer.update(dt);updateFootPlant(moving&&!atk&&player.dodge<=0&&player.y<=.12&&player.jumpPrep<=0&&player.castAnim<=0);
    }
    const fxKey=atk?'a'+player.attack.index:player.castAnim>0?'s'+skill19:'';if(fxKey&&fxKey!==fxWasAttacking){const fxIndex=atk?player.attack.index:2;slashFx.forEach((mesh,i)=>{mesh.visible=i===fxIndex;mesh.material.opacity=i===fxIndex?.94:0});slashFxUntil=time+(fxIndex===2?.38:.30);impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length,origin=weaponHand?swordWorldTip:new THREE.Vector3(player.x,floorOf(player)+player.y+1.08,player.z);sp.position.set(origin.x+Math.sin(a)*(.12+(i%3)*.05),origin.y+Math.cos(a)*(.10+(i%2)*.06),origin.z+Math.cos(a)*.12);sp.scale.set(.12+(i%3)*.045,.12+(i%3)*.045,1);sp.material.opacity=.86;sp.visible=true})}
    fxWasAttacking=fxKey;
@@ -2008,9 +2008,9 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      const bones=new Set();rig.traverse(o=>{if(o.isBone)bones.add(o.name)});
      const clips={walk:walk.animations[0],jog:jog.animations[0],idle:idle.animations[0],attack:attack.animations[0]};
      // v072: lightweight foot planting on imported ankle/foot bones.
-     const footPlanters=[];rig.traverse(o=>{if(!o.isBone||!/foot|ankle/i.test(o.name)||/toe/i.test(o.name))return;const side=/(right|_r|r$)/i.test(o.name)?1:/(left|_l|l$)/i.test(o.name)?-1:0;if(side)footPlanters.push({bone:o,side,basePosition:o.position.clone(),planted:false,x:0,z:0,correction:new THREE.Vector3()})});
+     footPlanters=[];rig.traverse(o=>{if(!o.isBone||!/foot|ankle/i.test(o.name)||/toe/i.test(o.name))return;const side=/(right|_r|r$)/i.test(o.name)?1:/(left|_l|l$)/i.test(o.name)?-1:0;if(side)footPlanters.push({bone:o,side,basePosition:o.position.clone(),planted:false,x:0,z:0,correction:new THREE.Vector3()})});
      const footNow=new THREE.Vector3(),footTarget=new THREE.Vector3(),footLocalNow=new THREE.Vector3(),footLocalTarget=new THREE.Vector3();
-     const updateFootPlant=(active)=>{if(!footPlanters.length)return;for(const f of footPlanters){f.bone.position.copy(f.basePosition);if(!active){f.planted=false;f.correction.set(0,0,0)}}root.updateMatrixWorld(true);for(const f of footPlanters){const stance=active&&Math.cos((player.phase||0)+(f.side===1?0:Math.PI))<-.12;if(!stance){f.planted=false;f.correction.set(0,0,0);continue}f.bone.updateWorldMatrix(true,false);f.bone.getWorldPosition(footNow);if(!f.planted){f.x=footNow.x;f.z=footNow.z;f.planted=true}footTarget.set(f.x,ground(f.x,f.z)+.055,f.z);const parent=f.bone.parent;if(!parent)continue;parent.updateWorldMatrix(true,false);footLocalNow.copy(footNow);footLocalTarget.copy(footTarget);parent.worldToLocal(footLocalNow);parent.worldToLocal(footLocalTarget);const correction=footLocalTarget.sub(footLocalNow);correction.clampLength(0,.18);f.correction.lerp(correction,.32);f.bone.position.add(f.correction);root.updateMatrixWorld(true)}};
+     updateFootPlant=(active)=>{if(!footPlanters.length)return;for(const f of footPlanters){f.bone.position.copy(f.basePosition);if(!active){f.planted=false;f.correction.set(0,0,0)}}root.updateMatrixWorld(true);for(const f of footPlanters){const stance=active&&Math.cos((player.phase||0)+(f.side===1?0:Math.PI))<-.12;if(!stance){f.planted=false;f.correction.set(0,0,0);continue}f.bone.updateWorldMatrix(true,false);f.bone.getWorldPosition(footNow);if(!f.planted){f.x=footNow.x;f.z=footNow.z;f.planted=true}footTarget.set(f.x,ground(f.x,f.z)+.055,f.z);const parent=f.bone.parent;if(!parent)continue;parent.updateWorldMatrix(true,false);footLocalNow.copy(footNow);footLocalTarget.copy(footTarget);parent.worldToLocal(footLocalNow);parent.worldToLocal(footLocalTarget);const correction=footLocalTarget.sub(footLocalNow);correction.clampLength(0,.18);f.correction.lerp(correction,.32);f.bone.position.add(f.correction);root.updateMatrixWorld(true)}};
 
      const compatible=Object.values(clips).every(c=>c&&c.tracks.filter(t=>Array.from(bones).some(n=>t.name.startsWith(n+'.')||t.name.includes(n))).length>=5);
      if(!bones.size||!compatible)throw new Error('骨骼/动作轨道不匹配：bones='+bones.size+', clips='+Object.values(clips).map(c=>c?c.tracks.length:0).join('/'));
@@ -2120,4 +2120,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v074/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v075/100</div></body></html>
