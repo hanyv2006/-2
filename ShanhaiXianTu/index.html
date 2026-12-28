@@ -2103,7 +2103,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
       const old=wolfRigs.get(e);if(old)old.root.visible=false;
      })).catch(err=>console.warn('Extra CC0 enemy models fallback:',err));
      window.sxExtraActors=importedActors;cc0CandidateRig=null;
-    }).catch(err=>{console.error('CC0 humanoid animation pack fallback:',err);if(cc0CandidateRig){cc0CandidateRig.removeFromParent();cc0CandidateRig=null}cc0Rig=null;cc0Mixer=null;cc0Actions={};weaponHand=null;originalRig.visible=true;originalRig.add(originalSword);originalSword.position.set(.29,.96,.02);originalSword.rotation.set(0,0,-.20);originalSword.visible=true;if(window.wardrobeScene)window.wardrobeScene.visible=false;badge.textContent='动作资源加载失败，已恢复备用人物：'+(err&&err.message?err.message:String(err)).slice(0,48)});
+    }).catch(err=>{console.error('CC0 humanoid animation pack fallback:',err);if(cc0CandidateRig){cc0CandidateRig.removeFromParent();cc0CandidateRig=null}cc0Rig=null;cc0Mixer=null;cc0Actions={};weaponHand=null;originalRig.visible=true;originalRig.add(originalSword);originalSword.position.set(.29,.96,.02);originalSword.rotation.set(0,0,-.20);originalSword.scale.setScalar(1);originalSword.visible=true;if(window.wardrobeScene)window.wardrobeScene.visible=false;badge.textContent='动作资源加载失败，已恢复备用人物：'+(err&&err.message?err.message:String(err)).slice(0,48)});
    }catch(err){console.warn('GLTFLoader unavailable; keeping original character',err)}
   };
   motionScript.onerror=()=>{badge.textContent='Three.js · 使用内置人物动作（GLTFLoader 不可用）'};
