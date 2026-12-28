@@ -86,7 +86,7 @@ scene.add(new THREE.HemisphereLight(0xd9eaff,0x34402f,1.95));
 const sun=new THREE.DirectionalLight(0xffe8c4,2.55);sun.position.set(-25,40,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const groundMat=mat(0x526348);const groundGeo=new THREE.PlaneGeometry(420,420,220,220);const pos=groundGeo.attributes.position;
-function terrainHeight(x,z){const ridge=Math.sin(x*.027+Math.sin(z*.018)*1.7)*.9+Math.cos(z*.031-x*.012)*.65;const rolling=Math.sin(x*.075)*.32+Math.cos(z*.061)*.28;const hillMask=Math.max(0,Math.sin(x*.014+z*.011)*.5+.5);return ridge*hillMask+rolling+Math.sin((x+z)*.11)*.07}
+function terrainHeight(x,z){const ridge=Math.sin(x*.027+Math.sin(z*.018)*1.7)*.9+Math.cos(z*.031-x*.012)*.65;const rolling=Math.sin(x*.075)*.32+Math.cos(z*.061)*.28;const hillMask=Math.max(0,Math.sin(x*.014+z*.011)*.5+.5);const distantHills=Math.max(0,Math.sin(x*.010-z*.008)*.5+.5);const ravine=Math.sin(z*.022+x*.006)*.42;return ridge*hillMask*2.15+rolling*1.15+distantHills*1.25-ravine+Math.sin((x+z)*.11)*.07}
 for(let i=0;i<pos.count;i++){const x=pos.getX(i),localY=pos.getY(i);pos.setZ(i,terrainHeight(x,-localY))}groundGeo.computeVertexNormals();const ground=new THREE.Mesh(groundGeo,groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const terrainTextureLoader=new THREE.TextureLoader();
 terrainTextureLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_01/forrest_ground_01_diff_2k.jpg',tex=>{tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(42,42);tex.colorSpace=THREE.SRGBColorSpace;groundMat.map=tex;groundMat.color.set(0xffffff);groundMat.roughness=.96;groundMat.needsUpdate=true;say('森林地表材质已载入')},undefined,e=>console.warn('Forest texture fallback',e));
@@ -294,7 +294,7 @@ async function loadCC0CombatAnimations(model){
   console.info('CC0 animation archive loaded',best.name,usable.map(c=>c.name));
  }catch(e){console.warn('CC0 animation archive not retargeted; native animation fallback active',e)}
 }
-gltfLoader.load('https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/knight.glb',g=>{
+gltfLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Soldier.glb',g=>{
  const model=g.scene;model.visible=false;model.rotation.y=0;fitModelToGround(model,2.7);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.min(.82,o.material.roughness??.8);o.material.metalness=Math.max(.08,o.material.metalness??0);o.material.needsUpdate=true}}});
  heroModelRoot=new THREE.Group();heroModelRoot.name='HeroVisualRoot';hero.add(heroModelRoot);heroModelRoot.add(model);
