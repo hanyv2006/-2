@@ -1,6 +1,6 @@
-<!-- v098/100: CC0 MakeHuman realistic rig, retargeted sword clips, material-safe waist clipping and fitted robe. -->
+<!-- v099/100: CC0 realistic rig, retargeted combat clips, exact material-safe waist clipping and woven black robe/cape. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v098/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v099/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1665,7 +1665,12 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      root.add(rig);
      // v060 fitted robe: garment proportions are calculated from live body joints.
      window.wardrobeScene=new THREE.Group();window.wardrobeScene.name='tailored-cultivator-robe-v067';root.add(window.wardrobeScene);
-     const clothMain=new THREE.MeshStandardMaterial({color:0x17191e,roughness:.82,metalness:.025,side:THREE.DoubleSide});
+     const clothMain=new THREE.MeshStandardMaterial({color:0x292d35,roughness:.86,metalness:.025,side:THREE.DoubleSide});
+     // Procedural woven fabric: lightweight CanvasTexture, no external image dependency.
+     const weaveCanvas=document.createElement('canvas');weaveCanvas.width=256;weaveCanvas.height=256;const weaveCtx=weaveCanvas.getContext('2d');weaveCtx.fillStyle='#292d35';weaveCtx.fillRect(0,0,256,256);for(let i=-256;i<512;i+=8){weaveCtx.strokeStyle=i%16?'rgba(91,99,112,.18)':'rgba(137,145,157,.16)';weaveCtx.lineWidth=1;weaveCtx.beginPath();weaveCtx.moveTo(i,0);weaveCtx.lineTo(i+256,256);weaveCtx.stroke();weaveCtx.strokeStyle='rgba(5,7,11,.20)';weaveCtx.beginPath();weaveCtx.moveTo(i+4,0);weaveCtx.lineTo(i+260,256);weaveCtx.stroke()}for(let y=12;y<256;y+=32)for(let x=12;x<256;x+=32){weaveCtx.strokeStyle='rgba(192,198,207,.18)';weaveCtx.lineWidth=1;weaveCtx.beginPath();weaveCtx.moveTo(x,y-5);weaveCtx.lineTo(x+4,y);weaveCtx.lineTo(x,y+5);weaveCtx.lineTo(x-4,y);weaveCtx.closePath();weaveCtx.stroke()}
+     const weaveTexture=new THREE.CanvasTexture(weaveCanvas);weaveTexture.wrapS=THREE.RepeatWrapping;weaveTexture.wrapT=THREE.RepeatWrapping;weaveTexture.repeat.set(2,3);weaveTexture.encoding=THREE.sRGBEncoding;weaveTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+     const bumpCanvas=document.createElement('canvas');bumpCanvas.width=256;bumpCanvas.height=256;const bumpCtx=bumpCanvas.getContext('2d');bumpCtx.fillStyle='rgb(128,128,128)';bumpCtx.fillRect(0,0,256,256);for(let i=-256;i<512;i+=8){bumpCtx.strokeStyle='rgb(145,145,145)';bumpCtx.lineWidth=1;bumpCtx.beginPath();bumpCtx.moveTo(i,0);bumpCtx.lineTo(i+256,256);bumpCtx.stroke();bumpCtx.strokeStyle='rgb(112,112,112)';bumpCtx.beginPath();bumpCtx.moveTo(i+4,0);bumpCtx.lineTo(i+260,256);bumpCtx.stroke()}
+     const weaveBump=new THREE.CanvasTexture(bumpCanvas);weaveBump.wrapS=THREE.RepeatWrapping;weaveBump.wrapT=THREE.RepeatWrapping;weaveBump.repeat.copy(weaveTexture.repeat);weaveBump.anisotropy=weaveTexture.anisotropy;clothMain.map=weaveTexture;clothMain.bumpMap=weaveBump;clothMain.bumpScale=.012;clothMain.needsUpdate=true;
      const clothJade=new THREE.MeshStandardMaterial({color:0xe7e6e1,roughness:.62,metalness:.06});
      const clothGold=new THREE.MeshStandardMaterial({color:0xc8cbd0,roughness:.48,metalness:.38});
      const capeGeo=new THREE.PlaneGeometry(.66,1.08,32,48),cape=new THREE.Mesh(capeGeo,clothMain);cape.name='continuous-back-cape';cape.castShadow=true;window.wardrobeScene.add(cape);const axisY=new THREE.Vector3(0,1,0),axisZ=new THREE.Vector3(0,0,1),jointA=new THREE.Vector3(),jointB=new THREE.Vector3(),jointDir=new THREE.Vector3(),jointMid=new THREE.Vector3(),forwardWorld=new THREE.Vector3();
@@ -1747,4 +1752,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v098/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v099/100</div></body></html>
