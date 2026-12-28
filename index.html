@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>秘境猎宝 · 横屏动作版 v1.6.0</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>秘境猎宝 · 横屏动作版 v1.7.0</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f3e7ce;font-family:system-ui}#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
 #mainMenu{position:fixed;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 35%,#405d48b8 0%,#14231de8 48%,#080e12f5 100%);backdrop-filter:blur(3px);color:#f5e6c6}
@@ -48,11 +48,11 @@ body.menu-open #hud,body.menu-open #top,body.menu-open #stick,body.menu-open #ac
 }
 </style></head><body><div id="world"></div>
 <div id="mainMenu"><div class="menu-mark">秘境猎宝</div><div class="menu-sub">MYSTIC HUNT · THREE-D ACTION RPG</div><div class="menu-card"><div>当前版本 <b>v1.6.0</b></div><div>迷雾林地 · 修仙动作冒险</div><div class="menu-line"></div><button id="startGame">开始探索</button><button id="continueGame">继续冒险</button><div class="menu-note">左侧移动 · 右侧转镜头 · 自由探索秘境</div></div><div class="menu-foot">Three.js · WebGL 2 · CC0 素材增强</div></div>
-<div id="hud"><b>秘境猎宝 · v1.6.0</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
+<div id="hud"><b>秘境猎宝 · v1.7.0</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
 <div id="top"><button id="inventory">背包</button><button id="map">地图</button><button id="save">存档</button><button id="quality">画质</button><button id="gear">装备</button><button id="quest">任务</button><button id="cultivate">修炼</button><button id="technique">功法</button></div>
 <div id="stick"><div id="knob"></div></div><div id="tip">左侧移动 · 右侧转镜头 · 锁定目标后近战攻击</div>
 <div id="actions"><button id="attack">攻击</button><button id="skill">技能</button><button id="dodge">闪避</button><button id="jump">跳跃</button><button id="target">锁定</button><button id="potion">药水</button></div>
-<div id="targetInfo">未锁定目标</div><div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate"><div class="rotate-card"><div style="font-size:42px">↔</div><b>横屏体验更佳</b><p>请将手机旋转至横向</p><button id="enterLandscape">尝试切换横屏</button></div></div><div id="version">v1.6.0</div>
+<div id="targetInfo">未锁定目标</div><div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate"><div class="rotate-card"><div style="font-size:42px">↔</div><b>横屏体验更佳</b><p>请将手机旋转至横向</p><button id="enterLandscape">尝试切换横屏</button></div></div><div id="version">v1.7.0</div>
 <script type="module">
 let THREE,GLTFLoader,SkeletonUtils;
 
@@ -138,6 +138,32 @@ function rebuildWeaponModel(){
  }
  weaponProp.rotation.set(-.18,0,-.24);
 }
+const fxTextureLoader=new THREE.TextureLoader();
+const slashSprite=fxTextureLoader.load('https://raw.githubusercontent.com/euuuuuuan/hollowmere-public/main/public/textures/fx/slash_02.png');slashSprite.colorSpace=THREE.SRGBColorSpace;
+const sparkSprite=fxTextureLoader.load('https://raw.githubusercontent.com/euuuuuuan/hollowmere-public/main/public/textures/fx/spark_04.png');sparkSprite.colorSpace=THREE.SRGBColorSpace;
+const bloodSprite=fxTextureLoader.load('https://raw.githubusercontent.com/euuuuuuan/hollowmere-public/main/public/textures/fx/star_07.png');bloodSprite.colorSpace=THREE.SRGBColorSpace;
+function spawnBloodImpact(position,heavy=false){
+ const group=new THREE.Group();group.position.copy(position);scene.add(group);
+ const count=heavy?18:10,particles=[];
+ for(let i=0;i<count;i++){
+  const material=new THREE.MeshBasicMaterial({map:bloodSprite,color:i%3===0?0x8e101b:0xc62835,transparent:true,opacity:.9,depthWrite:false,blending:THREE.NormalBlending,side:THREE.DoubleSide});
+  const sprite=new THREE.Mesh(new THREE.PlaneGeometry(.13+Math.random()*.16,.13+Math.random()*.2),material);
+  sprite.position.set((Math.random()-.5)*.45,.2+Math.random()*.65,(Math.random()-.5)*.35);
+  sprite.userData.velocity=new THREE.Vector3((Math.random()-.5)*2.6,.7+Math.random()*2.3,(Math.random()-.5)*2.6);
+  sprite.quaternion.copy(camera.quaternion);group.add(sprite);particles.push(sprite)
+ }
+ const stain=new THREE.Mesh(new THREE.CircleGeometry(heavy?.34:.22,16),new THREE.MeshBasicMaterial({color:0x68121b,transparent:true,opacity:.36,depthWrite:false}));
+ stain.rotation.x=-Math.PI/2;stain.position.y=.025;scene.add(stain);stain.position.x=position.x;stain.position.z=position.z;
+ let elapsed=0;const tick=()=>{
+  elapsed+=.045;for(const p of particles){p.position.addScaledVector(p.userData.velocity,.045);p.userData.velocity.y-=.14;p.material.opacity=Math.max(0,.9-elapsed*1.4);p.quaternion.copy(camera.quaternion)}
+  stain.material.opacity=Math.max(0,.36-elapsed*.24);if(elapsed<.9)requestAnimationFrame(tick);else{scene.remove(group,stain);group.traverse(o=>{if(o.material)o.material.dispose();if(o.geometry)o.geometry.dispose()});stain.geometry.dispose();stain.material.dispose()}
+ };tick()
+}
+function spawnSlashSprite(position,color,scale=2){
+ const material=new THREE.MeshBasicMaterial({map:slashSprite,color,transparent:true,opacity:.92,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(scale,scale*.62),material);mesh.position.copy(position);mesh.rotation.set(0,0,Math.random()*.35);scene.add(mesh);
+ let t=0;const tick=()=>{t+=.08;mesh.scale.setScalar(1+t*.55);material.opacity=Math.max(0,.92-t);if(t<.9)requestAnimationFrame(tick);else{scene.remove(mesh);mesh.geometry.dispose();material.dispose()}};tick()
+}
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,24),new THREE.MeshBasicMaterial({color:0x172019,transparent:true,opacity:.4}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.04;hero.add(shadow);
 const gltfLoader=new GLTFLoader();let playerMixer=null,playerActions=null,playerMotion='idle',combatActions={};
 const ENV_ASSET_BASE='https://raw.githubusercontent.com/syuhei176/ai-game-assets/main/models/environment/';
@@ -185,10 +211,10 @@ gltfLoader.load('https://raw.githubusercontent.com/programasweights/avatar/main/
  hero.add(model);loadCC0CombatAnimations(model);torso.visible=false;head.visible=false;armL.visible=false;armR.visible=false;legL.visible=false;legR.visible=false;sword.visible=false;
  if(g.animations&&g.animations.length){playerMixer=new THREE.AnimationMixer(model);const clips=g.animations;
  const idle=clips.find(a=>/idle/i.test(a.name))||clips[0],walk=clips.find(a=>/walk/i.test(a.name))||idle,run=clips.find(a=>/run/i.test(a.name))||walk;
- playerActions={idle:playerMixer.clipAction(idle),walk:playerMixer.clipAction(walk),run:playerMixer.clipAction(run)};playerActions.idle.play()}
+ playerActions={idle:playerMixer.clipAction(idle),walk:playerMixer.clipAction(walk),run:playerMixer.clipAction(run)};playerActions.walk.timeScale=.82;playerActions.run.timeScale=.66;playerActions.idle.timeScale=1;playerActions.idle.play()}
  say('Quaternius CC0 人物模型已加载');
 },undefined,e=>{console.warn('Soldier GLB failed',e);say('主角模型加载失败，保留兼容模型')});
-function setPlayerMotion(name){if(!playerActions||playerMotion===name)return;const next=playerActions[name]||playerActions.idle,prev=playerActions[playerMotion]||playerActions.idle;next.reset().play();if(prev!==next)prev.crossFadeTo(next,.22,false);playerMotion=name}
+function setPlayerMotion(name){if(!playerActions||playerMotion===name)return;const next=playerActions[name]||playerActions.idle,prev=playerActions[playerMotion]||playerActions.idle;next.reset().play();if(name==='run')next.timeScale=.66;else if(name==='walk')next.timeScale=.82;if(prev!==next)prev.crossFadeTo(next,.28,false);playerMotion=name}
 let activeCombatAction=null,combatActionUntil=0;
 function playCombatClip(pattern,duration=.65){
  const entry=Object.entries(combatActions).find(([name])=>pattern.test(name));
@@ -248,24 +274,24 @@ function updateTargetHUD(){
  if(lockedTarget&&enemies.includes(lockedTarget))el.textContent='目标 '+(lockedTarget.userData.type?'林地异兽':'地穴小恶魔')+' · '+lockedTarget.userData.hp+'/'+lockedTarget.userData.max;
  else el.textContent='未锁定目标'
 }
-function damageEnemy(e,n){e.userData.hp-=n;playCombatClip(/hit|hurt/i,.48);if(e===lockedTarget)updateTargetHUD();if(e.userData.healthBar?.userData.fill){const ratio=Math.max(0,e.userData.hp/e.userData.max);e.userData.healthBar.userData.fill.scale.x=ratio;e.userData.healthBar.userData.fill.position.x=-(1-ratio)*.495;}e.scale.setScalar(1.12);setTimeout(()=>e.scale.setScalar(1),90);if(e.userData.hp<=0){if(e===lockedTarget){lockedTarget=null;updateTargetHUD()}scene.remove(e);enemies.splice(enemies.indexOf(e),1);goldCount+=8;quest.kills++;gainXP(12);items.push({name:'怪物素材',icon:'🧿',qty:1});if(Math.random()<.28)items.push({name:'灵石碎片',icon:'💎',qty:1});const drop=new THREE.Mesh(new THREE.OctahedronGeometry(.24),gold);drop.position.set(e.position.x,.45,e.position.z);drop.userData={kind:'晶石'};scene.add(drop);drops.push(drop);say('击败怪物 +8金币')}else say('命中！怪物剩余生命 '+e.userData.hp);updateHUD()}
+function damageEnemy(e,n){e.userData.hp-=n;spawnBloodImpact(new THREE.Vector3(e.position.x,e.position.y+1.15,e.position.z),n>=3);playCombatClip(/hit|hurt/i,.48);if(e===lockedTarget)updateTargetHUD();if(e.userData.healthBar?.userData.fill){const ratio=Math.max(0,e.userData.hp/e.userData.max);e.userData.healthBar.userData.fill.scale.x=ratio;e.userData.healthBar.userData.fill.position.x=-(1-ratio)*.495;}e.scale.setScalar(1.12);setTimeout(()=>e.scale.setScalar(1),90);if(e.userData.hp<=0){if(e===lockedTarget){lockedTarget=null;updateTargetHUD()}scene.remove(e);enemies.splice(enemies.indexOf(e),1);goldCount+=8;quest.kills++;gainXP(12);items.push({name:'怪物素材',icon:'🧿',qty:1});if(Math.random()<.28)items.push({name:'灵石碎片',icon:'💎',qty:1});const drop=new THREE.Mesh(new THREE.OctahedronGeometry(.24),gold);drop.position.set(e.position.x,.45,e.position.z);drop.userData={kind:'晶石'};scene.add(drop);drops.push(drop);say('击败怪物 +8金币')}else say('命中！怪物剩余生命 '+e.userData.hp);updateHUD()}
 function doAttack(){
  if(attackT>0)return;attackT=.42;combo=combo%3+1;playCombatClip(/sword|slash|attack/i,.72);const e=nearest();armR.rotation.x=-1.7;sword.rotation.x=-.5;
  const glow=activeTechnique==='烈焰诀'?0xff7138:activeTechnique==='寒霜诀'?0x78dcff:(combo===3?0xffc45e:0x8edcff),origin=new THREE.Vector3(hero.position.x+Math.sin(face)*.9,1.35,hero.position.z+Math.cos(face)*.9);
- const slash=new THREE.Mesh(new THREE.TorusGeometry(1.18,.075,8,36,Math.PI*.9),new THREE.MeshBasicMaterial({color:glow,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
+ spawnSlashSprite(origin,glow,2.8);const slash=new THREE.Mesh(new THREE.TorusGeometry(1.18,.075,8,36,Math.PI*.9),new THREE.MeshBasicMaterial({color:glow,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
  slash.position.copy(origin);slash.rotation.set(Math.PI/2,0,face);scene.add(slash);
  const core=new THREE.Mesh(new THREE.TorusGeometry(.88,.022,6,32,Math.PI*.9),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
  core.position.copy(origin);core.rotation.copy(slash.rotation);scene.add(core);
  const trail=new THREE.Mesh(new THREE.TorusGeometry(1.42,.035,5,40,Math.PI*.82),new THREE.MeshBasicMaterial({color:activeTechnique==='烈焰诀'?0xffa13d:activeTechnique==='寒霜诀'?0x8cecff:0xf5d99a,transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false}));trail.position.copy(origin);trail.rotation.set(Math.PI/2,0,face);scene.add(trail);
- const sparks=[];for(let i=0;i<16;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.045+(i%3)*.012,6,6),new THREE.MeshBasicMaterial({color:i%2?glow:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));const a=face+(i-4)*.19;p.position.set(origin.x+Math.sin(a)*(.45+Math.random()*.35),origin.y+(Math.random()-.5)*.45,origin.z+Math.cos(a)*(.45+Math.random()*.35));p.userData.v=new THREE.Vector3((Math.random()-.5)*2,.4+Math.random()*1.3,(Math.random()-.5)*2);scene.add(p);sparks.push(p)}
+ const sparks=[];for(let i=0;i<22;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.045+(i%3)*.012,6,6),new THREE.MeshBasicMaterial({color:i%2?glow:0xffffff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending}));const a=face+(i-4)*.19;p.position.set(origin.x+Math.sin(a)*(.45+Math.random()*.35),origin.y+(Math.random()-.5)*.45,origin.z+Math.cos(a)*(.45+Math.random()*.35));p.userData.v=new THREE.Vector3((Math.random()-.5)*2,.4+Math.random()*1.3,(Math.random()-.5)*2);scene.add(p);sparks.push(p)}
  let st=0;const fade=()=>{st+=.085;slash.material.opacity=Math.max(0,.95-st);core.material.opacity=Math.max(0,.9-st*1.2);slash.scale.setScalar(1+st*.5);core.scale.setScalar(1+st*.38);trail.scale.setScalar(1+st*.62);trail.material.opacity=Math.max(0,.65-st*.8);for(const p of sparks){p.position.addScaledVector(p.userData.v,.035);p.userData.v.y-=.018;p.material.opacity=Math.max(0,1-st)}if(st<.9)requestAnimationFrame(fade);else{scene.remove(slash,core,trail);for(const p of sparks){scene.remove(p);p.geometry.dispose();p.material.dispose()}slash.geometry.dispose();core.geometry.dispose();trail.geometry.dispose();slash.material.dispose();core.material.dispose();trail.material.dispose()}};fade();
- if(e)damageEnemy(e,weapon.damage+(combo===3?1:0));else say(['挥剑！','横斩！','重击！'][combo-1])
+ if(e){spawnSlashSprite(new THREE.Vector3(e.position.x,e.position.y+1.4,e.position.z),glow,1.8);damageEnemy(e,weapon.damage+(combo===3?1:0))}else say(['挥剑！','横斩！','重击！'][combo-1])
 }
 function doSkill(){if(mana<25||skillT>0)return say('法力不足或技能冷却');mana-=25;skillT=3;const techniqueColor=activeTechnique==='烈焰诀'?0xff783d:activeTechnique==='寒霜诀'?0x72dfff:0x65c9ff;const techniquePower=activeTechnique==='烈焰诀'?2:activeTechnique==='寒霜诀'?1:0;const vfx=new THREE.Mesh(new THREE.TorusGeometry(2.5,.12,8,48),new THREE.MeshBasicMaterial({color:techniqueColor,transparent:true,opacity:.9}));vfx.rotation.x=Math.PI/2;vfx.position.set(hero.position.x,.35,hero.position.z);scene.add(vfx);let t=0;const anim=()=>{t+=.08;vfx.scale.setScalar(1+t);vfx.material.opacity=Math.max(0,1-t/1.8);if(t<1.8)requestAnimationFrame(anim);else scene.remove(vfx)};anim();for(const e of [...enemies])if(e.position.distanceTo(hero.position)<5)damageEnemy(e,weapon.damage+1+techniquePower);updateHUD();say('功法技能：'+activeTechnique)}
 function doDodge(){if(dodgeT>0)return;playCombatClip(/dodge|roll/i,.55);dodgeT=.42;dodgeInvuln=.42;const dash=12;dodgeVX=Math.sin(face)*dash;dodgeVZ=Math.cos(face)*dash;say('闪避')}
 function doJump(){if(jumpY>.02||jumpCooldown>0)return;playCombatClip(/jump/i,.65);jumpVelocity=7.2;jumpCooldown=.25;say('跳跃')}
 function doPotion(){const p=items.find(x=>x.name==='治疗药水'&&x.qty>0);if(!p)return say('没有治疗药水');p.qty--;hp=Math.min(100,hp+35);say('恢复生命');updateHUD()}
-function update(dt,t){moving=Math.hypot(joy.x,joy.y)>.08;let dx=joy.x,dy=joy.y;if(moving){const speed=5.5;const wx=dx*Math.cos(camYaw)+dy*Math.sin(camYaw),wz=dy*Math.cos(camYaw)-dx*Math.sin(camYaw);px+=wx*speed*dt;pz+=wz*speed*dt;face=Math.atan2(wx,wz);hero.rotation.y=face;hero.position.set(px,jumpY,pz);const stride=Math.sin(t*.012*9)*.48;legL.rotation.x=stride;legR.rotation.x=-stride;armL.rotation.x=-stride*.55;armR.rotation.x=stride*.55;if(attackT<=0)sword.rotation.x=0}
+function update(dt,t){moving=Math.hypot(joy.x,joy.y)>.08;let dx=joy.x,dy=joy.y;if(moving){const speed=5.5;const wx=dx*Math.cos(camYaw)+dy*Math.sin(camYaw),wz=dy*Math.cos(camYaw)-dx*Math.sin(camYaw);px+=wx*speed*dt;pz+=wz*speed*dt;face=Math.atan2(wx,wz);hero.rotation.y=face;hero.position.set(px,jumpY,pz);const gaitSpeed=Math.hypot(joy.x,joy.y)<.65?5.2:6.4;const stride=Math.sin(t*.001*gaitSpeed*2*Math.PI)*.34;legL.rotation.x=stride;legR.rotation.x=-stride;armL.rotation.x=-stride*.42;armR.rotation.x=stride*.42;if(attackT<=0)sword.rotation.x=0}
 setPlayerMotion(moving?(Math.hypot(joy.x,joy.y)<.65?'walk':'run'):'idle');if(playerMixer)playerMixer.update(dt);if(window.__cc0CombatMixer){window.__cc0CombatMixer.update(dt);if(activeCombatAction&&performance.now()>combatActionUntil){activeCombatAction.fadeOut(.12);activeCombatAction=null;if(playerActions){const a=playerActions[moving?(Math.hypot(joy.x,joy.y)<.65?'walk':'run'):'idle'];if(a)a.reset().fadeIn(.12).play()}}}if(attackT>0){attackT-=dt;armR.rotation.x=-1.7*Math.max(0,attackT/.42);sword.rotation.x=-.5*Math.max(0,attackT/.42)}
 if(dodgeT>0)dodgeT-=dt;if(dodgeInvuln>0)dodgeInvuln-=dt;if(skillT>0)skillT-=dt;
 if(jumpCooldown>0)jumpCooldown-=dt;
