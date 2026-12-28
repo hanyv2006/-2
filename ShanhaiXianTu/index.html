@@ -1609,7 +1609,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      const rig=model.scene;cc0CandidateRig=rig;rig.name='cc0-makehuman-realistic-humanoid';
      // This model already faces the game's -Z forward direction; do not rotate it a second time.
      const rootBone=rig.getObjectByName('Root');if(!rootBone)throw new Error('高精度人物缺少 Root 骨骼');rootBone.name='root';
-     const renameRootTracks=clip=>clip.tracks.forEach(t=>{t.name=t.name.replace(/(^|\\/)Root(?=\\.|\\/)/g,'$1root')});
+     const renameRootTracks=clip=>clip.tracks.forEach(t=>{t.name=t.name.split('Root').join('root')});
      model.animations.forEach(renameRootTracks);
      const bounds=new THREE.Box3().setFromObject(rig),height=Math.max(.001,bounds.max.y-bounds.min.y),fit=1.82/height;
      rig.scale.setScalar(fit);rig.position.y=-bounds.min.y*fit;
