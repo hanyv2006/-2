@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>秘境猎宝 · 横屏动作版 v3.4.0</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>寻道长生 · 横屏动作版 v3.4.0</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f3e7ce;font-family:system-ui}#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
 #mainMenu{position:fixed;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 35%,#405d48b8 0%,#14231de8 48%,#080e12f5 100%);backdrop-filter:blur(3px);color:#f5e6c6}
@@ -47,14 +47,14 @@ body.menu-open #hud,body.menu-open #top,body.menu-open #stick,body.menu-open #ac
  #panel{inset:5% 18%}
 }
 </style></head><body><div id="world"></div>
-<div id="mainMenu"><div class="menu-mark">秘境猎宝</div><div class="menu-sub">MYSTIC HUNT · THREE-D ACTION RPG</div><div class="menu-card"><div class="menu-version"><span><small>当前版本</small><br/><strong id="menuVersion">v3.0.0</strong></span><span><small>下一版本计划</small><br/><b id="nextVersion">v3.1.0</b></span></div><div>迷雾林地 · 修仙动作冒险</div><div class="menu-update">本次物理专项更新：Rapier 3D 刚体、角色胶囊碰撞、重力与跳跃、树木岩石实体碰撞。</div><div class="menu-line"></div><button id="startGame">开始探索</button><button id="continueGame">继续冒险</button><div class="menu-note">左侧移动 · 右侧转镜头 · 自由探索秘境</div></div><div class="menu-foot">Three.js · WebGL 2 · CC0 素材增强</div></div>
-<div id="hud"><b>秘境猎宝 · v3.4.0</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
+<div id="mainMenu"><div class="menu-mark">秘境猎宝</div><div class="menu-sub">SEEK IMMORTALITY · OPEN WORLD CULTIVATION ACTION</div><div class="menu-card"><div class="menu-version"><span><small>当前版本</small><br/><strong id="menuVersion">v3.0.0</strong></span><span><small>下一版本计划</small><br/><b id="nextVersion">v3.1.0</b></span></div><div>开放世界 · 修仙动作冒险</div><div class="menu-update">修仙开放世界大更新：真实角色模型、骨骼动作、异兽战斗、地图探索和功法系统。</div><div class="menu-line"></div><button id="startGame">开始探索</button><button id="continueGame">继续冒险</button><div class="menu-note">左侧移动 · 右侧转镜头 · 自由探索秘境</div></div><div class="menu-foot">Three.js · WebGL 2 · CC0 素材增强</div></div>
+<div id="hud"><b>寻道长生 · v4.0.0</b><div id="level">修士 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
 <div id="top"><button id="inventory">背包</button><button id="map">地图</button><button id="save">存档</button><button id="quality">画质</button><button id="gear">装备</button><button id="quest">任务</button><button id="cultivate">修炼</button><button id="technique">功法</button></div>
 <div id="stick"><div id="knob"></div></div><div id="tip">左侧移动 · 右侧转镜头 · 锁定目标后近战攻击</div>
-<div id="actions"><button id="attack">攻击</button><button id="skill">技能</button><button id="dodge">闪避</button><button id="jump">跳跃</button><button id="target">锁定</button><button id="potion">药水</button></div>
+<div id="actions"><button id="attack">攻击</button><button id="skill">技能</button><button id="dodge">闪避</button><button id="jump">跳跃</button><button id="target">锁定</button><button id="potion">灵药</button></div>
 <div id="targetInfo">未锁定目标</div><div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate"><div class="rotate-card"><div style="font-size:42px">↔</div><b>横屏体验更佳</b><p>请将手机旋转至横向</p><button id="enterLandscape">尝试切换横屏</button></div></div><div id="version">v2.5.0</div>
 <script type="module">
-const GAME_VERSION='v3.4.0',NEXT_VERSION='v3.5.0';
+const GAME_VERSION='v4.0.0',NEXT_VERSION='v4.1.0';
 document.getElementById('menuVersion').textContent=GAME_VERSION;document.getElementById('nextVersion').textContent=NEXT_VERSION;document.getElementById('version').textContent=GAME_VERSION;
 let THREE,GLTFLoader,SkeletonUtils;
 
@@ -380,7 +380,7 @@ gltfLoader.load('https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/pub
  say('真实 Fox GLB 怪物模型已加载');
 },undefined,e=>{console.warn('Fox GLB failed',e);say('怪物模型加载失败，保留兼容模型')});
 
-const drops=[];let px=0,pz=5,face=0,hp=100,mana=100,goldCount=0,level=1,xp=0,xpNext=30,realmNames=['练气','筑基','金丹','元婴','化神','合道','渡劫','大乘'],spiritRoot='木灵根',activeTechnique='长春诀',weapon={name:'旧铁剑',damage:1,icon:'⚔️'},jumpY=0,jumpVelocity=0,jumpCooldown=0,dodgeVX=0,dodgeVZ=0,dodgeInvuln=0,equipment={armor:'粗布护衣',defense:0},quest={kills:0,goal:5,reward:80,claimed:false},items=[{name:'旧铁剑',icon:'⚔️',qty:1},{name:'治疗药水',icon:'🧪',qty:3}],joy={x:0,y:0},moving=false,combo=0,attackT=0,dodgeT=0,skillT=0,camYaw=0 ,last=performance.now();
+const drops=[];let px=0,pz=5,face=0,hp=100,mana=100,goldCount=0,level=1,xp=0,xpNext=30,realmNames=['练气','筑基','金丹','元婴','化神','合道','渡劫','大乘'],spiritRoot='木灵根',activeTechnique='长春诀',weapon={name:'旧铁剑',damage:1,icon:'⚔️'},jumpY=0,jumpVelocity=0,jumpCooldown=0,dodgeVX=0,dodgeVZ=0,dodgeInvuln=0,equipment={armor:'粗布护衣',defense:0},quest={kills:0,goal:5,reward:80,claimed:false},items=[{name:'旧铁剑',icon:'⚔️',qty:1},{name:'回春灵药',icon:'🧪',qty:3}],joy={x:0,y:0},moving=false,combo=0,attackT=0,dodgeT=0,skillT=0,camYaw=0 ,last=performance.now();
 function say(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;if(el._hideTimer)clearTimeout(el._hideTimer);el._hideTimer=setTimeout(()=>{el.style.opacity=0},1100)}
 rebuildWeaponModel();
 function updateHUD(){document.getElementById('hpbar').style.width=hp+'%';document.getElementById('mpbar').style.width=mana+'%';const realm=realmNames[Math.min(7,Math.floor((level-1)/9))],layer=(level-1)%9+1;document.getElementById('stats').textContent=realm+layer+'层 · Lv.'+level+'　生命 '+hp+'/100　法力 '+Math.floor(mana)+'　金币 '+goldCount}
@@ -432,7 +432,7 @@ function doAttack(){
 function doSkill(){if(mana<25||skillT>0)return say('法力不足或技能冷却');mana-=25;skillT=3;const techniqueColor=activeTechnique==='烈焰诀'?0xff783d:activeTechnique==='寒霜诀'?0x72dfff:0x65c9ff;const techniquePower=activeTechnique==='烈焰诀'?2:activeTechnique==='寒霜诀'?1:0;const vfx=new THREE.Mesh(new THREE.TorusGeometry(2.5,.12,8,48),new THREE.MeshBasicMaterial({color:techniqueColor,transparent:true,opacity:.9}));vfx.rotation.x=Math.PI/2;vfx.position.set(hero.position.x,.35,hero.position.z);scene.add(vfx);let t=0;const anim=()=>{t+=.08;vfx.scale.setScalar(1+t);vfx.material.opacity=Math.max(0,1-t/1.8);if(t<1.8)requestAnimationFrame(anim);else scene.remove(vfx)};anim();for(const e of [...enemies])if(e.position.distanceTo(hero.position)<5)damageEnemy(e,weapon.damage+1+techniquePower);updateHUD();say('功法技能：'+activeTechnique)}
 function doDodge(){if(dodgeT>0)return;playCombatClip(/dodge|roll/i,.55);dodgeT=.42;dodgeInvuln=.42;const dash=12;dodgeVX=Math.sin(face)*dash;dodgeVZ=Math.cos(face)*dash;say('闪避')}
 function doJump(){if(jumpY>.02||jumpCooldown>0)return;playCombatClip(/jump/i,.65);jumpVelocity=7.2;jumpCooldown=.25;say('跳跃')}
-function doPotion(){const p=items.find(x=>x.name==='治疗药水'&&x.qty>0);if(!p)return say('没有治疗药水');p.qty--;hp=Math.min(100,hp+35);say('恢复生命');updateHUD()}
+function doPotion(){const p=items.find(x=>x.name==='回春灵药'&&x.qty>0);if(!p)return say('没有回春灵药');p.qty--;hp=Math.min(100,hp+35);say('恢复生命');updateHUD()}
 function update(dt,t){const realDt=dt;if(hitStopTimer>0){hitStopTimer=Math.max(0,hitStopTimer-realDt);dt=0}cameraTrauma=Math.max(0,cameraTrauma-realDt*1.75);moving=Math.hypot(joy.x,joy.y)>.08;let dx=joy.x,dy=joy.y;
 if(physicsReady&&heroBody){
  const speed=5.5,wx=dx*Math.cos(camYaw)+dy*Math.sin(camYaw),wz=dy*Math.cos(camYaw)-dx*Math.sin(camYaw);
@@ -491,8 +491,8 @@ gameCanvas.addEventListener('pointerup',endCameraPointer);
 gameCanvas.addEventListener('pointercancel',endCameraPointer);
 gameCanvas.addEventListener('lostpointercapture',endCameraPointer);
 
-document.getElementById('startGame').onclick=()=>{document.body.classList.remove('menu-open');document.getElementById('mainMenu').style.display='none';say('欢迎来到迷雾林地')};
-document.getElementById('continueGame').onclick=()=>{try{const saved=localStorage.getItem('mijing-three-save');if(saved){const s=JSON.parse(saved);px=s.px||0;pz=s.pz||0;hero.position.set(px,0,pz);hp=s.hp??100;mana=s.mana??100;goldCount=s.goldCount||0;items=s.items||items;weapon=s.weapon||weapon;equipment=s.equipment||equipment;quest=s.quest||quest;level=s.level||1;xp=s.xp||0;xpNext=s.xpNext||30;spiritRoot=s.spiritRoot||'木灵根';activeTechnique=s.activeTechnique||'长春诀';rebuildWeaponModel();updateHUD();say('已读取本地冒险进度')}else say('暂无存档，将开始新冒险')}catch(e){say('存档读取失败')}document.body.classList.remove('menu-open');document.getElementById('mainMenu').style.display='none'};
+document.getElementById('startGame').onclick=()=>{document.body.classList.remove('menu-open');document.getElementById('mainMenu').style.display='none';say('欢迎来到寻道长生 · 迷雾林海')};
+document.getElementById('continueGame').onclick=()=>{try{const saved=localStorage.getItem('mijing-three-save');if(saved){const s=JSON.parse(saved);px=s.px||0;pz=s.pz||0;hero.position.set(px,0,pz);hp=s.hp??100;mana=s.mana??100;goldCount=s.goldCount||0;items=s.items||items;weapon=s.weapon||weapon;equipment=s.equipment||equipment;quest=s.quest||quest;level=s.level||1;xp=s.xp||0;xpNext=s.xpNext||30;spiritRoot=s.spiritRoot||'木灵根';activeTechnique=s.activeTechnique||'长春诀';rebuildWeaponModel();updateHUD();say('已读取本地冒险进度')}else say('暂无存档，将开始新的修行')}catch(e){say('存档读取失败')}document.body.classList.remove('menu-open');document.getElementById('mainMenu').style.display='none'};
 document.body.classList.add('menu-open');
 document.getElementById('attack').onpointerdown=doAttack;document.getElementById('skill').onpointerdown=doSkill;document.getElementById('dodge').onpointerdown=doDodge;document.getElementById('jump').onpointerdown=doJump;document.getElementById('target').onpointerdown=cycleTarget;document.getElementById('potion').onpointerdown=doPotion;
 document.getElementById('inventory').onclick=()=>showPanel('背包',items.map(x=>'<div class="item">'+x.icon+' <b>'+x.name+'</b> ×'+x.qty+'</div>').join('')+'<p>金币：'+goldCount+'</p><p>当前武器：'+weapon.name+'</p>');
