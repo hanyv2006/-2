@@ -1,26 +1,21 @@
-# 秘境猎宝 · 横屏动作版 v1.6.0
+# 秘境猎宝 · 横屏动作版 v1.7.0
 
-正式在线入口：https://hanyv2006.github.io/-2/
+在线入口：https://hanyv2006.github.io/-2/
 
-## v1.6.0 本轮更新
-- 新增独立主界面，主界面直接显示当前版本 v1.6.0。
-- 新增“开始探索”和“继续冒险”入口；继续冒险读取浏览器本地存档。
-- 主角改用 Quaternius Universal Base Characters 衍生的 CC0 GLB 人物模型。
-- 接入 KinemIQ / Quaternius Universal Animation Library 的 CC0 动作包加载器，尝试匹配行走、奔跑、剑击、闪避、跳跃、受击动作；若骨骼不匹配则保留原有动作/兼容显示。
-- 地图加入 Poly Haven Forest Ground 01 地表 PBR 纹理加载。
-- 地图散布 Kenney CC0 松树、橡树与大型岩石 GLB 资源。
-- 普通攻击增加更长剑气轨迹、更多粒子，并随烈焰诀/寒霜诀切换颜色。
-- 保留 v1.5.0 锁定目标、金色锁定环和目标血量显示。
+## v1.7.0 更新
+- 降低跑步循环频率：程序化腿部摆动频率下调、幅度从 0.48 降至 0.34；跑步骨骼动画 timeScale 调整至 0.66，走路调整至 0.82，并增加动作交叉淡入。
+- 接入 Kenney Particle Pack 来源的 slash_02、spark_04、star_07 透明粒子纹理（通过公开 GitHub 镜像加载）。
+- 普通攻击加入纹理剑气、增强命中火花和目标命中闪光。
+- 怪物受击加入风格化红色粒子溅射和短暂地面痕迹；重击粒子数量更高。
+- 版本号更新为 v1.7.0，主界面/战斗 HUD/右下角版本标识保持同步。
 
-## 素材来源与许可
-- 人物模型：Quaternius Universal Base Characters，CC0 1.0。参考：https://quaternius.com/packs/universalbasecharacters
-- 动作：KinemIQ Free Game Animations / Quaternius Universal Animation Library，CC0 1.0。https://github.com/Kinemiq/free-game-animations
-- 森林地表：Poly Haven Forest Ground 01，CC0。https://polyhaven.com/a/forrest_ground_01
-- 树木与岩石：Kenney Nature Kit，经 https://github.com/syuhei176/ai-game-assets 提供 GLB 版本，CC0。
-- 渲染引擎：Three.js 0.180.0。
+## 本轮使用的公开资源
+- Kenney Particle Pack，CC0 1.0：https://kenney.nl/assets/particle-pack
+- 可复核纹理镜像及来源说明：https://github.com/euuuuuuan/hollowmere-public/blob/main/public/textures/fx/PROVENANCE.md
+- 具体文件：slash_02.png、spark_04.png、star_07.png。
 
-## 操作
-- 左下摇杆移动；右侧场景拖动旋转镜头。
-- 右侧按钮：攻击、技能、闪避、跳跃、锁定、药水。
-- 顶部：背包、地图、存档、画质、装备、任务、修炼、功法。
-- 主界面“继续冒险”读取本地浏览器存档。
+## 下一步建议
+- 建立完整的攻击动作状态机：轻击三连、重击蓄力、闪避取消、受击硬直。
+- 对齐攻击判定帧与命中停顿（hit-stop），加入镜头震动和音效层次。
+- 优化移动动画的根骨骼速度与角色移动速度同步，检查不同帧率下的动作频率。
+- 将 VFX 纹理下载并纳入仓库本地 assets，避免运行时依赖第三方镜像。
