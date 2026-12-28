@@ -1,6 +1,6 @@
-<!-- v078/100: Harden every attack-duration read against incomplete animation state; retain restored character and combo poses. -->
+<!-- v079/100: Show validated skinned humanoid rig and fitted robe; attach sword to animated right hand with safe fallback. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v078/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v079/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -2006,7 +2006,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      rig.rotation.y=Math.PI;
      const bounds=new THREE.Box3().setFromObject(rig),height=Math.max(.001,bounds.max.y-bounds.min.y),fit=1.82/height;
      rig.scale.setScalar(fit);rig.position.y=-bounds.min.y*fit;
-     const bones=new Set();rig.traverse(o=>{if(o.isBone)bones.add(o.name)});
+     let visibleMeshCount=0,skinnedMeshCount=0;const bones=new Set();rig.traverse(o=>{if(o.isBone)bones.add(o.name);if(o.isMesh&&o.geometry&&o.material){visibleMeshCount++;if(o.isSkinnedMesh)skinnedMeshCount++}});if(!visibleMeshCount||!skinnedMeshCount)throw new Error('人物基础模型缺少可见蒙皮网格：mesh='+visibleMeshCount+', skinned='+skinnedMeshCount);
      const clips={walk:walk.animations[0],jog:jog.animations[0],idle:idle.animations[0],attack:attack.animations[0]};
      // v072: lightweight foot planting on imported ankle/foot bones.
      footPlanters=[];rig.traverse(o=>{if(!o.isBone||!/foot|ankle/i.test(o.name)||/toe/i.test(o.name))return;const side=/(right|_r|r$)/i.test(o.name)?1:/(left|_l|l$)/i.test(o.name)?-1:0;if(side)footPlanters.push({bone:o,side,basePosition:o.position.clone(),planted:false,x:0,z:0,correction:new THREE.Vector3()})});
@@ -2065,8 +2065,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 
      cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
      for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);if(name==='attack'){cc0Actions[name].setLoop(THREE.LoopOnce,1);cc0Actions[name].clampWhenFinished=true}else cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
-     for(let i=0;i<3;i++){for(const prefix of ['attack','cast']){const clip=clips.attack.clone();clip.name=prefix+i;for(const track of clip.tracks){if(!track.name.endsWith('.quaternion'))continue;const q=new THREE.Quaternion(),base=new THREE.Quaternion(),offset=new THREE.Quaternion(),axes=[new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0)],axis=axes[i];base.fromArray(track.values,0);for(let k=0;k<track.times.length;k++){const p=track.times[k]/Math.max(.001,clip.duration),w=Math.sin(p*Math.PI);q.fromArray(track.values,k*4);q.slerp(base,.34).normalize();const name=track.name.toLowerCase(),shoulder=name.includes('upperarm')||name.includes('clavicle'),elbow=name.includes('lowerarm')||name.includes('hand_'),torso=name.includes('spine');if(shoulder||elbow||torso){const shoulderAmp=[.20,-.17,.22][i],elbowAmp=[-.16,.24,-.13][i],torsoAmp=[.055,-.095,.13][i],amp=(shoulder?shoulderAmp:elbow?elbowAmp:torsoAmp)*(prefix==='cast'?.58:1);offset.setFromAxisAngle(axis,w*amp);q.multiply(offset).normalize()}q.toArray(track.values,k*4)}}const action=cc0Mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;cc0Actions[prefix+i]=action}}cc0Actions.idle.play();cc0Active='idle';rig.visible=false;originalRig.visible=true;window.wardrobeScene.visible=false;weaponHand=null;
-     weaponHand=rig.getObjectByName('hand_r');
+     for(let i=0;i<3;i++){for(const prefix of ['attack','cast']){const clip=clips.attack.clone();clip.name=prefix+i;for(const track of clip.tracks){if(!track.name.endsWith('.quaternion'))continue;const q=new THREE.Quaternion(),base=new THREE.Quaternion(),offset=new THREE.Quaternion(),axes=[new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0)],axis=axes[i];base.fromArray(track.values,0);for(let k=0;k<track.times.length;k++){const p=track.times[k]/Math.max(.001,clip.duration),w=Math.sin(p*Math.PI);q.fromArray(track.values,k*4);q.slerp(base,.34).normalize();const name=track.name.toLowerCase(),shoulder=name.includes('upperarm')||name.includes('clavicle'),elbow=name.includes('lowerarm')||name.includes('hand_'),torso=name.includes('spine');if(shoulder||elbow||torso){const shoulderAmp=[.20,-.17,.22][i],elbowAmp=[-.16,.24,-.13][i],torsoAmp=[.055,-.095,.13][i],amp=(shoulder?shoulderAmp:elbow?elbowAmp:torsoAmp)*(prefix==='cast'?.58:1);offset.setFromAxisAngle(axis,w*amp);q.multiply(offset).normalize()}q.toArray(track.values,k*4)}}const action=cc0Mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;cc0Actions[prefix+i]=action}}cc0Actions.idle.play();cc0Active='idle';weaponHand=rig.getObjectByName('hand_r');if(!weaponHand)throw new Error('新人物模型缺少右手武器挂点');weaponHand.attach(originalSword);originalSword.position.set(.025,-.025,.04);originalSword.rotation.set(0,0,-.20);originalSword.visible=true;rig.visible=true;originalRig.visible=false;window.wardrobeScene.visible=true;
      const weaponHolder=new THREE.Group();weaponHolder.name='animated-right-hand-weapon-holder';scene.add(weaponHolder);
      originalRig.add(originalSword);originalSword.position.set(.29,.96,.02);originalSword.rotation.set(0,0,-.20);originalSword.scale.setScalar(1);weaponHolder.visible=false;
      const trailMax=18,trailPositions=new Float32Array(trailMax*2*3),trailGeometry=new THREE.BufferGeometry(),trailIndices=[];for(let i=0;i<trailMax-1;i++){const a=i*2,b=a+1,c=a+2,d=a+3;trailIndices.push(a,b,c,b,d,c)}trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3));trailGeometry.setIndex(trailIndices);trailGeometry.setDrawRange(0,0);
@@ -2121,4 +2120,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v078/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v079/100</div></body></html>
