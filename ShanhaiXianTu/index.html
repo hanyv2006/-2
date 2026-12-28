@@ -1,6 +1,6 @@
-<!-- v037/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v038/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v037/100 Three.js 全场景接管</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v038/100 Three.js 场景回退保护</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1917,7 +1917,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    },
    render:function(){resize();renderer.render(scene,cam)}
   };
-  badge.textContent='Three.js · WebGL 2.0 全场景渲染已接管';canvas.style.visibility='hidden';
+  if(terrainTransferStatus==='ready'){badge.textContent='Three.js · WebGL 2.0 全场景渲染已接管';canvas.style.visibility='hidden'}else{badge.textContent='Three.js · WebGL 2.0 兼容渲染中（地形回退）';console.warn('Three.js terrain transfer unavailable; legacy canvas kept visible')}
  }catch(e){badge.textContent='Three.js 初始化失败 · 使用原版角色';console.error(e)}};
  script.onerror=()=>{badge.textContent='Three.js CDN 加载失败 · 使用原版角色'};
  document.head.appendChild(script);
@@ -1926,4 +1926,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v037/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v038/100</div></body></html>
