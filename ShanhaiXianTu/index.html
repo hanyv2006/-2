@@ -1,6 +1,6 @@
-<!-- v091/100: Remove entire legacy B18 player renderer; give the GLB sword self-contained materials. -->
+<!-- v092/100: Strict quality-only actors; clip donor garment in rig space and rebuild fitted black robe. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v091/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v092/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1212,36 +1212,7 @@ function drawGuardGlow(p,d){if(time-player.guardSince>.20)return;let a=add(p,mul
 const groundRingBuffer=gl.createBuffer();
 function groundRing(x,z,r,c,alpha){if(window.sxThreeMigration?.ready){window.sxThreeMigration.groundRing(x,z,r,c,alpha);return}let data=[];for(let i=0;i<36;i++){let a=i/36*Math.PI*2,b=(i+1)/36*Math.PI*2;let P=(t,s)=>{let X=x+Math.cos(t)*s,Z=z+Math.sin(t)*s;return [X,Math.max(.01,ground(X,Z))+.055,Z]};for(const p of [P(a,r),P(b,r),P(b,r-.055),P(a,r),P(b,r-.055),P(a,r-.055)])data.push(...p,...c)}gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(locLit,0);gl.uniform1f(locAlpha,alpha);gl.uniformMatrix4fv(locM,false,vp);gl.disableVertexAttribArray(locN);gl.bindBuffer(gl.ARRAY_BUFFER,groundRingBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(locP);gl.vertexAttribPointer(locP,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(locC);gl.vertexAttribPointer(locC,3,gl.FLOAT,false,24,12);gl.drawArrays(gl.TRIANGLES,0,data.length/6);gl.depthMask(true);gl.disable(gl.BLEND)}
 
-// Tapered polygonal ears, muzzle and tufts give the beast a canine silhouette.
-const beastEar=ringMesh([[-1,1,.72],[-.45,.86,.54],[.25,.48,.33],[1,.035,.025]],8);
-const beastMuzzle=ringMesh([[-1,1,1],[-.25,.78,.85],[.65,.57,.64],[1,.52,.60]],10);
-function drawWolf(e,isPet=false){
- let a=e.attack>=0?e.attack:-1,leap=a>=0?Math.sin(clamp((a-.27)/.38,0,1)*Math.PI):0,death=!e.alive&&!isPet?1-e.death/.75:0;
- let gait=e.gait||0,bob=Math.abs(Math.sin(e.phase||0))*gait*.028,lunge=leap*.38,wind=a>=0&&a<.27?Math.sin(a/.27*Math.PI/2):0;
- let y=floorOf(e)+bob+leap*.18-wind*.065,roll=death*1.46,ax=axes(e.yaw),xRot=add(mul(ax[0],Math.cos(roll)),mul(ax[1],Math.sin(roll))),yRot=add(mul(ax[0],-Math.sin(roll)),mul(ax[1],Math.cos(roll))),rot=[xRot,yRot,ax[2]];
- const scale=e.scale||1;const W=p=>add([e.x,y+death*.24,e.z],mul(add(add(mul(xRot,p[0]),mul(yRot,p[1])),mul(ax[2],p[2]-lunge)),scale));
- const fur=e.hit>0?[.63,.26,.17]:isPet?[.30,.43,.32]:e.color||[.20,.27,.21],dark=[.095,.15,.12],light=isPet?[.48,.62,.46]:[.38,.43,.34],back=[.13,.20,.16],eye=isPet?[.66,1,.40]:[1,.38,.12];
- const E=(p,s,c)=>drawMesh(sphere,W(p),mul(s,scale),c,rot),S=(p,q,r1,r2,c,m=sphere)=>segment(W(p),W(q),r1*scale,r2*scale,c,m);
- E([0,.65,.01],[.235,.255,.56],fur);E([0,.72,-.31],[.29,.35,.33],fur);E([0,.63,.41],[.235,.25,.25],fur);
- E([0,.84,-.04],[.18,.13,.49],back);E([0,.49,-.22],[.19,.16,.30],light);
- let h=.94-wind*.12+leap*.05;
- S([0,.71,-.30],[0,h,-.65],.24,.25,fur);E([0,h-.12,-.47],[.18,.21,.27],light);
- E([0,h,-.64],[.225,.22,.25],fur);S([0,h-.05,-.72],[0,h-.10,-1.075],.15,.145,light,beastMuzzle);
- E([0,h-.10,-1.07],[.085,.064,.055],dark);E([0,h-.18,-.90],[.105,.05,.16],dark);
- for(let side of [-1,1]){
-  S([side*.15,h+.12,-.60],[side*.21,h+.38,-.57],.105,.077,back,beastEar);
-  S([side*.16,h+.14,-.65],[side*.205,h+.34,-.625],.060,.042,light,beastEar);
-  E([side*.171,h+.035,-.807],[.042,.036,.057],dark);E([side*.183,h+.039,-.83],[.025,.019,.031],eye);
-  S([side*.16,h-.065,-.57],[side*.24,h-.15,-.44],.09,.10,light,beastEar);
-  for(let front of [-1,1]){
-   let w=Math.sin((e.phase||0)+((side===front)?0:Math.PI))*gait,hip=[side*.19,front===-1?.65:.60,front===-1?-.34:.40];
-   let knee=[side*.20,.31,hip[2]+(front===-1?.035:-.14)-w*.11+leap*front*.11],foot=[side*.20,.095+Math.max(0,w)*.09+leap*.13,hip[2]+w*.18+leap*front*.25];
-   S(hip,knee,front===1?.105:.083,.105,fur);S(knee,foot,.054,.059,back);E([foot[0],foot[1]-.024,foot[2]-.035],[.075,.055,.101],dark);
-  }
- }
- let wag=Math.sin(time*3.8)*.14;
- S([0,.69,.53],[wag,.52,.91],.115,.105,fur);S([wag,.52,.91],[wag*1.6,.46,1.22],.085,.079,back);S([wag*1.6,.46,1.22],[wag*1.9,.55,1.40],.052,.05,light,beastEar);
-}
+// Strict quality mode: legacy low-detail wolf and pet renderer removed.
 const shadowBuffers=Array.from({length:6},()=>gl.createBuffer());
 function contactShadow(o,rx,rz,air=0){if(window.sxThreeMigration?.ready){window.sxThreeMigration.contactShadow(o,rx,rz,air);return}
  let c=[.075,.14,.115],data=[],x=o.x,z=o.z;
@@ -1499,31 +1470,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    worldActors.add(group);resourceActors.set(r,group);
   }
   resources.forEach(makeResourceActor);
-  function makeNpcActor(n){
-   const group=new THREE.Group();group.name='three-npc-'+(n.id||n.name||'villager');
-   const roof=n.s&&Array.isArray(n.s.roof)?new THREE.Color(...n.s.roof):new THREE.Color(.20,.34,.32);
-   const robeMat=new THREE.MeshStandardMaterial({color:roof,roughness:.88});
-   const trimMat=new THREE.MeshStandardMaterial({color:0xc4a568,metalness:.24,roughness:.56});
-   const skinMat=new THREE.MeshStandardMaterial({color:0xd7ae8b,roughness:.92});
-   const hairMat=new THREE.MeshStandardMaterial({color:0x211d20,roughness:.95});
-   const geo=new THREE.SphereGeometry(1,14,10);
-   function ell(parent,mat,pos,scale){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m}
-   const robe=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,1.08,12,1),robeMat);robe.position.y=.75;group.add(robe);
-   const inner=new THREE.Mesh(new THREE.BoxGeometry(.12,.86,.035),hairMat);inner.position.set(0,.77,.23);group.add(inner);
-   const belt=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.075,16),trimMat);belt.position.y=.86;group.add(belt);
-   ell(group,skinMat,[0,1.48,.01],[.15,.19,.145]);
-   ell(group,hairMat,[0,1.64,-.01],[.17,.105,.16]);
-   ell(group,trimMat,[0,1.56,.115],[.16,.035,.045]);
-   const arms=[];
-   for(const side of [-1,1]){
-    const arm=new THREE.Group();arm.position.set(side*.25,1.23,0);group.add(arm);
-    const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,.43,10),robeMat);sleeve.position.y=-.20;arm.add(sleeve);
-    ell(arm,skinMat,[0,-.44,.02],[.05,.06,.05]);arms.push({side,arm});
-    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.32,10),hairMat);leg.position.set(side*.13,.19,0);group.add(leg);
-   }
-   worldActors.add(group);npcActors.set(n,{group,arms});return npcActors.get(n);
-  }
-  villagers.forEach(makeNpcActor);
+  // Strict quality mode: procedural low-detail NPC stand-ins are not instantiated.
   // Single-player-model architecture: no procedural/legacy player rig is constructed.
   // The imported skinned GLB is the only player body. The sword is an independent prop attached to hand_r.
   // Legacy player-only materials removed; NPC and weapon materials are initialized locally.
@@ -1543,81 +1490,8 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   function part(parent,name,geo,material,pos,scale){
    const mesh=new THREE.Mesh(geo,material);mesh.name=name;mesh.position.set(...pos);if(scale)mesh.scale.set(...scale);mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);return mesh;
   }
-  // Three.js wolf rigs: reusable geometry/materials, one lightweight rig per live beast.
-  function legacyGeometry(source){
-   if(!source||!source.data)return null;const raw=source.data,pos=new Float32Array(raw.length/2),nor=new Float32Array(raw.length/2);
-   for(let i=0,j=0;i<raw.length;i+=6,j+=3){pos[j]=raw[i];pos[j+1]=raw[i+1];pos[j+2]=raw[i+2];nor[j]=raw[i+3];nor[j+1]=raw[i+4];nor[j+2]=raw[i+5]}
-   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));return g;
-  }
-  const wolfGeo={ear:legacyGeometry(beastEar),muzzle:legacyGeometry(beastMuzzle)};
-  const wolfSphere=new THREE.SphereGeometry(1,18,14),wolfCone=new THREE.ConeGeometry(1,.34,10);
-  const wolfRigs=new Map();
-  function rgbColor(c){return new THREE.Color().setRGB(c[0],c[1],c[2])}
-  function wolfMat(c,rough=.88,metal=0){return new THREE.MeshStandardMaterial({color:rgbColor(c),roughness:rough,metalness:metal})}
-  function wolfPiece(parent,name,geo,material,pos,scale){
-   const m=new THREE.Mesh(geo,material);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=false;m.receiveShadow=false;parent.add(m);return m;
-  }
-  function makeWolfRig(e,isPet=false){
-   const rootWolf=new THREE.Group();rootWolf.name=(isPet?'pet-':'beast-')+e.id;scene.add(rootWolf);
-   const fur=wolfMat(isPet?[.30,.43,.32]:(e.color||[.20,.27,.21])),darkFur=wolfMat([.095,.15,.12]),lightFur=wolfMat(isPet?[.48,.62,.46]:[.38,.43,.34]),backFur=wolfMat([.13,.20,.16]),eyeMat=new THREE.MeshStandardMaterial({color:isPet?0x9cff62:0xff6a20,emissive:isPet?0x326b16:0x8c2107,emissiveIntensity:.7,roughness:.3});
-   const body=new THREE.Group();body.name='body';rootWolf.add(body);
-   wolfPiece(body,'ribcage',wolfSphere,fur,[0,.65,.01],[.235,.255,.56]);
-   wolfPiece(body,'haunches',wolfSphere,fur,[0,.72,-.31],[.29,.35,.33]);
-   wolfPiece(body,'chest',wolfSphere,fur,[0,.63,.41],[.235,.25,.25]);
-   wolfPiece(body,'spine',wolfSphere,backFur,[0,.84,-.04],[.18,.13,.49]);
-   wolfPiece(body,'belly',wolfSphere,lightFur,[0,.49,-.22],[.19,.16,.30]);
-   const neck=new THREE.Group();neck.name='neck-head';neck.position.set(0,.80,-.36);body.add(neck);
-   wolfPiece(neck,'neck-muscle',wolfSphere,fur,[0,.10,-.18],[.24,.26,.34]);
-   wolfPiece(neck,'cheek',wolfSphere,lightFur,[0,.15,-.34],[.19,.20,.25]);
-   wolfPiece(neck,'skull',wolfSphere,fur,[0,.26,-.50],[.225,.22,.25]);
-   const muzzleMesh=wolfPiece(neck,'muzzle',wolfGeo.muzzle||wolfSphere,lightFur,[0,.15,-.72],[.15,.105,.27]);muzzleMesh.rotation.x=-Math.PI/2;
-   wolfPiece(neck,'nose',wolfSphere,darkFur,[0,.16,-.965],[.085,.064,.055]);
-   wolfPiece(neck,'jaw',wolfSphere,darkFur,[0,.07,-.82],[.105,.05,.16]);
-   const ears=[];
-   for(const side of [-1,1]){
-    const ear=new THREE.Group();ear.position.set(side*.15,.39,-.47);ear.rotation.z=-side*.13;neck.add(ear);
-    wolfPiece(ear,'ear',wolfGeo.ear||wolfCone,backFur,[0,.13,0],[.105,.24,.085]);
-    wolfPiece(ear,'ear-inner',wolfCone,lightFur,[0,.135,-.012],[.055,.17,.045]);
-    ears.push(ear);
-    wolfPiece(neck,'eye-socket',wolfSphere,darkFur,[side*.171,.19,-.667],[.043,.036,.057]);
-    wolfPiece(neck,'eye-glow',wolfSphere,eyeMat,[side*.183,.194,-.69],[.025,.019,.031]);
-    wolfPiece(neck,'brow',wolfSphere,backFur,[side*.20,.255,-.64],[.065,.035,.09]);
-   }
-   const legs=[];
-   for(const side of [-1,1])for(const front of [-1,1]){
-    const hip=new THREE.Group();hip.position.set(side*.19,front===-1?.65:.60,front===-1?-.34:.40);hip.name=(front===-1?'front':'rear')+'-leg-'+side;body.add(hip);
-    wolfPiece(hip,'upper-leg',wolfSphere,fur,[0,-.13,0],[.105,.22,.115]);
-    const lower=new THREE.Group();lower.position.set(0,-.25,.015);hip.add(lower);
-    wolfPiece(lower,'lower-leg',wolfSphere,backFur,[0,-.11,0],[.064,.16,.068]);
-    wolfPiece(lower,'paw',wolfSphere,darkFur,[0,-.22,-.045],[.078,.055,.101]);
-    legs.push({side,front,hip,lower});
-   }
-   const tail=new THREE.Group();tail.position.set(0,.69,.50);body.add(tail);
-   wolfPiece(tail,'tail-base',wolfSphere,fur,[0,-.08,.19],[.115,.115,.29]);
-   const tailTip=new THREE.Group();tailTip.position.set(0,-.13,.39);tail.add(tailTip);
-   wolfPiece(tailTip,'tail-tip',wolfSphere,backFur,[0,-.02,.14],[.075,.078,.22]);
-   wolfPiece(tailTip,'tail-light',wolfSphere,lightFur,[0,.045,.30],[.052,.05,.10]);
-   wolfRigs.set(e,{root:rootWolf,body,neck,ears,legs,tail,tailTip,isPet});
-   return wolfRigs.get(e);
-  }
-  function syncWolfRig(e,isPet=false){
-   let rig=wolfRigs.get(e);if(!rig)rig=makeWolfRig(e,isPet);
-   const gait=e.gait||0,ph=e.phase||phase,attack=e.attack>=0?e.attack:-1;
-   const leap=attack>=0?Math.sin(clamp((attack-.27)/.38,0,1)*Math.PI):0;
-   const wind=attack>=0&&attack<.27?Math.sin(attack/.27*Math.PI/2):0;
-   const death=!e.alive&&!isPet?1-e.death/.75:0;
-   rig.root.visible=isPet||e.alive||e.death>0;
-   rig.root.position.set(e.x,floorOf(e)+Math.abs(Math.sin(ph))*gait*.028+leap*.18-wind*.065+death*.24,e.z);
-   rig.root.rotation.set(0,e.yaw,death*1.46);
-   const hitPulse=clamp(e.hit||0,0,.26)/.26;rig.root.scale.setScalar((e.scale||1)*(1+hitPulse*.055));rig.body.rotation.x=hitPulse*.10;rig.body.position.y=.65+hitPulse*.035;
-   rig.body.position.z=-leap*.38;
-   rig.neck.rotation.x=wind*.16-leap*.22;
-   rig.ears.forEach((ear,i)=>{ear.rotation.z=(i?-.13:.13)+Math.sin(ph*.7+i)*.025});
-   rig.legs.forEach(o=>{const swing=Math.sin(ph+(o.side===o.front?0:Math.PI))*gait*.42;o.hip.rotation.x=swing+(leap&&o.front?-.30:0);o.lower.rotation.x=Math.max(0,-swing)*.65+(leap?.18:0)});
-   rig.tail.rotation.x=Math.sin(time*3.8)*.18;rig.tail.rotation.z=Math.sin(time*2.8)*.12;
-   rig.tailTip.rotation.x=Math.sin(time*4.4+.7)*.20;
-  }
-  function syncAllWolves(){for(const e of enemies)if(e.alive||e.death>0)syncWolfRig(e,false);if(pet)syncWolfRig(pet,true)}
+  // Strict quality mode: procedural low-detail wolf/pet stand-ins are disabled.
+  function syncAllWolves(){}
   // Legacy primitive player torso/limbs removed; NPC and enemy primitives remain independent.
 
   let phase=0,attackPhase=0,wasAttacking=false,hitPulse=0,lastW=0,lastH=0;
@@ -1749,9 +1623,28 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      const bounds=new THREE.Box3().setFromObject(rig),height=Math.max(.001,bounds.max.y-bounds.min.y),fit=1.82/height;
      rig.scale.setScalar(fit);rig.position.y=-bounds.min.y*fit;
      let visibleMeshCount=0,skinnedMeshCount=0;const bones=new Set(),bodyMeshes=[];rig.traverse(o=>{if(o.isBone)bones.add(o.name);if(o.isMesh&&o.geometry&&o.material){visibleMeshCount++;if(o.isSkinnedMesh){skinnedMeshCount++;bodyMeshes.push(o)}}});if(!visibleMeshCount||!skinnedMeshCount)throw new Error('人物基础模型缺少可见蒙皮网格：mesh='+visibleMeshCount+', skinned='+skinnedMeshCount);
-     // Donor GLB has an oversized white lower garment. Keep upper skinned body triangles only,
-     // then replace the old lower garment with a pelvis-bone-attached dark robe skirt.
-     let removedLowerTriangles=0;for(const mesh of bodyMeshes){const geo=mesh.geometry,index=geo.index,pos=geo.attributes.position;if(!index||!pos)throw new Error('人物蒙皮网格缺少索引或位置属性，无法安全替换旧裙摆');const src=index.array,kept=[];for(let k=0;k+2<src.length;k+=3){const a=src[k],b=src[k+1],c=src[k+2],cy=(pos.getY(a)+pos.getY(b)+pos.getY(c))/3;if(cy>=.88)kept.push(a,b,c);else removedLowerTriangles++}if(!kept.length)throw new Error('人物腰部裁剪结果为空');geo.setIndex(kept);geo.computeBoundingSphere();mesh.frustumCulled=false}if(!removedLowerTriangles)throw new Error('未找到需要替换的旧白色裙摆三角面');
+     // Strict waist cut in the character root's coordinate space. Donor clothing is split across
+     // meshes with different local transforms; clipping raw geometry Y caused the white balloon skirt.
+     rig.updateMatrixWorld(true);
+     const pelvisForCut=rig.getObjectByName('pelvis');if(!pelvisForCut)throw new Error('人物骨架缺少 pelvis，无法安全裁剪原下装');
+     const pelvisWorld=new THREE.Vector3();pelvisForCut.getWorldPosition(pelvisWorld);rig.worldToLocal(pelvisWorld);
+     const waistCutY=pelvisWorld.y-.045,rigWorldInverse=rig.matrixWorld.clone().invert();
+     let removedLowerTriangles=0,keptUpperTriangles=0,hiddenLowerMeshes=0;
+     const trimMeshes=[];rig.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position)trimMeshes.push(o)});
+     const triA=new THREE.Vector3(),triB=new THREE.Vector3(),triC=new THREE.Vector3();
+     for(const mesh of trimMeshes){
+      const geo=mesh.geometry,pos=geo.attributes.position,src=geo.index?geo.index.array:null;
+      const ids=src?Array.from(src):Array.from({length:pos.count},(_,i)=>i),kept=[];
+      mesh.updateWorldMatrix(true,false);
+      const toRoot=(id,out)=>out.fromBufferAttribute(pos,id).applyMatrix4(mesh.matrixWorld).applyMatrix4(rigWorldInverse);
+      for(let k=0;k+2<ids.length;k+=3){
+       toRoot(ids[k],triA);toRoot(ids[k+1],triB);toRoot(ids[k+2],triC);
+       if((triA.y+triB.y+triC.y)/3>=waistCutY){kept.push(ids[k],ids[k+1],ids[k+2]);keptUpperTriangles++}else removedLowerTriangles++;
+      }
+      if(kept.length){geo.setIndex(kept);geo.computeBoundingSphere();mesh.frustumCulled=false}
+      else{mesh.visible=false;hiddenLowerMeshes++}
+     }
+     if(!removedLowerTriangles||!keptUpperTriangles)throw new Error('原下装裁剪验证失败：lower='+removedLowerTriangles+', upper='+keptUpperTriangles);
      const clips={walk:walk.animations[0],jog:jog.animations[0],idle:idle.animations[0],attack:attack.animations[0]};
      // v072: lightweight foot planting on imported ankle/foot bones.
      footPlanters=[];rig.traverse(o=>{if(!o.isBone||!/foot|ankle/i.test(o.name)||/toe/i.test(o.name))return;const side=/(right|_r|r$)/i.test(o.name)?1:/(left|_l|l$)/i.test(o.name)?-1:0;if(side)footPlanters.push({bone:o,side,basePosition:o.position.clone(),planted:false,x:0,z:0,correction:new THREE.Vector3()})});
@@ -1814,7 +1707,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 
      cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
      for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);if(name==='attack'){cc0Actions[name].setLoop(THREE.LoopOnce,1);cc0Actions[name].clampWhenFinished=true}else cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
-     for(let i=0;i<3;i++){for(const prefix of ['attack','cast']){const clip=clips.attack.clone();clip.name=prefix+i;for(const track of clip.tracks){if(!track.name.endsWith('.quaternion'))continue;const q=new THREE.Quaternion(),base=new THREE.Quaternion(),offset=new THREE.Quaternion(),axes=[new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0)],axis=axes[i];base.fromArray(track.values,0);for(let k=0;k<track.times.length;k++){const p=track.times[k]/Math.max(.001,clip.duration),w=Math.sin(p*Math.PI);q.fromArray(track.values,k*4);q.slerp(base,.34).normalize();const name=track.name.toLowerCase(),shoulder=name.includes('upperarm')||name.includes('clavicle'),elbow=name.includes('lowerarm')||name.includes('hand_'),torso=name.includes('spine');if(shoulder||elbow||torso){const shoulderAmp=[.20,-.17,.22][i],elbowAmp=[-.16,.24,-.13][i],torsoAmp=[.055,-.095,.13][i],amp=(shoulder?shoulderAmp:elbow?elbowAmp:torsoAmp)*(prefix==='cast'?.58:1);offset.setFromAxisAngle(axis,w*amp);q.multiply(offset).normalize()}q.toArray(track.values,k*4)}}const action=cc0Mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;cc0Actions[prefix+i]=action}}cc0Actions.idle.play();cc0Active='idle';weaponHand=rig.getObjectByName('hand_r')||Array.from(bones).map(n=>rig.getObjectByName(n)).find(o=>o&&/hand.*r|right.*hand/i.test(o.name));if(!weaponHand)throw new Error('高精度人物缺少右手武器骨骼');weaponHand.attach(playerSword);playerSword.position.set(.015,-.025,.025);playerSword.rotation.set(0,0,-.20);playerSword.scale.setScalar(.72);playerSword.visible=true;wardrobeUpdate();rig.visible=true;window.wardrobeScene.visible=true;window.sxCharacterStatus={state:'active',model:'humanoid-base.glb',rigVisible:rig.visible,legacyPlayerRigRemoved:true,wardrobeVisible:window.wardrobeScene.visible,wardrobeParts:window.wardrobeScene.children.length+1,removedLowerTriangles,skirtAttachedTo:pelvisBone.name,weaponBone:weaponHand.name};badge.textContent='Three.js · 单一高精度人物与道袍已启用';
+     for(let i=0;i<3;i++){for(const prefix of ['attack','cast']){const clip=clips.attack.clone();clip.name=prefix+i;for(const track of clip.tracks){if(!track.name.endsWith('.quaternion'))continue;const q=new THREE.Quaternion(),base=new THREE.Quaternion(),offset=new THREE.Quaternion(),axes=[new THREE.Vector3(0,0,1),new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0)],axis=axes[i];base.fromArray(track.values,0);for(let k=0;k<track.times.length;k++){const p=track.times[k]/Math.max(.001,clip.duration),w=Math.sin(p*Math.PI);q.fromArray(track.values,k*4);q.slerp(base,.34).normalize();const name=track.name.toLowerCase(),shoulder=name.includes('upperarm')||name.includes('clavicle'),elbow=name.includes('lowerarm')||name.includes('hand_'),torso=name.includes('spine');if(shoulder||elbow||torso){const shoulderAmp=[.20,-.17,.22][i],elbowAmp=[-.16,.24,-.13][i],torsoAmp=[.055,-.095,.13][i],amp=(shoulder?shoulderAmp:elbow?elbowAmp:torsoAmp)*(prefix==='cast'?.58:1);offset.setFromAxisAngle(axis,w*amp);q.multiply(offset).normalize()}q.toArray(track.values,k*4)}}const action=cc0Mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;cc0Actions[prefix+i]=action}}cc0Actions.idle.play();cc0Active='idle';weaponHand=rig.getObjectByName('hand_r')||Array.from(bones).map(n=>rig.getObjectByName(n)).find(o=>o&&/hand.*r|right.*hand/i.test(o.name));if(!weaponHand)throw new Error('高精度人物缺少右手武器骨骼');weaponHand.attach(playerSword);playerSword.position.set(.015,-.025,.025);playerSword.rotation.set(0,0,-.20);playerSword.scale.setScalar(.72);playerSword.visible=true;wardrobeUpdate();rig.visible=true;window.wardrobeScene.visible=true;window.sxCharacterStatus={state:'active',model:'humanoid-base.glb',rigVisible:rig.visible,strictQualityOnly:true,legacyPlayerRigRemoved:true,wardrobeVisible:window.wardrobeScene.visible,wardrobeParts:window.wardrobeScene.children.length+1,removedLowerTriangles,keptUpperTriangles,hiddenLowerMeshes,waistCutY,skirtAttachedTo:pelvisBone.name,weaponBone:weaponHand.name};badge.textContent='Three.js · 单一高精度人物与道袍已启用';
      const weaponHolder=new THREE.Group();weaponHolder.name='animated-right-hand-weapon-holder';scene.add(weaponHolder);
      weaponHolder.visible=false;
      const trailMax=18,trailPositions=new Float32Array(trailMax*2*3),trailGeometry=new THREE.BufferGeometry(),trailIndices=[];for(let i=0;i<trailMax-1;i++){const a=i*2,b=a+1,c=a+2,d=a+3;trailIndices.push(a,b,c,b,d,c)}trailGeometry.setAttribute('position',new THREE.BufferAttribute(trailPositions,3));trailGeometry.setIndex(trailIndices);trailGeometry.setDrawRange(0,0);
@@ -1824,34 +1717,10 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
       const attr=trailGeometry.attributes.position;for(let i=0;i<swordTrailPoints.length;i++){const p=swordTrailPoints[i];attr.setXYZ(i*2,p.base.x,p.base.y,p.base.z);attr.setXYZ(i*2+1,p.tip.x,p.tip.y,p.tip.z)}attr.needsUpdate=true;trailGeometry.setDrawRange(0,Math.max(0,(swordTrailPoints.length-1)*6));swordTrail.material.opacity=.18+.34*swordTrailPoints.length/trailMax;swordTrail.visible=swordTrailPoints.length>1;
      };
      badge.textContent='Three.js · CC0 骨骼动作已加载';
-     // Additional CC0 character models: knight, wizard and zombie are mapped to elite enemies.
-     const importedActors=[];
-     const extraSpecs=[
-      {id:'king',file:'knight.glb'},
-      {id:'fire',file:'wizard.glb'},
-      {id:'rift',file:'zombie.glb'},
-      {id:'wild1',file:'pirate.glb'},
-      {id:'wild2',file:'robot.glb'}
-     ];
-     Promise.all(extraSpecs.map(async spec=>{
-      const e=enemies.find(v=>v.id===spec.id);if(!e)return;
-      const asset=await loadGLB('/-2/ShanhaiXianTu/assets/characters/'+spec.file);
-      const actor=asset.scene;actor.name='cc0-'+spec.id;const bb=new THREE.Box3().setFromObject(actor),h=Math.max(.01,bb.max.y-bb.min.y),scale=(1.78*(e.scale||1))/h;
-      actor.scale.setScalar(scale);actor.position.y=-bb.min.y*scale;scene.add(actor);
-      const mixer=new THREE.AnimationMixer(actor),clips=asset.animations||[],choose=re=>clips.find(c=>re.test(c.name));
-      const actions={idle:choose(/idle|stand/i),walk:choose(/walk/i),run:choose(/run/i),jump:choose(/^jump$/i),fall:choose(/^fall$/i),attack:choose(/attack|punch|slash/i),death:choose(/death|die/i)};
-      Object.keys(actions).forEach(k=>{if(actions[k]){
-       actions[k]=mixer.clipAction(actions[k]);
-       if(k==='death'||k==='attack'||k==='jump'||k==='fall'){actions[k].setLoop(THREE.LoopOnce,1);actions[k].clampWhenFinished=true}
-       else actions[k].setLoop(THREE.LoopRepeat,Infinity);
-      }});
-      const first=actions.idle||clips[0]&&mixer.clipAction(clips[0]);if(first)first.play();
-      importedActors.push({enemy:e,root:actor,mixer,actions,active:first,scale});
-      const old=wolfRigs.get(e);if(old)old.root.visible=false;
-     })).catch(err=>console.warn('Extra CC0 enemy models fallback:',err));
-     window.sxExtraActors=importedActors;cc0CandidateRig=null;
+     // No low-poly enemy substitutes are loaded in strict quality mode.
+     window.sxExtraActors=[];cc0CandidateRig=null;
     }).catch(err=>{console.error('High-detail player initialization failed:',err);if(cc0CandidateRig){cc0CandidateRig.removeFromParent();cc0CandidateRig=null}cc0Rig=null;cc0Mixer=null;cc0Actions={};weaponHand=null;if(window.wardrobeScene){window.wardrobeScene.removeFromParent();window.wardrobeScene=null}window.sxCharacterStatus={state:'failed',reason:err&&err.message?err.message:String(err),legacyPlayerRigRemoved:true};badge.textContent='高精度人物初始化失败（无低模回退）：'+window.sxCharacterStatus.reason.slice(0,75)});
-   }catch(err){console.warn('GLTFLoader unavailable; keeping original character',err)}
+   }catch(err){window.sxCharacterStatus={state:'failed',reason:err&&err.message?err.message:String(err),strictQualityOnly:true};badge.textContent='高质量人物加载失败：未启用备用低模';console.error('Strict high-quality character loader failed',err)}
   };
   motionScript.onerror=()=>{window.sxCharacterStatus={state:'failed',reason:'GLTFLoader 加载失败',legacyPlayerRigRemoved:true};badge.textContent='高精度人物加载失败：GLTFLoader 不可用'};
   // Mesh2Motion animation GLBs use EXT_meshopt_compression. Load its decoder before GLTFLoader requests them.
@@ -1869,4 +1738,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v091/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v092/100</div></body></html>
