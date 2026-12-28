@@ -1,6 +1,6 @@
-<!-- v079/100: Show validated skinned humanoid rig and fitted robe; attach sword to animated right hand with safe fallback. -->
+<!-- v080/100: Add transactional humanoid-rig rollback; on any GLB/wardrobe setup error restore original rig, sword and hide incomplete donor. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v079/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v080/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1880,7 +1880,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   }
   const trailMaterial=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.94,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   trailMesh=new THREE.Mesh(trailGeometry,trailMaterial);trailMesh.frustumCulled=false;trailMesh.visible=false;scene.add(trailMesh);
-  let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null,weaponHand=null,wardrobeUpdate=()=>{},syncWeapon=()=>{},swordTrail=null,swordTrailPoints=[],footPlanters=[],updateFootPlant=()=>{};window.wardrobeScene=null;const swordWorldTip=new THREE.Vector3(),swordWorldGrip=new THREE.Vector3(),handWorldQuat=new THREE.Quaternion(),bladeWorldQuat=new THREE.Quaternion(),bladeOffset=new THREE.Vector3(0,.48,0);
+  let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null,cc0CandidateRig=null,weaponHand=null,wardrobeUpdate=()=>{},syncWeapon=()=>{},swordTrail=null,swordTrailPoints=[],footPlanters=[],updateFootPlant=()=>{};window.wardrobeScene=null;const swordWorldTip=new THREE.Vector3(),swordWorldGrip=new THREE.Vector3(),handWorldQuat=new THREE.Quaternion(),bladeWorldQuat=new THREE.Quaternion(),bladeOffset=new THREE.Vector3(0,.48,0);
   window.sxThreeMigration={renderer,scene,root,ready:true,getMoveBasis:function(){const d=new THREE.Vector3();cam.getWorldDirection(d);d.y=0;d.normalize();return {forwardX:d.x,forwardZ:d.z,rightX:Math.cos(camera.yaw),rightZ:-Math.sin(camera.yaw)}},update:function(dt){
    resize();
    const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)];
@@ -2000,7 +2000,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      loadGLB(base+'idle-sword.glb'),
      loadGLB(base+'sword-attack.glb')
     ]).then(([model,walk,jog,idle,attack])=>{
-     const rig=model.scene;rig.name='cc0-mesh2motion-humanoid';
+     const rig=model.scene;cc0CandidateRig=rig;rig.name='cc0-mesh2motion-humanoid';
      // The imported GLB/animation pack faces +Z, while the game yaw contract faces -Z at zero.
      // Keep world movement and combat yaw unchanged; rotate only the imported visual rig by 180 degrees.
      rig.rotation.y=Math.PI;
@@ -2100,8 +2100,8 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
       importedActors.push({enemy:e,root:actor,mixer,actions,active:first,scale});
       const old=wolfRigs.get(e);if(old)old.root.visible=false;
      })).catch(err=>console.warn('Extra CC0 enemy models fallback:',err));
-     window.sxExtraActors=importedActors;
-    }).catch(err=>{console.error('CC0 humanoid animation pack fallback:',err);badge.textContent='动作资源加载失败：'+(err&&err.message?err.message:String(err)).slice(0,72)});
+     window.sxExtraActors=importedActors;cc0CandidateRig=null;
+    }).catch(err=>{console.error('CC0 humanoid animation pack fallback:',err);if(cc0CandidateRig){cc0CandidateRig.removeFromParent();cc0CandidateRig=null}cc0Rig=null;cc0Mixer=null;cc0Actions={};weaponHand=null;originalRig.visible=true;originalRig.add(originalSword);originalSword.position.set(.29,.96,.02);originalSword.rotation.set(0,0,-.20);originalSword.visible=true;if(window.wardrobeScene)window.wardrobeScene.visible=false;badge.textContent='动作资源加载失败，已恢复备用人物：'+(err&&err.message?err.message:String(err)).slice(0,48)});
    }catch(err){console.warn('GLTFLoader unavailable; keeping original character',err)}
   };
   motionScript.onerror=()=>{badge.textContent='Three.js · 使用内置人物动作（GLTFLoader 不可用）'};
@@ -2120,4 +2120,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v079/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v080/100</div></body></html>
