@@ -2009,7 +2009,9 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      const extraSpecs=[
       {id:'king',file:'knight.glb'},
       {id:'fire',file:'wizard.glb'},
-      {id:'rift',file:'zombie.glb'}
+      {id:'rift',file:'zombie.glb'},
+      {id:'wild1',file:'pirate.glb'},
+      {id:'wild2',file:'robot.glb'}
      ];
      Promise.all(extraSpecs.map(async spec=>{
       const e=enemies.find(v=>v.id===spec.id);if(!e)return;
@@ -2018,7 +2020,12 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
       actor.scale.setScalar(scale);actor.position.y=-bb.min.y*scale;scene.add(actor);
       const mixer=new THREE.AnimationMixer(actor),clips=asset.animations||[],choose=re=>clips.find(c=>re.test(c.name));
       const actions={idle:choose(/idle|stand/i),walk:choose(/walk/i),run:choose(/run/i),attack:choose(/attack|punch|slash/i),death:choose(/death|die/i)};
-      Object.keys(actions).forEach(k=>{if(actions[k])actions[k]=mixer.clipAction(actions[k])});
+      Object.keys(actions).forEach(k=>{if(actions[k]){
+       actions[k]=mixer.clipAction(actions[k]);
+       if(k==='death'){actions[k].setLoop(THREE.LoopOnce,1);actions[k].clampWhenFinished=true}
+       else if(k==='attack'){actions[k].setLoop(THREE.LoopOnce,1);actions[k].clampWhenFinished=true}
+       else actions[k].setLoop(THREE.LoopRepeat,Infinity);
+      }});
       const first=actions.idle||clips[0]&&mixer.clipAction(clips[0]);if(first)first.play();
       importedActors.push({enemy:e,root:actor,mixer,actions,active:first,scale});
       const old=wolfRigs.get(e);if(old)old.root.visible=false;
@@ -2038,4 +2045,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v049/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v050/100</div></body></html>

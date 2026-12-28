@@ -1,10 +1,10 @@
-# v049/100 Asset Sources
+# v050/100 Asset Sources
 
 ## Character models
 - Source: https://github.com/Vuena/free-low-poly-characters-cc0
 - License: CC0 1.0, applies to this eight-character sample pack only.
-- Local assets: `assets/characters/knight.glb`, `wizard.glb`, `zombie.glb`
-- Use: knight and wizard replace two elite enemy appearances; zombie replaces the secret-realm guardian appearance. All are GLB with embedded animation clips and shared Mixamo-compatible skeleton.
+- Local assets: `assets/characters/knight.glb`, `wizard.glb`, `zombie.glb`, `pirate.glb`, `robot.glb`
+- Use: Knight and wizard replace elite enemy appearances; zombie replaces the secret-realm guardian; pirate and robot add two more enemy variants. All are GLB with embedded animation clips and shared Mixamo-compatible skeleton.
 - License text: `assets/licenses/CC0-Vuena.txt`
 
 ## Combat visual effects
