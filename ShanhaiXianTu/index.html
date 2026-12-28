@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v024/100 原版完整恢复版</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v025/100 Babylon.js 迁移版</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1511,7 +1511,36 @@ function pointer20(e){
 for(let ev of ['pointerdown','pointermove','pointerup','pointercancel','click'])window.addEventListener(ev,pointer20,true);
 window.addEventListener('resize',paint20);window.addEventListener('blur',()=>drag20=null);paint20()
 
+
+// v025 Babylon.js migration bridge: isolated WebGL2 validation; legacy gameplay remains intact.
+(function(){
+ const badge=document.createElement('div');
+ badge.id='babylonBridgeStatus';
+ badge.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9998;padding:5px 8px;border-radius:8px;background:#102322d9;color:#d9e9d8;font:10px system-ui;pointer-events:none';
+ badge.textContent='Babylon.js 迁移检测中…';document.body.appendChild(badge);
+ const probe=document.createElement('canvas');
+ probe.width=2;probe.height=2;probe.style.cssText='position:fixed;width:2px;height:2px;left:-10px;top:-10px;opacity:0;pointer-events:none';
+ document.body.appendChild(probe);
+ const script=document.createElement('script');
+ script.src='https://cdn.babylonjs.com/babylon.js';
+ script.onload=function(){
+  try{
+   const engine=new BABYLON.Engine(probe,true,{disableWebGL2Support:false,doNotHandleContextLost:true,preserveDrawingBuffer:false});
+   const scene=new BABYLON.Scene(engine);
+   const camera=new BABYLON.FreeCamera('migrationCamera',new BABYLON.Vector3(0,0,-4),scene);
+   camera.setTarget(BABYLON.Vector3.Zero());
+   const light=new BABYLON.HemisphericLight('migrationLight',new BABYLON.Vector3(0,1,0),scene);
+   const test=BABYLON.MeshBuilder.CreateSphere('migrationProbe',{diameter:1},scene);
+   badge.textContent='Babylon.js 已加载 · '+(engine.webGLVersion===2?'WebGL 2':'WebGL 兼容模式')+' · 迁移桥接';
+   window.sxBabylonMigration={engine,scene,camera,light,test,ready:true};
+   engine.runRenderLoop(function(){scene.render()});
+  }catch(e){badge.textContent='Babylon.js 初始化失败 · 保留原引擎';console.warn('Babylon migration probe failed',e)}
+ };
+ script.onerror=function(){badge.textContent='Babylon.js CDN 不可用 · 原版继续运行'};
+ document.head.appendChild(script);
+})();
+
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v024/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v025/100</div></body></html>
