@@ -1984,6 +1984,9 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    try{
     if(!THREE.GLTFLoader)throw new Error('GLTFLoader unavailable');
     const gltfLoader=new THREE.GLTFLoader();
+    if(!window.MeshoptDecoder)throw new Error('MeshoptDecoder 未加载');
+    if(typeof gltfLoader.setMeshoptDecoder!=='function')throw new Error('当前 GLTFLoader 不支持 Meshopt 解码');
+    gltfLoader.setMeshoptDecoder(window.MeshoptDecoder);
     // Absolute paths avoid nested-route resolution differences on GitHub Pages.
     const base='/-2/ShanhaiXianTu/assets/animations/';
     const loadGLB=url=>new Promise((resolve,reject)=>gltfLoader.load(url,resolve,undefined,reject));
@@ -2035,7 +2038,12 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    }catch(err){console.warn('GLTFLoader unavailable; keeping original character',err)}
   };
   motionScript.onerror=()=>{badge.textContent='Three.js · 使用内置人物动作（GLTFLoader 不可用）'};
-  document.head.appendChild(motionScript);
+  // Mesh2Motion animation GLBs use EXT_meshopt_compression. Load its decoder before GLTFLoader requests them.
+  const meshoptScript=document.createElement('script');
+  meshoptScript.src='https://cdn.jsdelivr.net/npm/meshoptimizer@0.18.1/meshopt_decoder.js';
+  meshoptScript.onload=function(){document.head.appendChild(motionScript)};
+  meshoptScript.onerror=function(){badge.textContent='动作资源加载失败：Meshopt 解码器 CDN 不可用'};
+  document.head.appendChild(meshoptScript);
   if(terrainTransferStatus==='ready'){badge.textContent='Three.js · WebGL 1.0 全场景渲染已接管';canvas.style.visibility='hidden'}else{badge.textContent='Three.js · WebGL 1.0 兼容渲染中（地形回退）';console.warn('Three.js terrain transfer unavailable; legacy canvas kept visible')}
  }catch(e){badge.textContent='Three.js 初始化失败：'+(e&&e.message?e.message:String(e));console.error('Three.js bridge init failed',e)}};
  script.onerror=()=>{badge.textContent='Three.js CDN 加载失败 · 使用原版角色'};
@@ -2045,4 +2053,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v052/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v053/100</div></body></html>
