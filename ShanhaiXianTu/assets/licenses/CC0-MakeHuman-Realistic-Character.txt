@@ -1,0 +1,22 @@
+山海仙途 — 人物资产授权与来源记录
+
+正式人物模型
+- 来源仓库：https://github.com/Pacheco95/sonnet
+- 原始文件：apps/samples/character/assets/character/humanoid.glb
+- 固定版本：1ceca59a796fb8f0cf972c7bb1678e91acf0381f
+- 运行时 CDN：https://cdn.jsdelivr.net/gh/Pacheco95/sonnet@1ceca59a796fb8f0cf972c7bb1678e91acf0381f/apps/samples/character/assets/character/humanoid.glb
+- 模型构成：MakeHuman / MPFB 2 制作的写实男性角色，18,441 顶点、33,688 三角面、53 根骨骼，包含 2048 分辨率皮肤/衣物纹理。
+- 授权：模型几何、MakeHuman 系统材质、头发、眼睛、服装和鞋均按 CC0 1.0 发布，可复制、修改和重新分发。
+- 上游授权依据：apps/samples/character/LICENSES.md；MPFB FAQ https://static.makehumancommunity.org/mpfb/faq/use_in_closed_source.html；CC0 https://creativecommons.org/publicdomain/zero/1.0/
+
+使用范围
+- 使用该 GLB 作为玩家身体与皮肤/头发/眼睛的基础资产。
+- 游戏内对 T 恤/牛仔裤/鞋材质进行染色，对腰线以下几何进行程序化裁剪，并叠加自行制作的黑白修仙袍、袖子、腰带和背部披风。
+- 不将原始人物资产单独出售。
+
+动画说明
+- 本项目的 Idle_Sword 与 Sword_Attack 仍来自仓库内原 Mesh2Motion 动画资源。
+- 另从该 MakeHuman GLB 使用 Idle/Walk/Run 动作片段。上游 LICENSES.md 说明这些动作源自 ACCAD / The Ohio State University Open Motion Project，采用 CC BY 3.0。
+- 必须保留署名：Open Motion Project by ACCAD/The Ohio State University is licensed under a Creative Commons Attribution 3.0 Unported License.
+- 授权链接：https://creativecommons.org/licenses/by/3.0/
+- 本项目对动作进行了骨骼轨道筛选和重定向，以适配游戏人物骨架。
