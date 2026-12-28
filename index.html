@@ -304,6 +304,25 @@ gltfLoader.load('https://raw.githubusercontent.com/programasweights/avatar/main/
  capeGeo.setAttribute('position',new THREE.Float32BufferAttribute(capePos,3));capeGeo.setIndex(capeIdx);capeGeo.computeVertexNormals();
  const cape=new THREE.Mesh(capeGeo,new THREE.MeshStandardMaterial({color:0x101b32,roughness:.94,side:THREE.DoubleSide}));cape.name='CultivatorCape';cape.castShadow=true;robeGroup.add(cape);cultivatorCape=cape;cultivatorCapeBase=capeGeo.attributes.position.array.slice();
  const collar=new THREE.Mesh(new THREE.TorusGeometry(.32,.045,8,24),trimMat);collar.rotation.x=Math.PI/2;collar.position.y=2.03;robeGroup.add(collar);
+ // Detailed character rework: layered chest armor, shoulder guards, waist plates, boots and luminous cultivation sigil.
+ const armorShell=new THREE.MeshStandardMaterial({color:0x3d5571,metalness:.72,roughness:.28});
+ const armorEdge=new THREE.MeshStandardMaterial({color:0xd6b36a,metalness:.82,roughness:.22,emissive:0x241a08,emissiveIntensity:.25});
+ const runeMat=new THREE.MeshStandardMaterial({color:0x67d9ff,metalness:.2,roughness:.3,emissive:0x16718f,emissiveIntensity:1.7});
+ const chestShell=new THREE.Mesh(new THREE.SphereGeometry(.58,20,14),armorShell);chestShell.scale.set(.88,.92,.48);chestShell.position.set(0,1.63,.08);chestShell.castShadow=true;robeGroup.add(chestShell);
+ const chestInset=new THREE.Mesh(new THREE.BoxGeometry(.24,.62,.06),armorEdge);chestInset.position.set(0,1.66,.52);chestInset.rotation.z=Math.PI/4;robeGroup.add(chestInset);
+ const chestInset2=chestInset.clone();chestInset2.rotation.z=-Math.PI/4;robeGroup.add(chestInset2);
+ const rune=new THREE.Mesh(new THREE.OctahedronGeometry(.105,1),runeMat);rune.position.set(0,1.62,.57);robeGroup.add(rune);
+ for(const side of [-1,1]){
+  const pauldron=new THREE.Mesh(new THREE.SphereGeometry(.33,16,10),armorShell);pauldron.scale.set(1.28,.52,1.05);pauldron.position.set(side*.54,1.98,.02);pauldron.castShadow=true;robeGroup.add(pauldron);
+  const pauldronRing=new THREE.Mesh(new THREE.TorusGeometry(.27,.035,8,24),armorEdge);pauldronRing.rotation.x=Math.PI/2;pauldronRing.position.set(side*.54,1.98,.13);robeGroup.add(pauldronRing);
+  const waistPlate=new THREE.Mesh(new THREE.BoxGeometry(.31,.48,.08),armorShell);waistPlate.position.set(side*.34,1.2,.43);waistPlate.rotation.z=side*.12;waistPlate.castShadow=true;robeGroup.add(waistPlate);
+  const kneeGuard=new THREE.Mesh(new THREE.SphereGeometry(.2,12,8),armorShell);kneeGuard.scale.set(1,.55,.42);kneeGuard.position.set(side*.2,.61,.27);robeGroup.add(kneeGuard);
+  const boot=new THREE.Mesh(new THREE.CylinderGeometry(.16,.2,.5,10),leatherMat);boot.position.set(side*.2,.3,.05);boot.castShadow=true;robeGroup.add(boot);
+  const bootTrim=new THREE.Mesh(new THREE.TorusGeometry(.17,.022,6,18),armorEdge);bootTrim.rotation.x=Math.PI/2;bootTrim.position.set(side*.2,.53,.05);robeGroup.add(bootTrim);
+ }
+ const waistRing=new THREE.Mesh(new THREE.TorusGeometry(.49,.045,8,32),armorEdge);waistRing.rotation.x=Math.PI/2;waistRing.position.y=1.39;robeGroup.add(waistRing);
+ const clasp=new THREE.Mesh(new THREE.OctahedronGeometry(.13),runeMat);clasp.position.set(0,2.02,-.27);robeGroup.add(clasp);
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(.27,.025,8,32),runeMat);halo.rotation.x=Math.PI/2;halo.position.set(0,2.82,0);heroModelRoot.add(halo);
  loadCC0CombatAnimations(model);torso.visible=false;head.visible=false;armL.visible=false;armR.visible=false;legL.visible=false;legR.visible=false;sword.visible=false;
  if(g.animations&&g.animations.length){playerMixer=new THREE.AnimationMixer(model);const clips=g.animations;
  const idle=clips.find(a=>/idle/i.test(a.name))||clips[0],walk=clips.find(a=>/walk/i.test(a.name))||idle,run=clips.find(a=>/run/i.test(a.name))||walk;
