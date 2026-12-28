@@ -1,6 +1,6 @@
-<!-- v089/100: Remove legacy player rigs/fallback; trim donor white skirt below waist and attach fitted robe to pelvis. -->
+<!-- v090/100: Remove orphaned legacy mat() calls that aborted Three.js bootstrap after legacy player deletion. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v089/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v090/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1672,8 +1672,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   villagers.forEach(makeNpcActor);
   // Single-player-model architecture: no procedural/legacy player rig is constructed.
   // The imported skinned GLB is the only player body. The sword is an independent prop attached to hand_r.
-  const blue=mat('#171d27'),dark=mat('#0b111a'),jade=mat('#e6e2d8',.48,.04),gold=mat('#c9a45b',.34,.48),skin=mat('#e4bd9a'),hair=mat('#171923'),steel=mat('#b8c6cc',.28,.72),ivory=mat('#e7e4dc',.62,.02);
-  const leatherMat=mat('#3b2d24',.9,.02);
+  // Legacy player-only materials removed; NPC and weapon materials are initialized locally.
   bridgeStage='construct player weapon prop';
   const playerSword=new THREE.Group();playerSword.name='high-detail-player-sword';
   const swordBlade=new THREE.Mesh(new THREE.BoxGeometry(.045,.98,.025),steel);swordBlade.position.y=.50;playerSword.add(swordBlade);
@@ -2013,4 +2012,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v089/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v090/100</div></body></html>
