@@ -1,6 +1,6 @@
-<!-- v066/100: Scope-safe recovery for imported-rig accessory update failures. -->
+<!-- v067/100: Root-local fitted robe, grounded gait, restrained combo motion and three distinct blade arcs. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v066/100 角色挂点异常保护</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v067/100 服装贴合与三段斩击重制</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1178,7 +1178,7 @@ function step(dt){tick17(dt);for(let i=0;i<3;i++)cd19[i]=Math.max(0,cd19[i]-dt);
  for(const foe of enemies){if(!foe.alive||Math.abs(floorOf(foe)-floorOf(player)-player.y)>1.25)continue;let dx=player.x-foe.x,dz=player.z-foe.z,d=Math.hypot(dx,dz)||.0001,min=.48+(foe.scale||1)*.48;if(d<min){let push=(min-d)+.012,px=dx/d*push,pz=dz/d*push,txp=clamp(player.x+px,lo20,hi20),tzp=clamp(player.z+pz,lo20,hi20);if(!blocked(txp,player.z))player.x=txp;if(!blocked(player.x,tzp))player.z=tzp;}}
  if(player.y===0&&oldY-floorOf(player)>.34){player.y=.001;player.vy=0}
  if(player.y>0||player.vy>0){player.y+=oldY-floorOf(player)+player.vy*dt;player.vy-=13.1*dt;if(player.y<=0){player.y=0;player.vy=0;player.land=.26;burst(player.x,.04,player.z,[.67,.60,.42],10,1.4);groundFX(player.x,player.z,1);if(player.jumpBuffer>0){player.jumpBuffer=0;jump()}}}
- const actualSpeed=Math.hypot(player.x-prevX,player.z-prevZ)/Math.max(dt,.001),active=player.dodge>0?.50:clamp(actualSpeed/5.65,0,1);player.gait=mix(player.gait,active,1-Math.exp(-14*dt));
+ const actualSpeed=Math.hypot(player.x-prevX,player.z-prevZ)/Math.max(dt,.001);player.moveSpeed=actualSpeed;const active=player.dodge>0?.50:clamp(actualSpeed/5.15,0,1);player.gait=mix(player.gait,active,1-Math.exp(-14*dt));
  speedPose=mix(speedPose,actualSpeed,1-Math.exp(-12*dt));
  let running=smooth(clamp((speedPose-1.95)/2.55,0,1)),cadence=mix(.65+.67*Math.min(2,speedPose),2.95,running);if(actualSpeed>.03)player.phase+=Math.PI*2*Math.min(2.12,actualSpeed/cadence)*dt*(1-.82*player.airPose);
  turnPose=mix(turnPose,clamp(angleTo(prevYaw,player.yaw)/Math.max(dt,.001)*.055,-.28,.28),1-Math.exp(-12*dt));prevYaw=player.yaw;
@@ -1563,7 +1563,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const slashTexture=fxLoader.load('./assets/vfx/slash_01.png');
   const sparkTexture=fxLoader.load('./assets/vfx/spark_01.png');
   const slashMaterial=new THREE.MeshBasicMaterial({map:slashTexture,color:0x9beaff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
-  const slashFx=new THREE.Mesh(new THREE.PlaneGeometry(1.85,1.05),slashMaterial);slashFx.visible=false;scene.add(slashFx);
+  const slashFx=[{r:1.02,t:.052,arc:2.05,color:0x76ddff,scale:[1.12,.72,1],tilt:-.12},{r:1.12,t:.046,arc:2.35,color:0xddeeff,scale:[.96,1.02,1],tilt:1.12},{r:1.30,t:.064,arc:2.75,color:0xffd17b,scale:[.82,1.20,1],tilt:-.82}].map((v,i)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(v.r,v.t,8,32,v.arc),new THREE.MeshBasicMaterial({map:slashTexture,color:v.color,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));m.name='combo-slash-ribbon-'+(i+1);m.scale.set(...v.scale);m.userData.tilt=v.tilt;m.userData.baseScale=m.scale.clone();m.visible=false;scene.add(m);return m;});
   const impactSparks=[];
   const sparkMaterial=new THREE.SpriteMaterial({map:sparkTexture,color:0xb8efff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
   for(let i=0;i<9;i++){const sp=new THREE.Sprite(sparkMaterial.clone());sp.visible=false;sp.scale.set(.22,.22,1);scene.add(sp);impactSparks.push(sp)}
@@ -1889,43 +1889,31 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    const eye=[center[0]+Math.sin(camera.yaw)*h,center[1]+Math.sin(camera.pitch)*camera.distance,center[2]+Math.cos(camera.yaw)*h];
    for(let i=1;i<=16;i++){const f=i/16,x=mix(center[0],eye[0],f),z=mix(center[2],eye[2],f);eye[1]=Math.max(eye[1],center[1]+(ground(x,z)+.39-center[1])/f)}
    cam.position.set(...eye);cam.lookAt(...center);skyDome.position.copy(cam.position);cloudGroups.forEach((g,i)=>{g.rotation.y=Math.sin(time*.035+i)*.018;g.position.y+=Math.sin(time*.18+i*1.7)*.0007});
-   const stride=clamp(player.gait,0,1),moving=stride>.035;phase+=dt*(moving?7.2+stride*4.8:1.15);
-   const gaitCycle=Math.sin(phase),breath=Math.sin(time*1.7)*.012;
+   const stride=clamp(player.gait,0,1),moving=stride>.035,phaseNow=player.phase||0;
+   const gaitCycle=Math.sin(phaseNow),breath=Math.sin(time*1.7)*.006;
    hitPulse=Math.max(0,hitPulse-dt*3.8);if(player.hitFlash>0)hitPulse=1;
    const atk=!!(player.attack&&player.attack.t<player.attack.info.duration);
    if(cc0Mixer){
     const next=atk?'attack'+player.attack.index:(player.castAnim>0?'cast'+(skill19%3):(moving?(stride>.72?'jog':'walk'):'idle'));
-    if(cc0Actions[next]&&next!==cc0Active){const incoming=cc0Actions[next],outgoing=cc0Actions[cc0Active];incoming.reset();if(next.startsWith('attack'))incoming.setDuration(player.attack.info.duration);else if(next.startsWith('cast'))incoming.setDuration(.48);incoming.setEffectiveWeight(1).play();if(outgoing)outgoing.crossFadeTo(incoming,next.startsWith('attack')||next.startsWith('cast')?.09:.20,false);cc0Active=next}
-    cc0Mixer.timeScale=next==='jog'?1.06:1;cc0Mixer.update(dt);
+    if(cc0Actions[next]&&next!==cc0Active){const incoming=cc0Actions[next],outgoing=cc0Actions[cc0Active];incoming.reset();if(next.startsWith('attack'))incoming.setDuration(player.attack.info.duration);else if(next.startsWith('cast'))incoming.setDuration(.48);incoming.setEffectiveWeight(1).play();if(outgoing)outgoing.crossFadeTo(incoming,next.startsWith('attack')||next.startsWith('cast')?.16:.24,false);cc0Active=next}
+    cc0Mixer.timeScale=next==='jog'?clamp((player.moveSpeed||4.8)/4.4,.82,1.48):next==='walk'?clamp((player.moveSpeed||3.5)/2.55,.82,1.38):1;cc0Mixer.update(dt);
    }
-   const fxKey=atk?'a'+player.attack.index:player.castAnim>0?'s'+skill19:'';if(fxKey&&fxKey!==fxWasAttacking){slashFx.material.color.setHex(atk?[0x9beaff,0xe8eaff,0xffc16b][player.attack.index]:[0x65dfff,0xc4a0ff,0xffdf85][skill19%3]);
-    slashFxUntil=time+.24;slashFx.visible=true;
-    slashFx.material.opacity=.96;slashFx.position.set(player.x, floorOf(player)+player.y+1.13, player.z);
-    slashFx.rotation.set(0,player.yaw,player.yaw*.0-.52);
-    impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length,origin=weaponHand?swordWorldTip:new THREE.Vector3(player.x,floorOf(player)+player.y+1.12,player.z);sp.position.set(origin.x+Math.sin(a)*(.10+(i%3)*.055),origin.y+Math.cos(a)*(.10+(i%2)*.05),origin.z+Math.cos(a)*.10);sp.scale.set(.14+(i%3)*.055,.14+(i%3)*.055,1);sp.material.opacity=.92;sp.visible=true});
-   }
+   const fxKey=atk?'a'+player.attack.index:player.castAnim>0?'s'+skill19:'';if(fxKey&&fxKey!==fxWasAttacking){const fxIndex=atk?player.attack.index:2;slashFx.forEach((mesh,i)=>{mesh.visible=i===fxIndex;mesh.material.opacity=i===fxIndex?.94:0});slashFxUntil=time+(fxIndex===2?.38:.30);impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length,origin=weaponHand?swordWorldTip:new THREE.Vector3(player.x,floorOf(player)+player.y+1.08,player.z);sp.position.set(origin.x+Math.sin(a)*(.12+(i%3)*.05),origin.y+Math.cos(a)*(.10+(i%2)*.06),origin.z+Math.cos(a)*.12);sp.scale.set(.12+(i%3)*.045,.12+(i%3)*.045,1);sp.material.opacity=.86;sp.visible=true})}
    fxWasAttacking=fxKey;
-   if(slashFx.visible){
-    const remain=Math.max(0,slashFxUntil-time),p=1-remain/.24;
-    if(weaponHand){syncWeapon();slashFx.position.copy(swordWorldTip);slashFx.position.y+=.02}else slashFx.position.set(player.x+Math.sin(player.yaw)*.50,floorOf(player)+player.y+1.12,player.z+Math.cos(player.yaw)*.50);
-    slashFx.rotation.y=player.yaw;slashFx.rotation.z=-.9+p*1.8;
-    slashFx.material.opacity=remain>0?remain/.24:0;slashFx.scale.set(1+p*.22,1+p*.16,1);
-    if(remain<=0){slashFx.visible=false;impactSparks.forEach(sp=>{sp.visible=false})}
-    else impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length;sp.position.x+=Math.sin(a)*dt*1.7;sp.position.y+=dt*(.7+(i%3)*.12);sp.position.z+=Math.cos(a)*dt*1.7;sp.material.opacity=remain/.24});
-   }
+   if(fxKey){const remain=Math.max(0,slashFxUntil-time),p=1-remain/.38,fxIndex=atk?player.attack.index:2,mesh=slashFx[fxIndex];if(mesh.visible){if(weaponHand){syncWeapon();mesh.position.copy(swordWorldTip)}else mesh.position.set(player.x+Math.sin(player.yaw)*.5,floorOf(player)+player.y+1.05,player.z+Math.cos(player.yaw)*.5);mesh.position.y+=.03;mesh.rotation.set(0,player.yaw,mesh.userData.tilt+(fxIndex===1?-.25:0)+p*(fxIndex===0?.32:fxIndex===1?-.42:.24));mesh.material.opacity=remain>0?(remain/.38)*.92:0;const sc=mesh.userData.baseScale;mesh.scale.set(sc.x*(.94+p*.20),sc.y*(.94+p*.20),1);if(remain<=0){mesh.visible=false;impactSparks.forEach(sp=>{sp.visible=false})}else impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length;sp.position.x+=Math.sin(a)*dt*(fxIndex===2?1.1:1.5);sp.position.y+=dt*(.45+(i%3)*.09);sp.position.z+=Math.cos(a)*dt*(fxIndex===2?1.1:1.5);sp.material.opacity=remain/.38})}}
    if(atk&&!wasAttacking)attackPhase=0;wasAttacking=atk;if(atk)attackPhase=Math.min(1,attackPhase+dt*4.5);
    const swing=atk?Math.sin(attackPhase*Math.PI):0,run=moving?gaitCycle*(.18+stride*.36):0;
    const dodging=player.dodge>0,jumping=player.y>.12||player.jumpPrep>0;
    legs.forEach(o=>{o.joint.rotation.x=run*(o.side===1?1:-1)+(jumping?-.48:0)+(dodging?o.side*.42:0)});
    arms.forEach(o=>{o.joint.rotation.x=run*(o.side===1?-.55:.55)+(jumping?-.25:0)+(dodging?-.65:0);o.joint.rotation.z=o.side*(.08+(o.side===1?swing*1.55:0)+(dodging?-.18:0))});
    swordPivot.rotation.x=-swing*1.1;swordPivot.rotation.z=-swing*.8;
-   head.rotation.y=Math.sin(phase*.3)*.035;
+   head.rotation.y=Math.sin(phaseNow*.3)*.022;
    torso.rotation.z=atk?-swing*.12:run*.045+(dodging?-.32:0)+hitPulse*.10;
    torso.rotation.x=jumping?-.10:0;
-   robeTail.rotation.x=Math.sin(phase*1.4)*.09+(moving?.08:0)+(dodging?.22:0);
-   robeFront.rotation.x=Math.sin(phase*1.6)*.035;robeGold.rotation.x=robeFront.rotation.x;
-   root.position.set(player.x,floorOf(player)+player.y+(moving?Math.abs(Math.sin(phase*2))*(.018+stride*.025):breath),player.z);
-   root.rotation.y=player.yaw;root.scale.y=hitPulse>0?1-hitPulse*.035:1;if(cc0Rig){try{wardrobeUpdate()}catch(err){console.warn('角色服装更新异常，已关闭服装附属层并保留角色:',err);wardrobeUpdate=()=>{};if(wardrobeScene)wardrobeScene.visible=false}try{syncWeapon()}catch(err){console.warn('武器挂点同步异常，已停用武器附属动画:',err);syncWeapon=()=>{};if(swordTrail)swordTrail.visible=false}}
+   robeTail.rotation.x=Math.sin(phaseNow*1.4)*.055+(moving?.045:0)+(dodging?.12:0);
+   robeFront.rotation.x=Math.sin(phaseNow*1.6)*.022;robeGold.rotation.x=robeFront.rotation.x;
+   root.position.set(player.x,floorOf(player)+player.y,player.z);
+   root.rotation.y=player.yaw;root.scale.y=hitPulse>0?1-hitPulse*.035:1;if(cc0Rig){try{wardrobeUpdate()}catch(err){console.warn('角色服装更新异常，保留服装并重试:',err)}try{syncWeapon()}catch(err){console.warn('武器挂点同步异常，已停用武器附属动画:',err);syncWeapon=()=>{};if(swordTrail)swordTrail.visible=false}}
    originalRig.rotation.z=moving?-gaitCycle*.018:Math.sin(time*1.2)*.006;
    originalRig.rotation.x=moving?Math.cos(phase*2)*.012:breath*.35;
    bodyLegs.forEach(o=>{
@@ -2023,7 +2011,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      if(!bones.size||!compatible)throw new Error('骨骼/动作轨道不匹配：bones='+bones.size+', clips='+Object.values(clips).map(c=>c?c.tracks.length:0).join('/'));
      root.add(rig);
      // v060 fitted robe: garment proportions are calculated from live body joints.
-     wardrobeScene=new THREE.Group();wardrobeScene.name='tailored-cultivator-robe-v060';scene.add(wardrobeScene);
+     wardrobeScene=new THREE.Group();wardrobeScene.name='tailored-cultivator-robe-v067';root.add(wardrobeScene);
      const clothMain=new THREE.MeshStandardMaterial({color:0x17191e,roughness:.82,metalness:.025,side:THREE.DoubleSide});
      const clothJade=new THREE.MeshStandardMaterial({color:0xe7e6e1,roughness:.62,metalness:.06});
      const clothGold=new THREE.MeshStandardMaterial({color:0xc8cbd0,roughness:.48,metalness:.38});
@@ -2052,17 +2040,17 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      }
      wardrobeUpdate=()=>{
       root.updateMatrixWorld(true);rig.updateMatrixWorld(true);
-      torsoBone.getWorldPosition(jointA);pelvisBone.getWorldPosition(jointB);
+      torsoBone.getWorldPosition(jointA);pelvisBone.getWorldPosition(jointB);root.worldToLocal(jointA);root.worldToLocal(jointB);
       jointDir.copy(jointA).sub(jointB);const torsoLength=jointDir.length();
       if(torsoLength>.05){
        jointDir.normalize();jointMid.copy(jointA).add(jointB).multiplyScalar(.5).addScaledVector(jointDir,-.30);
        robeMesh.position.copy(jointMid);robeMesh.quaternion.setFromUnitVectors(axisY,jointDir);robeMesh.scale.set(1,torsoLength+.60,1);
        waistBand.position.copy(jointB);waistBand.quaternion.setFromUnitVectors(axisZ,jointDir);
-       waistKnot.position.copy(jointB).addScaledVector(jointDir,.035);rig.getWorldQuaternion(handWorldQuat);forwardWorld.set(0,0,1).applyQuaternion(handWorldQuat);cape.position.copy(jointA).addScaledVector(jointDir,-.40).addScaledVector(forwardWorld,-.24);cape.quaternion.copy(handWorldQuat);const cp=capeGeo.attributes.position;for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),w=(.525-y)/1.05;cp.setZ(i,-.08*w-.045*w*Math.sin(x*24+time*4)-.14*w*player.gait)}cp.needsUpdate=true;capeGeo.computeVertexNormals();waistKnot.position.addScaledVector(forwardWorld,.245);
+       waistKnot.position.copy(jointB).addScaledVector(jointDir,.035);forwardWorld.set(0,0,1).applyQuaternion(rig.quaternion);cape.position.copy(jointA).addScaledVector(jointDir,-.40).addScaledVector(forwardWorld,-.24);cape.quaternion.copy(rig.quaternion);const cp=capeGeo.attributes.position;for(let i=0;i<cp.count;i++){const x=cp.getX(i),y=cp.getY(i),w=(.525-y)/1.05;cp.setZ(i,-.08*w-.045*w*Math.sin(x*24+time*4)-.14*w*player.gait)}cp.needsUpdate=true;capeGeo.computeVertexNormals();waistKnot.position.addScaledVector(forwardWorld,.245);
        collar.position.copy(jointA);collar.quaternion.setFromUnitVectors(axisZ,jointDir);
       }
       for(const a of sleeves){
-       a.upper.getWorldPosition(jointA);a.lower.getWorldPosition(jointB);jointDir.copy(jointB).sub(jointA);const len=Math.max(.12,jointDir.length());jointDir.normalize();jointMid.copy(jointA).add(jointB).multiplyScalar(.5);
+       a.upper.getWorldPosition(jointA);a.lower.getWorldPosition(jointB);root.worldToLocal(jointA);root.worldToLocal(jointB);jointDir.copy(jointB).sub(jointA);const len=Math.max(.12,jointDir.length());jointDir.normalize();jointMid.copy(jointA).add(jointB).multiplyScalar(.5);
        a.sleeve.position.copy(jointMid);a.sleeve.quaternion.setFromUnitVectors(axisY,jointDir);a.sleeve.scale.set(1,len*1.06,1);
        a.cap.position.copy(jointA);a.cap.scale.set(.145,.15,.15);a.cuff.position.copy(jointB);a.cuff.quaternion.setFromUnitVectors(axisZ,jointDir);
       }
@@ -2071,7 +2059,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 
      cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
      for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);if(name==='attack'){cc0Actions[name].setLoop(THREE.LoopOnce,1);cc0Actions[name].clampWhenFinished=true}else cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
-     for(let i=0;i<3;i++){for(const prefix of ['attack','cast']){const clip=clips.attack.clone();clip.name=prefix+i;for(const track of clip.tracks){if(!/upperarm|lowerarm|spine/i.test(track.name)||!track.name.endsWith('.quaternion'))continue;const q=new THREE.Quaternion(),offset=new THREE.Quaternion(),axis=new THREE.Vector3(0,0,1);for(let k=0;k<track.times.length;k++){const p=track.times[k]/Math.max(.001,clip.duration),w=Math.sin(p*Math.PI);q.fromArray(track.values,k*4);offset.setFromAxisAngle(axis,w*(prefix==='cast'?[.42,-.48,.75][i]:[0,-.65,.95][i]));q.multiply(offset).normalize().toArray(track.values,k*4)}}const action=cc0Mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;cc0Actions[prefix+i]=action}}cc0Actions.idle.play();cc0Active='idle';originalRig.visible=false;
+     for(let i=0;i<3;i++){for(const prefix of ['attack','cast']){const clip=clips.attack.clone();clip.name=prefix+i;for(const track of clip.tracks){if(!track.name.endsWith('.quaternion'))continue;const q=new THREE.Quaternion(),base=new THREE.Quaternion(),offset=new THREE.Quaternion(),axis=new THREE.Vector3(0,0,1);base.fromArray(track.values,0);for(let k=0;k<track.times.length;k++){const p=track.times[k]/Math.max(.001,clip.duration),w=Math.sin(p*Math.PI);q.fromArray(track.values,k*4);q.slerp(base,.34).normalize();if(/upperarm|lowerarm|spine/i.test(track.name)){offset.setFromAxisAngle(axis,w*(prefix==='cast'?[.12,-.16,.22][i]:[0,-.10,.16][i]));q.multiply(offset).normalize()}q.toArray(track.values,k*4)}}const action=cc0Mixer.clipAction(clip);action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;cc0Actions[prefix+i]=action}}cc0Actions.idle.play();cc0Active='idle';originalRig.visible=false;
      weaponHand=rig.getObjectByName('hand_r');
      const weaponHolder=new THREE.Group();weaponHolder.name='animated-right-hand-weapon-holder';scene.add(weaponHolder);
      weaponHolder.add(originalSword);originalSword.position.set(0,.12,0);originalSword.rotation.set(1.12,0,Math.PI);originalSword.scale.setScalar(1);
@@ -2127,4 +2115,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v066/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v067/100</div></body></html>
