@@ -1,6 +1,6 @@
-<!-- v038/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v039/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v038/100 Three.js 场景回退保护</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v039/100 WebGL1 兼容修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1522,41 +1522,41 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
  layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:.5;pointer-events:none;background:transparent';
  document.body.insertBefore(layer,document.getElementById('hud'));
  const script=document.createElement('script');
- script.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+ script.src='https://cdn.jsdelivr.net/npm/three@0.124.0/build/three.min.js';
  script.onload=function(){try{
   if(!window.THREE)throw new Error('Three.js 未导出 THREE');
-  const context=layer.getContext('webgl2',{alpha:true,antialias:false,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
-  if(!context)throw new Error('当前设备不支持 WebGL 2.0');
+  const context=layer.getContext('webgl',{alpha:true,antialias:false,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'})||layer.getContext('experimental-webgl',{alpha:true,antialias:false,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'});
+  if(!context)throw new Error('当前设备不支持 WebGL 1.0');
   const renderer=new THREE.WebGLRenderer({canvas:layer,context,alpha:true,antialias:false,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
   renderer.setSize(window.innerWidth,window.innerHeight,false);
   renderer.setClearColor(0x000000,0);
-  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.outputEncoding=THREE.sRGBEncoding;
   const scene=new THREE.Scene();
-  // Convert original packed valley buffers into Three.js BufferGeometry.
-  // Keep staged, not visible, until legacy-only environmental effects are migrated.
+  // Build the complete static world mesh directly from source vertices.
+  // This avoids WebGL2-only readback APIs and keeps JoiPlay/WebGL1 compatibility.
   let threeTerrainGeometry=null,threeTerrainMesh=null,terrainTransferStatus='pending';
   try{
-   gl.bindBuffer(gl.ARRAY_BUFFER,worldBuf);
-   const vertexBytes=gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE),stride=enhanced?9:6;
-   const packed=new Float32Array(vertexBytes/4);gl.getBufferSubData(gl.ARRAY_BUFFER,0,packed);
-   const vertexCount=Math.floor(packed.length/stride),positions=new Float32Array(vertexCount*3),colors=new Float32Array(vertexCount*3),normals=enhanced?new Float32Array(vertexCount*3):null;
-   for(let i=0,j=0;i<vertexCount;i++,j+=stride){const k=i*3;positions[k]=packed[j];positions[k+1]=packed[j+1];positions[k+2]=packed[j+2];colors[k]=packed[j+3];colors[k+1]=packed[j+4];colors[k+2]=packed[j+5];if(normals){normals[k]=packed[j+6];normals[k+1]=packed[j+7];normals[k+2]=packed[j+8]}}
+   const vertexCount=Math.floor(verts.length/6),positions=new Float32Array(vertexCount*3),colors=new Float32Array(vertexCount*3);
+   for(let i=0,j=0;i<vertexCount;i++,j+=6){const k=i*3;positions[k]=verts[j];positions[k+1]=verts[j+1];positions[k+2]=verts[j+2];colors[k]=verts[j+3];colors[k+1]=verts[j+4];colors[k+2]=verts[j+5]}
    threeTerrainGeometry=new THREE.BufferGeometry();
    threeTerrainGeometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
    threeTerrainGeometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
-   if(normals)threeTerrainGeometry.setAttribute('normal',new THREE.BufferAttribute(normals,3));else threeTerrainGeometry.computeVertexNormals();
-   if(enhanced){gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,worldIndex);const indexBytes=gl.getBufferParameter(gl.ELEMENT_ARRAY_BUFFER,gl.BUFFER_SIZE),indices=new Uint16Array(indexBytes/2);gl.getBufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,indices);threeTerrainGeometry.setIndex(new THREE.BufferAttribute(indices,1))}
+   threeTerrainGeometry.computeVertexNormals();
    const terrainMaterials=[
     new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.96,side:THREE.DoubleSide}),
-    new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94,side:THREE.DoubleSide}),
+    new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:false}),
     new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.88,side:THREE.DoubleSide}),
     new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.76,side:THREE.DoubleSide})
    ];
-   for(const chunk of chunks){const materialIndex=chunk.kind===1?0:chunk.kind===2?1:chunk.kind===4?3:2;threeTerrainGeometry.addGroup(chunk.first,chunk.count,materialIndex)}
-   threeTerrainMesh=new THREE.Mesh(threeTerrainGeometry,terrainMaterials);threeTerrainMesh.name='converted-valley-buffer-geometry';threeTerrainMesh.frustumCulled=false;threeTerrainMesh.visible=true;scene.add(threeTerrainMesh);
+   const total=vertexCount,landEnd=Math.min(total,Math.floor(terrainEnd/6)),riverEnd=Math.min(total,Math.floor(waterEnd/6)),foamStop=Math.min(total,Math.floor(foamEnd/6));
+   if(landEnd>0)threeTerrainGeometry.addGroup(0,landEnd,0);
+   if(riverEnd>landEnd)threeTerrainGeometry.addGroup(landEnd,riverEnd-landEnd,1);
+   if(foamStop>riverEnd)threeTerrainGeometry.addGroup(riverEnd,foamStop-riverEnd,3);
+   if(total>foamStop)threeTerrainGeometry.addGroup(foamStop,total-foamStop,2);
+   threeTerrainMesh=new THREE.Mesh(threeTerrainGeometry,terrainMaterials);threeTerrainMesh.name='converted-static-world-geometry';threeTerrainMesh.frustumCulled=false;threeTerrainMesh.visible=true;scene.add(threeTerrainMesh);
    terrainTransferStatus='ready';
-  }catch(terrainError){terrainTransferStatus='failed';console.warn('Three.js terrain buffer conversion failed',terrainError)}
+  }catch(terrainError){terrainTransferStatus='failed';console.warn('Three.js source geometry conversion failed',terrainError)}
   const cam=new THREE.PerspectiveCamera(.92*180/Math.PI,window.innerWidth/window.innerHeight,.1,100);
   const skyUniforms={topColor:{value:new THREE.Color(0x526f91)},horizonColor:{value:new THREE.Color(0xc58b78)},groundColor:{value:new THREE.Color(0x617d70)},sunColor:{value:new THREE.Color(0xffd5a0)},sunDirection:{value:new THREE.Vector3(-.35,.42,.84)}};
   const skyMaterial=new THREE.ShaderMaterial({uniforms:skyUniforms,vertexShader:'varying vec3 vSkyDirection; void main(){vec4 worldPosition=modelMatrix*vec4(position,1.0);vSkyDirection=normalize(worldPosition.xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*worldPosition;}',fragmentShader:'uniform vec3 topColor;uniform vec3 horizonColor;uniform vec3 groundColor;uniform vec3 sunColor;uniform vec3 sunDirection;varying vec3 vSkyDirection;void main(){vec3 d=normalize(vSkyDirection);float h=clamp(d.y*.5+.5,0.0,1.0);float t=smoothstep(.28,.88,h);vec3 col=mix(horizonColor,topColor,t);col=mix(groundColor,col,smoothstep(.18,.48,h));float sun=pow(max(dot(d,normalize(sunDirection)),0.0),52.0);col+=sun*sunColor*.72;gl_FragColor=vec4(col,1.0);}',side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false});
@@ -1917,8 +1917,8 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    },
    render:function(){resize();renderer.render(scene,cam)}
   };
-  if(terrainTransferStatus==='ready'){badge.textContent='Three.js · WebGL 2.0 全场景渲染已接管';canvas.style.visibility='hidden'}else{badge.textContent='Three.js · WebGL 2.0 兼容渲染中（地形回退）';console.warn('Three.js terrain transfer unavailable; legacy canvas kept visible')}
- }catch(e){badge.textContent='Three.js 初始化失败 · 使用原版角色';console.error(e)}};
+  if(terrainTransferStatus==='ready'){badge.textContent='Three.js · WebGL 1.0 全场景渲染已接管';canvas.style.visibility='hidden'}else{badge.textContent='Three.js · WebGL 1.0 兼容渲染中（地形回退）';console.warn('Three.js terrain transfer unavailable; legacy canvas kept visible')}
+ }catch(e){badge.textContent='Three.js 初始化失败：'+(e&&e.message?e.message:String(e));console.error('Three.js bridge init failed',e)}};
  script.onerror=()=>{badge.textContent='Three.js CDN 加载失败 · 使用原版角色'};
  document.head.appendChild(script);
 })();
@@ -1926,4 +1926,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v038/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v039/100</div></body></html>
