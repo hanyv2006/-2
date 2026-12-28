@@ -7,16 +7,17 @@
 #actions{position:fixed;right:18px;bottom:18px;z-index:5;display:grid;grid-template-columns:repeat(2,64px);gap:9px}#actions button{width:64px;height:64px;border-radius:50%;padding:4px;font-size:12px}#tip{position:fixed;left:160px;bottom:22px;color:#d3c49f;font-size:10px;z-index:4;pointer-events:none}#toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:#111d;color:#ffe2a0;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;z-index:8;pointer-events:none}
 #panel{display:none;position:fixed;inset:8%;z-index:7;background:#14232bee;border:1px solid #c5a76b;border-radius:16px;padding:18px;overflow:auto}#panel h2{margin-top:0}#panel button{margin:5px}.item{padding:10px;border:1px solid #ffffff25;border-radius:9px;margin:7px 0}.item small{color:#b9aa8d}
 #rotate{display:none;position:fixed;inset:0;background:#101820ee;z-index:10;text-align:center;padding-top:35vh;font-size:20px}
-#version{position:fixed;bottom:5px;right:10px;color:#d3c49f88;font-size:9px;z-index:3}
+#version{position:fixed;right:9px;bottom:8px;z-index:9;padding:5px 8px;border:1px solid #b79b6380;border-radius:8px;background:#09131ddd;color:#f3d99e;font-size:11px;font-weight:700;letter-spacing:.3px;pointer-events:none}
 @media(max-width:520px){#hud{width:47vw;padding:7px 8px}#hud #stats{font-size:10px;white-space:normal;line-height:1.35}#top{gap:3px;right:6px}#top button{padding:7px 6px;font-size:10px}#actions{right:10px;bottom:12px;gap:7px}#actions button{width:58px;height:58px;font-size:11px}#stick{width:112px;height:112px;left:14px;bottom:12px}#knob{left:30px;top:30px;width:48px;height:48px}#tip{left:132px;bottom:9px;font-size:9px}}
 </style></head><body><div id="world"></div>
-<div id="hud"><b>秘境猎宝 · v0.7</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
+<div id="hud"><b>秘境猎宝 · v1.1.1</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
 <div id="top"><button id="inventory">背包</button><button id="map">地图</button><button id="save">存档</button><button id="quality">画质</button><button id="gear">装备</button><button id="quest">任务</button><button id="cultivate">修炼</button><button id="technique">功法</button></div>
 <div id="stick"><div id="knob"></div></div><div id="tip">左侧移动 · 右侧战斗 · 拖动场景转镜头</div>
 <div id="actions"><button id="attack">攻击</button><button id="skill">技能</button><button id="dodge">闪避</button><button id="potion">药水</button></div>
-<div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate">请旋转设备至横屏游玩</div><div id="version">WebGL2 检测中 · v1.1</div>
+<div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate">请旋转设备至横屏游玩</div><div id="version">v1.1.1</div>
 <script type="module">
 let THREE,GLTFLoader,SkeletonUtils;
+let toastTimer=null;
 const moduleUrls=[
  'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js',
  'https://unpkg.com/three@0.180.0/build/three.module.js'
@@ -29,14 +30,14 @@ try{SkeletonUtils=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/examp
 if(!GLTFLoader){GLTFLoader=class{load(url,onLoad,onProgress,onError){onError?.(new Error('GLTF loader CDN unavailable'))}}}
 if(!SkeletonUtils)SkeletonUtils={clone:o=>o.clone(true)};
 
-window.addEventListener('error',e=>{const v=document.getElementById('version');if(v){v.textContent='运行错误：'+(e.message||'未知错误');v.style.color='#ff7777'}});
-window.addEventListener('unhandledrejection',e=>{const v=document.getElementById('version');if(v){v.textContent='资源加载异常：'+(e.reason?.message||'网络或模块错误');v.style.color='#ff7777'}});
+window.addEventListener('error',e=>{const v=document.getElementById('version');if(v){v.title='运行错误：'+(e.message||'未知错误');say('运行错误：'+(e.message||'未知错误'));}});
+window.addEventListener('unhandledrejection',e=>{const v=document.getElementById('version');if(v){v.title='资源加载异常：'+(e.reason?.message||'网络或模块错误');say('资源加载异常：'+(e.reason?.message||'网络或模块错误'))}});
 const root=document.getElementById('world');
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 const gl=renderer.getContext();const webgl2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;
-document.getElementById('version').textContent=(webgl2?'WebGL 2.0 已启用':'WebGL2 不可用')+' · Three.js r180 · v1.1';
-if(!webgl2){say('设备未提供 WebGL2，无法启动当前版本');}
+document.getElementById('version').textContent='v1.1.1';
+if(!webgl2){say('设备未提供 WebGL2，当前设备可能无法运行');}
 let quality='balanced';function setQuality(q){quality=q;const high=q==='high',low=q==='low';renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.8:low?1:1.35));sun.shadow.mapSize.set(high?2048:low?512:1024,high?2048:low?512:1024);sun.shadow.needsUpdate=true;sun.castShadow=!low;renderer.shadowMap.enabled=!low;renderer.toneMappingExposure=high?1.18:1.1;say('画质：'+(high?'高':low?'流畅':'均衡'));}
 
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb3b0);scene.fog=new THREE.FogExp2(0x9bb3b0,.008);
@@ -104,7 +105,7 @@ gltfLoader.load('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Asse
  say('真实 Fox GLB 怪物模型已加载');
 },undefined,e=>{console.warn('Fox GLB failed',e);say('怪物模型加载失败，保留兼容模型')});
 
-const drops=[];let px=0,pz=5,face=0,hp=100,mana=100,goldCount=0,level=1,xp=0,xpNext=30,realmNames=['练气','筑基','金丹','元婴','化神','合道','渡劫','大乘'],spiritRoot='木灵根',activeTechnique='长春诀',weapon={name:'旧铁剑',damage:1,icon:'⚔️'},equipment={armor:'粗布护衣',defense:0},quest={kills:0,goal:5,reward:80,claimed:false},items=[{name:'旧铁剑',icon:'⚔️',qty:1},{name:'治疗药水',icon:'🧪',qty:3}],joy={x:0,y:0},moving=false,combo=0,attackT=0,dodgeT=0,skillT=0,camYaw=0,last=performance.now(),toastTimer;
+const drops=[];let px=0,pz=5,face=0,hp=100,mana=100,goldCount=0,level=1,xp=0,xpNext=30,realmNames=['练气','筑基','金丹','元婴','化神','合道','渡劫','大乘'],spiritRoot='木灵根',activeTechnique='长春诀',weapon={name:'旧铁剑',damage:1,icon:'⚔️'},equipment={armor:'粗布护衣',defense:0},quest={kills:0,goal:5,reward:80,claimed:false},items=[{name:'旧铁剑',icon:'⚔️',qty:1},{name:'治疗药水',icon:'🧪',qty:3}],joy={x:0,y:0},moving=false,combo=0,attackT=0,dodgeT=0,skillT=0,camYaw=0 ,last=performance.now();
 function say(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,1100)}
 function updateHUD(){document.getElementById('hpbar').style.width=hp+'%';document.getElementById('mpbar').style.width=mana+'%';const realm=realmNames[Math.min(7,Math.floor((level-1)/9))],layer=(level-1)%9+1;document.getElementById('stats').textContent=realm+layer+'层 · Lv.'+level+'　生命 '+hp+'/100　法力 '+Math.floor(mana)+'　金币 '+goldCount}
 function gainXP(amount){xp+=amount;while(xp>=xpNext&&level<72){xp-=xpNext;level++;xpNext=Math.floor(30+level*12);hp=Math.min(100,hp+15);mana=Math.min(100,mana+15);say('突破成功！境界提升至 '+realmNames[Math.min(7,Math.floor((level-1)/9))]+' '+((level-1)%9+1)+'层')}if(level>=72){xp=Math.min(xp,xpNext)}updateHUD()}
