@@ -1775,7 +1775,8 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    originalSword.position.set(.29,.96,.02);originalSword.rotation.set(-swing*.72,0,-.20-swing*.82);
    originalSword.visible=true;
    silkRibbons.forEach((r,i)=>{r.rotation.z=(i?1:-1)*(.10+Math.sin(phase*1.3+i)*.10);r.rotation.x=Math.sin(phase*1.6+i)*.08});
-   syncAllWolves();for(const [entity,actor] of wolfActors){
+   syncAllWolves();if(pet&&!wolfActors.has(pet))makeWolfActor(pet,true);
+   for(const [entity,actor] of wolfActors){
     const active=actor.isPet?!!pet&&entity===pet:((entity.alive||entity.death>0)&&Math.hypot(entity.x-player.x,entity.z-player.z)<24);
     actor.group.visible=active;
     if(!active)continue;
