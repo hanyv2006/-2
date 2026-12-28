@@ -1,6 +1,6 @@
-<!-- v030/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v031/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v030/100 Three.js 人物妖兽迁移</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v031/100 Three.js 人物妖兽迁移</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -891,7 +891,7 @@ return '<article class="sectCard"><h3 style="color:'+s.color+'">'+s.name+' · '+
 }
 function draw16(){
 let near=nearby16(),b=$('talk16');b.style.display=near?'block':'none';if(near)b.textContent=(near===trader?'交易 · ':'交谈 · ')+near.name;
-for(let n of villagers){
+if(!window.sxThreeMigration?.ready)for(let n of villagers){
 let d=sectDistance(n);if(d>14)continue;
 let y=ground(n.x,n.z),a=n.yaw=turn(n.yaw,d<4?Math.atan2(n.x-player.x,n.z-player.z):Math.PI+n.side*.95,.09),v=.015*sin(time*2+n.x),c=n.s.roof,k=[.085,.07,.09],skin16=[.92,.73,.57],trim=[.95,.78,.43];
 let P=(x,h,z)=>worldPoint(n.x,y,n.z,a,[x,h,z]),E=(x,h,z,w,l,r,col)=>ell(P(x,h,z),[w,l,r],col,a);
@@ -1541,6 +1541,32 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   // World actors are independent of the player root so enemies remain at their world coordinates.
   const worldActors=new THREE.Group();worldActors.name='three-world-actors';scene.add(worldActors);
   const wolfActors=new Map();
+  const npcActors=new Map();
+  function makeNpcActor(n){
+   const group=new THREE.Group();group.name='three-npc-'+(n.id||n.name||'villager');
+   const roof=n.s&&Array.isArray(n.s.roof)?new THREE.Color(...n.s.roof):new THREE.Color(.20,.34,.32);
+   const robeMat=new THREE.MeshStandardMaterial({color:roof,roughness:.88});
+   const trimMat=new THREE.MeshStandardMaterial({color:0xc4a568,metalness:.24,roughness:.56});
+   const skinMat=new THREE.MeshStandardMaterial({color:0xd7ae8b,roughness:.92});
+   const hairMat=new THREE.MeshStandardMaterial({color:0x211d20,roughness:.95});
+   const geo=new THREE.SphereGeometry(1,14,10);
+   function ell(parent,mat,pos,scale){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m}
+   const robe=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,1.08,12,1),robeMat);robe.position.y=.75;group.add(robe);
+   const inner=new THREE.Mesh(new THREE.BoxGeometry(.12,.86,.035),hairMat);inner.position.set(0,.77,.23);group.add(inner);
+   const belt=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.075,16),trimMat);belt.position.y=.86;group.add(belt);
+   ell(group,skinMat,[0,1.48,.01],[.15,.19,.145]);
+   ell(group,hairMat,[0,1.64,-.01],[.17,.105,.16]);
+   ell(group,trimMat,[0,1.56,.115],[.16,.035,.045]);
+   const arms=[];
+   for(const side of [-1,1]){
+    const arm=new THREE.Group();arm.position.set(side*.25,1.23,0);group.add(arm);
+    const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,.43,10),robeMat);sleeve.position.y=-.20;arm.add(sleeve);
+    ell(arm,skinMat,[0,-.44,.02],[.05,.06,.05]);arms.push({side,arm});
+    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.32,10),hairMat);leg.position.set(side*.13,.19,0);group.add(leg);
+   }
+   worldActors.add(group);npcActors.set(n,{group,arms});return npcActors.get(n);
+  }
+  villagers.forEach(makeNpcActor);
   function makeWolfActor(entity,isPet){
    const group=new THREE.Group();group.name='three-wolf-'+(entity.id||'pet');
    const furColor=isPet?new THREE.Color(.30,.43,.32):(entity.color?new THREE.Color(...entity.color):new THREE.Color(.20,.27,.21));
@@ -1775,7 +1801,15 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    originalSword.position.set(.29,.96,.02);originalSword.rotation.set(-swing*.72,0,-.20-swing*.82);
    originalSword.visible=true;
    silkRibbons.forEach((r,i)=>{r.rotation.z=(i?1:-1)*(.10+Math.sin(phase*1.3+i)*.10);r.rotation.x=Math.sin(phase*1.6+i)*.08});
-   syncAllWolves();if(pet&&!wolfActors.has(pet))makeWolfActor(pet,true);
+   syncAllWolves();for(const [n,actor] of npcActors){
+    const d=Math.hypot(n.x-player.x,n.z-player.z);actor.group.visible=d<24;
+    if(!actor.group.visible)continue;
+    const targetYaw=d<4?Math.atan2(n.x-player.x,n.z-player.z):Math.PI+(n.side||0)*.95;
+    n.yaw=targetYaw;actor.group.position.set(n.x,ground(n.x,n.z)+Math.sin(time*2+n.x)*.008,n.z);
+    actor.group.rotation.y=targetYaw;
+    actor.arms.forEach(o=>{o.arm.rotation.x=Math.sin(time*1.2+n.x+o.side)*.035});
+   }
+   if(pet&&!wolfActors.has(pet))makeWolfActor(pet,true);
    for(const [entity,actor] of wolfActors){
     const active=actor.isPet?!!pet&&entity===pet:((entity.alive||entity.death>0)&&Math.hypot(entity.x-player.x,entity.z-player.z)<24);
     actor.group.visible=active;
@@ -1800,4 +1834,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v030/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v031/100</div></body></html>
