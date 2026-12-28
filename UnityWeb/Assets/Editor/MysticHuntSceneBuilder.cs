@@ -50,7 +50,18 @@ public static class MysticHuntSceneBuilder
         cameraObject.transform.position = new Vector3(0,4.2f,-6.5f);
         cameraObject.transform.LookAt(hero.transform.position + Vector3.up*1.1f);
         var motor = hero.AddComponent<HeroMotor>();
+        hero.AddComponent<MeleeCombat>();
         motor.cameraRoot = cameraObject.transform;
+        for (int i=0;i<6;i++)
+        {
+            float a=i*Mathf.PI/3f, r=7f;
+            var enemy=GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            enemy.name="TrainingBeast";
+            enemy.transform.position=new Vector3(Mathf.Cos(a)*r,1f,Mathf.Sin(a)*r);
+            enemy.GetComponent<Renderer>().sharedMaterial=MakeMaterial(new Color(.42f,.16f,.13f));
+            var rb=enemy.AddComponent<Rigidbody>(); rb.isKinematic=true;
+            enemy.AddComponent<SimpleDamageable>();
+        }
 
         for(int i=0;i<42;i++)
         {
@@ -83,7 +94,7 @@ public static class MysticHuntSceneBuilder
         EditorBuildSettings.scenes = new[]{new EditorBuildSettingsScene("Assets/Scenes/Starter.unity",true)};
         EditorSceneManager.SaveScene(scene,"Assets/Scenes/Starter.unity");
         AssetDatabase.SaveAssets();
-        Debug.Log("Mystic Hunt starter scene created. Replace proxy capsule/trees with production GLB assets.");
+        Debug.Log("Mystic Hunt starter scene created with mobile controls, melee hit detection and six training beasts. Replace proxy meshes with production GLB assets.");
     }
 
     static Material MakeMaterial(Color color)
