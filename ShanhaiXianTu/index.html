@@ -1,6 +1,6 @@
-<!-- v039/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v040/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v039/100 WebGL1 兼容修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v040/100 WebGL1 兼容修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1650,6 +1650,8 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   }
   enemies.forEach(e=>makeWolfActor(e,false));if(pet)makeWolfActor(pet,true);
   // Reuse the game's original high-detail character meshes instead of replacing them with primitive-only geometry.
+  const mat=(color,roughness=.76,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+  const blue=mat('#243e58'),dark=mat('#101e31'),jade=mat('#17615d',.35,.12),gold=mat('#c9a45b',.34,.48),skin=mat('#e4bd9a'),hair=mat('#171923'),steel=mat('#b8c6cc',.28,.72);
   const originalRig=new THREE.Group();originalRig.name='originalB18Character';root.add(originalRig);
   function originalPart(key,name,pos,scale,color,materialOptions={}){
    const source=B18[key];if(!source||!source.data)return null;
@@ -1696,8 +1698,6 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const silkRibbons=[];
   for(const side of [-1,1]){const ribbon=new THREE.Mesh(new THREE.ConeGeometry(.035,.48,8),jade);ribbon.position.set(side*.09,.68,.23);ribbon.rotation.z=side*.12;originalRig.add(ribbon);silkRibbons.push(ribbon)}
   originalRig.visible=true;
-  const mat=(color,roughness=.76,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-  const blue=mat('#243e58'),dark=mat('#101e31'),jade=mat('#17615d',.35,.12),gold=mat('#c9a45b',.34,.48),skin=mat('#e4bd9a'),hair=mat('#171923'),steel=mat('#b8c6cc',.28,.72);
   const sphere=new THREE.SphereGeometry(1,16,12),box=new THREE.BoxGeometry(1,1,1);
   function part(parent,name,geo,material,pos,scale){
    const mesh=new THREE.Mesh(geo,material);mesh.name=name;mesh.position.set(...pos);if(scale)mesh.scale.set(...scale);mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);return mesh;
@@ -1926,4 +1926,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v039/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v040/100</div></body></html>
