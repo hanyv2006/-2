@@ -1,6 +1,6 @@
-<!-- v040/100: Three.js wolf rigs migrated from the original game geometry. -->
+<!-- v041/100: Three.js wolf rigs migrated from the original game geometry. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v040/100 WebGL1 兼容修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v041/100 角色与妖兽重复渲染修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1567,7 +1567,6 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const root=new THREE.Group();root.name='cultivator';scene.add(root);
   // World actors are independent of the player root so enemies remain at their world coordinates.
   const worldActors=new THREE.Group();worldActors.name='three-world-actors';scene.add(worldActors);
-  const wolfActors=new Map();
   const npcActors=new Map();
   const resourceActors=new Map();
   function makeResourceActor(r){
@@ -1612,46 +1611,10 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    worldActors.add(group);npcActors.set(n,{group,arms});return npcActors.get(n);
   }
   villagers.forEach(makeNpcActor);
-  function makeWolfActor(entity,isPet){
-   const group=new THREE.Group();group.name='three-wolf-'+(entity.id||'pet');
-   const furColor=isPet?new THREE.Color(.30,.43,.32):(entity.color?new THREE.Color(...entity.color):new THREE.Color(.20,.27,.21));
-   const furMat=new THREE.MeshStandardMaterial({color:furColor,roughness:.9});
-   const darkMat=new THREE.MeshStandardMaterial({color:0x18241e,roughness:.88});
-   const lightMat=new THREE.MeshStandardMaterial({color:isPet?0x7a9d75:0x68745e,roughness:.92});
-   const eyeMat=new THREE.MeshStandardMaterial({color:isPet?0x9bff72:0xff6a25,emissive:isPet?0x285d14:0x632000,emissiveIntensity:.65});
-   const sphereGeo=new THREE.SphereGeometry(1,16,12);
-   function ell(parent,name,mat,pos,scale){const m=new THREE.Mesh(sphereGeo,mat);m.name=name;m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m}
-   function bone(parent,name,mat,a,b,r1,r2){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A),m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),10),mat);m.name=name;m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());parent.add(m);return m}
-   ell(group,'torso',furMat,[0,.67,0],[.30,.34,.64]);
-   ell(group,'back-mantle',darkMat,[0,.86,-.04],[.21,.13,.49]);
-   ell(group,'chest',lightMat,[0,.51,-.36],[.24,.26,.29]);
-   const neck=new THREE.Group();neck.position.set(0,.78,-.42);group.add(neck);
-   bone(neck,'neck',furMat,[0,0,0],[0,.16,-.25],.20,.19);
-   ell(neck,'head',furMat,[0,.20,-.30],[.235,.22,.27]);
-   ell(neck,'muzzle',lightMat,[0,.10,-.53],[.15,.13,.25]);
-   ell(neck,'nose',darkMat,[0,.12,-.76],[.085,.06,.07]);
-   for(const side of [-1,1]){
-    const ear=ell(neck,'ear',darkMat,[side*.15,.46,-.24],[.085,.22,.09]);ear.rotation.z=-side*.25;
-    ell(neck,'eye-socket',darkMat,[side*.17,.25,-.48],[.055,.043,.035]);
-    ell(neck,'eye',eyeMat,[side*.177,.255,-.507],[.027,.022,.018]);
-   }
-   const legs=[];
-   for(const side of [-1,1])for(const front of [-1,1]){
-    const hip=new THREE.Group();hip.position.set(side*.19,.56,front===-1?-.39:.39);group.add(hip);
-    bone(hip,'upper-leg',furMat,[0,0,0],[0,-.25,0],.095,.075);
-    bone(hip,'lower-leg',darkMat,[0,-.25,0],[0,-.49,front===-1?-.025:.08],.065,.052);
-    ell(hip,'paw',darkMat,[0,-.49,front===-1?-.075:.035],[.085,.055,.13]);
-    legs.push({joint:hip,side,front});
-   }
-   const tail=new THREE.Group();tail.position.set(0,.72,.52);group.add(tail);
-   bone(tail,'tail-base',furMat,[0,0,0],[0,-.11,.31],.105,.082);
-   bone(tail,'tail-tip',lightMat,[0,-.11,.31],[0,-.19,.63],.08,.045);
-   worldActors.add(group);wolfActors.set(entity,{group,legs,tail,neck,isPet});return wolfActors.get(entity);
-  }
-  enemies.forEach(e=>makeWolfActor(e,false));if(pet)makeWolfActor(pet,true);
   // Reuse the game's original high-detail character meshes instead of replacing them with primitive-only geometry.
   const mat=(color,roughness=.76,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const blue=mat('#243e58'),dark=mat('#101e31'),jade=mat('#17615d',.35,.12),gold=mat('#c9a45b',.34,.48),skin=mat('#e4bd9a'),hair=mat('#171923'),steel=mat('#b8c6cc',.28,.72);
+  const leatherMat=mat('#3b2d24',.9,.02);
   const originalRig=new THREE.Group();originalRig.name='originalB18Character';root.add(originalRig);
   function originalPart(key,name,pos,scale,color,materialOptions={}){
    const source=B18[key];if(!source||!source.data)return null;
@@ -1688,7 +1651,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    const leg=new THREE.Group();leg.position.set(side*.145,.46,0);originalRig.add(leg);
    const thigh=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.38,12),dark);thigh.position.y=-.18;leg.add(thigh);
    const shin=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.32,12),dark);shin.position.set(0,-.50,.015);leg.add(shin);
-   const boot=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.27),leather);boot.position.set(0,-.67,.07);leg.add(boot);
+   const boot=new THREE.Mesh(new THREE.BoxGeometry(.19,.12,.27),leatherMat);boot.position.set(0,-.67,.07);leg.add(boot);
    bodyLegs.push({side,joint:leg});
   }
   const originalSword=new THREE.Group();originalSword.name='original-weapon';originalRig.add(originalSword);
@@ -1809,6 +1772,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const robeTail=part(torso,'robeTail',box,blue,[0,.20,-.20],[.58,.38,.06]);
   const robeFront=part(torso,'robeFront',box,dark,[0,.48,.255],[.24,.78,.025]);
   const robeGold=part(torso,'robeGold',box,gold,[.105,.48,.273],[.035,.78,.012]);
+  torso.visible=false;legs.forEach(o=>{o.joint.visible=false}); // Keep only the migrated B18 player rig visible.
   part(torso,'waistBelt',new THREE.CylinderGeometry(.31,.31,.09,20),gold,[0,.91,0]);
   part(torso,'jadePendant',sphere,jade,[0,.78,.31],[.08,.13,.045]);
   part(torso,'backMantle',box,dark,[0,1.34,-.12],[.66,.12,.20]);
@@ -1883,21 +1847,8 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
     actor.group.rotation.y=targetYaw;
     actor.arms.forEach(o=>{o.arm.rotation.x=Math.sin(time*1.2+n.x+o.side)*.035});
    }
-   if(pet&&!wolfActors.has(pet))makeWolfActor(pet,true);
    this.portal();
-   for(const [entity,actor] of wolfActors){
-    const active=actor.isPet?!!pet&&entity===pet:((entity.alive||entity.death>0)&&Math.hypot(entity.x-player.x,entity.z-player.z)<24);
-    actor.group.visible=active;
-    if(!active)continue;
-    const gait=entity.gait||0,phase=entity.phase||0,attacking=!actor.isPet&&entity.attack>=0;
-    actor.group.position.set(entity.x,floorOf(entity)+(Math.abs(Math.sin(phase))*gait*.025)+(attacking?.10:0),entity.z);
-    actor.group.rotation.set(0,entity.yaw||0,(!actor.isPet&&!entity.alive)?Math.min(1.45,(entity.death||0)*1.8):0);
-    actor.group.scale.setScalar(entity.scale||1);
-    actor.legs.forEach((leg,i)=>{leg.joint.rotation.x=Math.sin(phase+(leg.side===leg.front?0:Math.PI))*gait*.48+(attacking&&leg.front===-1?-.24:0)});
-    actor.tail.rotation.x=Math.sin(time*3.8+(actor.isPet?0:entity.x))*.30;
-    actor.tail.rotation.z=Math.sin(time*2.7)*.13;
-    actor.neck.rotation.x=attacking?-.32:Math.sin(phase*.5)*.035;
-   }
+
   },beginFrame:function(){ringIndex=0;for(const item of ringPool)item.visible=false},
    groundRing:function(x,z,r,c,alpha){
     let item=ringPool[ringIndex];if(!item){const material=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:alpha,depthWrite:false,side:THREE.DoubleSide});item=new THREE.Mesh(new THREE.RingGeometry(.91,1,36),material);item.rotation.x=-Math.PI/2;scene.add(item);ringPool.push(item)}
@@ -1926,4 +1877,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v040/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v041/100</div></body></html>
