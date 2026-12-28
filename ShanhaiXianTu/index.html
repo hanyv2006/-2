@@ -1,6 +1,6 @@
-<!-- v083/100: Instrument Three.js initialization stages and capture stack trace to identify fallback renderer regression before model edits. -->
+<!-- v084/100: Isolate native cape construction failures so robe/cape errors cannot abort the Three.js player renderer. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v083/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v084/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1707,7 +1707,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const bodyNeck=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.14,12),skin);bodyNeck.position.set(0,1.53,0);originalRig.add(bodyNeck);
   const bodyHairBack=new THREE.Mesh(new THREE.CylinderGeometry(.035,.055,.43,12),hair);bodyHairBack.position.set(0,1.59,-.18);bodyHairBack.rotation.x=-.18;originalRig.add(bodyHairBack);
   const hairStrands=[];for(let i=0;i<5;i++){const strand=new THREE.Mesh(new THREE.ConeGeometry(.027,.24,10),hair);strand.position.set((i-2)*.047,1.86,.11-Math.abs(i-2)*.012);strand.rotation.z=(i-2)*-.14;originalRig.add(strand);hairStrands.push(strand)}
-  const bodyArms=[],bodyLegs=[];
+  bridgeStage='construct native player limbs and weapon';const bodyArms=[],bodyLegs=[];
   for(const side of [-1,1]){
    const shoulder=new THREE.Group();shoulder.position.set(side*.263,1.41,0);originalRig.add(shoulder);
    const upper=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,.36,12),blue);upper.position.y=-.18;shoulder.add(upper);
@@ -1734,9 +1734,9 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const pommel=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),gold);pommel.position.y=-.25;originalSword.add(pommel);
   for(let i=0;i<4;i++){const wrap=new THREE.Mesh(new THREE.TorusGeometry(.029,.006,6,12),gold);wrap.position.y=-.19+i*.045;wrap.rotation.x=Math.PI/2;originalSword.add(wrap)}
   const silkRibbons=[];
-  bridgeStage='construct native robe and cape';const capeGeo=new THREE.PlaneGeometry(.54,.96,16,24),capeMat=new THREE.MeshStandardMaterial({color:'#101722',roughness:.88,side:THREE.DoubleSide});const nativeCape=new THREE.Mesh(capeGeo,capeMat);nativeCape.name='connected-back-cape';nativeCape.position.set(0,1.03,-.205);nativeCape.rotation.y=Math.PI;nativeCape.castShadow=true;originalRig.add(nativeCape);const capePos=capeGeo.attributes.position;const capeEdge=new THREE.Mesh(new THREE.BoxGeometry(.55,.025,.018),gold);capeEdge.name='cape-hem-trim';capeEdge.position.set(0,.545,-.214);originalRig.add(capeEdge);for(const side of [-1,1]){const clasp=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),gold);clasp.position.set(side*.19,1.39,-.11);originalRig.add(clasp)}
+  bridgeStage='construct native robe and cape';let capePos=null;try{const capeGeo=new THREE.PlaneGeometry(.54,.96,16,24);const capeMat=new THREE.MeshStandardMaterial({color:'#101722',roughness:.88,side:THREE.DoubleSide});const nativeCape=new THREE.Mesh(capeGeo,capeMat);nativeCape.name='connected-back-cape';if(!nativeCape||!nativeCape.position)throw new Error('cape mesh has no transform');nativeCape.position.set(0,1.03,-.205);nativeCape.rotation.y=Math.PI;nativeCape.castShadow=true;originalRig.add(nativeCape);capePos=capeGeo.getAttribute?capeGeo.getAttribute('position'):capeGeo.attributes.position;if(!capePos)throw new Error('cape geometry has no position attribute');const capeEdge=new THREE.Mesh(new THREE.BoxGeometry(.55,.025,.018),gold);capeEdge.name='cape-hem-trim';if(!capeEdge.position)throw new Error('cape hem has no transform');capeEdge.position.set(0,.545,-.214);originalRig.add(capeEdge);for(const side of [-1,1]){const clasp=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),gold);if(!clasp.position)throw new Error('cape clasp has no transform');clasp.position.set(side*.19,1.39,-.11);originalRig.add(clasp)}}catch(capeErr){console.error('Native cape skipped; keep player rig alive',capeErr);badge.textContent='披风初始化失败，已保留人物主体：'+String(capeErr&&capeErr.message||capeErr).slice(0,70)}
   for(const side of [-1,1]){const ribbon=new THREE.Mesh(new THREE.ConeGeometry(.035,.48,8),jade);ribbon.position.set(side*.09,.68,.23);ribbon.rotation.z=side*.12;originalRig.add(ribbon);silkRibbons.push(ribbon)}
-  originalRig.visible=true;
+  originalRig.visible=true;bridgeStage='construct NPC and combat meshes';
   bridgeStage='construct NPC and legacy combat meshes';const sphere=new THREE.SphereGeometry(1,16,12),box=new THREE.BoxGeometry(1,1,1);
   function part(parent,name,geo,material,pos,scale){
    const mesh=new THREE.Mesh(geo,material);mesh.name=name;mesh.position.set(...pos);if(scale)mesh.scale.set(...scale);mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);return mesh;
@@ -2122,4 +2122,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v083/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v084/100</div></body></html>
