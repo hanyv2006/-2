@@ -1,6 +1,6 @@
-<!-- v096/100: Exact skinned waist clipping, fitted robe alignment, and physically remove unused low-detail fallback GLBs. -->
+<!-- v097/100: Replace mannequin with CC0 realistic MakeHuman rig; preserve material groups during exact waist clipping. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v096/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v097/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1599,23 +1599,23 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
     gltfLoader.setMeshoptDecoder(window.MeshoptDecoder);
     // Absolute paths avoid nested-route resolution differences on GitHub Pages.
     const base='/-2/ShanhaiXianTu/assets/animations/';
+    const realisticModelUrl='https://cdn.jsdelivr.net/gh/Pacheco95/sonnet@1ceca59a796fb8f0cf972c7bb1678e91acf0381f/apps/samples/character/assets/character/humanoid.glb';
     const loadGLB=url=>new Promise((resolve,reject)=>gltfLoader.load(url,resolve,undefined,reject));
     Promise.all([
-     loadGLB(base+'humanoid-base.glb'),
-     loadGLB(base+'walk.glb'),
-     loadGLB(base+'jog.glb'),
+     loadGLB(realisticModelUrl),
      loadGLB(base+'idle-sword.glb'),
      loadGLB(base+'sword-attack.glb')
-    ]).then(([model,walk,jog,idle,attack])=>{
-     const rig=model.scene;cc0CandidateRig=rig;rig.name='cc0-mesh2motion-humanoid';
-     // The imported GLB/animation pack faces +Z, while the game yaw contract faces -Z at zero.
-     // Keep world movement and combat yaw unchanged; rotate only the imported visual rig by 180 degrees.
-     rig.rotation.y=Math.PI;
+    ]).then(([model,idle,attack])=>{
+     const rig=model.scene;cc0CandidateRig=rig;rig.name='cc0-makehuman-realistic-humanoid';
+     // This model already faces the game's -Z forward direction; do not rotate it a second time.
+     const rootBone=rig.getObjectByName('Root');if(!rootBone)throw new Error('高精度人物缺少 Root 骨骼');rootBone.name='root';
+     const renameRootTracks=clip=>clip.tracks.forEach(t=>{t.name=t.name.replace(/(^|\\/)Root(?=\\.|\\/)/g,'$1root')});
+     model.animations.forEach(renameRootTracks);
      const bounds=new THREE.Box3().setFromObject(rig),height=Math.max(.001,bounds.max.y-bounds.min.y),fit=1.82/height;
      rig.scale.setScalar(fit);rig.position.y=-bounds.min.y*fit;
      let visibleMeshCount=0,skinnedMeshCount=0;const bones=new Set(),bodyMeshes=[];rig.traverse(o=>{if(o.isBone)bones.add(o.name);if(o.isMesh&&o.geometry&&o.material){visibleMeshCount++;if(o.isSkinnedMesh){skinnedMeshCount++;bodyMeshes.push(o)}}});if(!visibleMeshCount||!skinnedMeshCount)throw new Error('人物基础模型缺少可见蒙皮网格：mesh='+visibleMeshCount+', skinned='+skinnedMeshCount);
-     // Exact root-space plane clipping. Never classify whole triangles by centroid:
-     // that leaves large lower-body polygons when a triangle crosses the waist.
+     // Exact root-space plane clipping while preserving every glTF material group.
+     // Intersections interpolate UVs, normals and skin weights; joint indices remain discrete.
      rig.updateMatrixWorld(true);
      const pelvisForCut=rig.getObjectByName('pelvis');if(!pelvisForCut)throw new Error('人物骨架缺少 pelvis，无法安全裁剪原下装');
      const pelvisWorld=new THREE.Vector3();pelvisForCut.getWorldPosition(pelvisWorld);rig.worldToLocal(pelvisWorld);
@@ -1625,25 +1625,33 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      const clipVector=new THREE.Vector3();
      for(const mesh of trimMeshes){
       const geo=mesh.geometry,attrs=geo.attributes,pos=attrs.position,src=geo.index?geo.index.array:null;
-      const ids=src?Array.from(src):Array.from({length:pos.count},(_,i)=>i),names=Object.keys(attrs),output={};for(const n of names)output[n]=[];
+      const ids=src?Array.from(src):Array.from({length:pos.count},(_,i)=>i),names=Object.keys(attrs);
       mesh.updateWorldMatrix(true,false);
-      const makeVertex=id=>{const values={};for(const n of names){const a=attrs[n],off=id*a.itemSize;values[n]=Array.from(a.array.slice(off,off+a.itemSize))}clipVector.fromBufferAttribute(pos,id).applyMatrix4(mesh.matrixWorld).applyMatrix4(rigWorldInverse);return {values,y:clipVector.y}};
-      const mixVertex=(a,b,t)=>{const values={};for(const n of names){const attr=attrs[n],av=a.values[n],bv=b.values[n];if(n==='skinIndex'||n==='joints_0')values[n]=t<.5?av.slice():bv.slice();else values[n]=av.map((v,i)=>v+(bv[i]-v)*t)}if(values.skinWeight){const w=values.skinWeight,sum=w.reduce((q,v)=>q+v,0);if(sum>1e-8)values.skinWeight=w.map(v=>v/sum)}if(values.normal){const n=values.normal,len=Math.hypot(...n)||1;values.normal=n.map(v=>v/len)}return {values,y:a.y+(b.y-a.y)*t}};
-      const pushTriangle=(a,b,c)=>{for(const v of [a,b,c])for(const n of names)output[n].push(...v.values[n]);keptUpperTriangles++};
-      for(let k=0;k+2<ids.length;k+=3){
-       const tri=[makeVertex(ids[k]),makeVertex(ids[k+1]),makeVertex(ids[k+2])],allBelow=tri.every(v=>v.y<waistCutY),allAbove=tri.every(v=>v.y>=waistCutY);
-       if(allBelow){removedLowerTriangles++;continue}
-       if(allAbove){pushTriangle(tri[0],tri[1],tri[2]);continue}
-       removedLowerTriangles++;clippedTriangles++;
-       const polygon=[];for(let i=0;i<tri.length;i++){const a=tri[i],b=tri[(i+1)%tri.length],ain=a.y>=waistCutY,bin=b.y>=waistCutY;if(ain)polygon.push(a);if(ain!==bin)polygon.push(mixVertex(a,b,(waistCutY-a.y)/(b.y-a.y)))}
-       if(polygon.length>=3)for(let i=1;i<polygon.length-1;i++)pushTriangle(polygon[0],polygon[i],polygon[i+1]);
+      const toVertex=id=>{const values={};for(const n of names){const a=attrs[n],off=id*a.itemSize;values[n]=Array.from(a.array.slice(off,off+a.itemSize))}clipVector.fromBufferAttribute(pos,id).applyMatrix4(mesh.matrixWorld).applyMatrix4(rigWorldInverse);return {values,y:clipVector.y}};
+      const interpolate=(a,b,t)=>{const values={};for(const n of names){const av=a.values[n],bv=b.values[n];if(n==='skinIndex'||n==='joints_0')values[n]=t<.5?av.slice():bv.slice();else values[n]=av.map((v,i)=>v+(bv[i]-v)*t)}if(values.skinWeight){const w=values.skinWeight,sum=w.reduce((q,v)=>q+v,0);if(sum>1e-8)values.skinWeight=w.map(v=>v/sum)}if(values.normal){const n=values.normal,len=Math.hypot(...n)||1;values.normal=n.map(v=>v/len)}return {values,y:a.y+(b.y-a.y)*t}};
+      const originalGroups=geo.groups.length?geo.groups.map(g=>({start:g.start,count:g.count,materialIndex:g.materialIndex||0})):[{start:0,count:ids.length,materialIndex:0}],parts=[];
+      for(const group of originalGroups){
+       const output={materialIndex:group.materialIndex,attributes:{}};for(const n of names)output.attributes[n]=[];
+       const push=(a,b,c)=>{for(const v of [a,b,c])for(const n of names)output.attributes[n].push(...v.values[n]);keptUpperTriangles++};
+       for(let k=group.start;k+2<Math.min(ids.length,group.start+group.count);k+=3){
+        const tri=[toVertex(ids[k]),toVertex(ids[k+1]),toVertex(ids[k+2])],allBelow=tri.every(v=>v.y<waistCutY),allAbove=tri.every(v=>v.y>=waistCutY);
+        if(allBelow){removedLowerTriangles++;continue}
+        if(allAbove){push(tri[0],tri[1],tri[2]);continue}
+        removedLowerTriangles++;clippedTriangles++;const polygon=[];
+        for(let i=0;i<3;i++){const a=tri[i],b=tri[(i+1)%3],ain=a.y>=waistCutY,bin=b.y>=waistCutY;if(ain)polygon.push(a);if(ain!==bin)polygon.push(interpolate(a,b,(waistCutY-a.y)/(b.y-a.y)))}
+        if(polygon.length>=3)for(let i=1;i<polygon.length-1;i++)push(polygon[0],polygon[i],polygon[i+1]);
+       }
+       const count=output.attributes.position.length/pos.itemSize;if(count)parts.push({materialIndex:output.materialIndex,attributes:output.attributes,count});
       }
-      const count=output.position.length/attrs.position.itemSize;
-      if(count){for(const n of names){const a=attrs[n],Ctor=a.array.constructor;geo.setAttribute(n,new THREE.BufferAttribute(new Ctor(output[n]),a.itemSize,a.normalized))}geo.setIndex(null);geo.clearGroups();geo.setDrawRange(0,count);geo.computeBoundingBox();geo.computeBoundingSphere();mesh.frustumCulled=false}
+      const total=parts.reduce((n,p)=>n+p.count,0);
+      if(total){for(const n of names){const a=attrs[n],Ctor=a.array.constructor,values=[];for(const part of parts)values.push(...part.attributes[n]);geo.setAttribute(n,new THREE.BufferAttribute(new Ctor(values),a.itemSize,a.normalized))}geo.setIndex(null);geo.clearGroups();let offset=0;for(const part of parts){geo.addGroup(offset,part.count,part.materialIndex);offset+=part.count}geo.setDrawRange(0,total);geo.computeBoundingBox();geo.computeBoundingSphere();mesh.frustumCulled=false}
       else{mesh.visible=false;hiddenLowerMeshes++}
      }
      if(!removedLowerTriangles||!keptUpperTriangles||!clippedTriangles)throw new Error('原下装精确裁剪验证失败：lower='+removedLowerTriangles+', upper='+keptUpperTriangles+', cut='+clippedTriangles);
-     const clips={walk:walk.animations[0],jog:jog.animations[0],idle:idle.animations[0],attack:attack.animations[0]};
+     // Preserve realistic skin and eyes; tint the donor T-shirt/shoes into the robe palette.
+     rig.traverse(o=>{if(!o.isMesh||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.name==='Clothes'){m.color.set(0x25272b);m.roughness=.88}if(m.name==='Shoes'){m.color.set(0x17191e);m.roughness=.72}if(m.name==='Hair')m.color.set(0x17191e)}});
+     const clips={walk:model.animations.find(c=>c.name==='Walk'),jog:model.animations.find(c=>c.name==='Run'),idle:idle.animations[0],attack:attack.animations[0]};
+     if(!clips.walk||!clips.jog||!clips.idle||!clips.attack)throw new Error('高精度人物缺少必要动作片段');
      // v072: lightweight foot planting on imported ankle/foot bones.
      footPlanters=[];rig.traverse(o=>{if(!o.isBone||!/foot|ankle/i.test(o.name)||/toe/i.test(o.name))return;const side=/(right|_r|r$)/i.test(o.name)?1:/(left|_l|l$)/i.test(o.name)?-1:0;if(side)footPlanters.push({bone:o,side,basePosition:o.position.clone(),planted:false,x:0,z:0,correction:new THREE.Vector3()})});
      const footNow=new THREE.Vector3(),footTarget=new THREE.Vector3(),footLocalNow=new THREE.Vector3(),footLocalTarget=new THREE.Vector3();
@@ -1736,4 +1744,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v096/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v097/100</div></body></html>
