@@ -1984,7 +1984,8 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    try{
     if(!THREE.GLTFLoader)throw new Error('GLTFLoader unavailable');
     const gltfLoader=new THREE.GLTFLoader();
-    const base='./assets/animations/';
+    // Absolute paths avoid nested-route resolution differences on GitHub Pages.
+    const base='/-2/ShanhaiXianTu/assets/animations/';
     const loadGLB=url=>new Promise((resolve,reject)=>gltfLoader.load(url,resolve,undefined,reject));
     Promise.all([
      loadGLB(base+'humanoid-base.glb'),
@@ -1998,8 +1999,8 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      rig.scale.setScalar(fit);rig.position.y=-bounds.min.y*fit;
      const bones=new Set();rig.traverse(o=>{if(o.isBone)bones.add(o.name)});
      const clips={walk:walk.animations[0],jog:jog.animations[0],idle:idle.animations[0],attack:attack.animations[0]};
-     const compatible=Object.values(clips).every(c=>c&&c.tracks.filter(t=>Array.from(bones).some(n=>t.name.includes(n))).length>=5);
-     if(!bones.size||!compatible)throw new Error('Downloaded clips do not match the humanoid skeleton; keeping the original rig');
+     const compatible=Object.values(clips).every(c=>c&&c.tracks.filter(t=>Array.from(bones).some(n=>t.name.startsWith(n+'.')||t.name.includes(n))).length>=5);
+     if(!bones.size||!compatible)throw new Error('骨骼/动作轨道不匹配：bones='+bones.size+', clips='+Object.values(clips).map(c=>c?c.tracks.length:0).join('/'));
      root.add(rig);cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
      for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
      cc0Actions.idle.play();cc0Active='idle';root.attach(originalSword);originalSword.visible=true;originalRig.visible=false;
@@ -2015,7 +2016,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      ];
      Promise.all(extraSpecs.map(async spec=>{
       const e=enemies.find(v=>v.id===spec.id);if(!e)return;
-      const asset=await loadGLB('./assets/characters/'+spec.file);
+      const asset=await loadGLB('/-2/ShanhaiXianTu/assets/characters/'+spec.file);
       const actor=asset.scene;actor.name='cc0-'+spec.id;const bb=new THREE.Box3().setFromObject(actor),h=Math.max(.01,bb.max.y-bb.min.y),scale=(1.78*(e.scale||1))/h;
       actor.scale.setScalar(scale);actor.position.y=-bb.min.y*scale;scene.add(actor);
       const mixer=new THREE.AnimationMixer(actor),clips=asset.animations||[],choose=re=>clips.find(c=>re.test(c.name));
@@ -2030,7 +2031,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
       const old=wolfRigs.get(e);if(old)old.root.visible=false;
      })).catch(err=>console.warn('Extra CC0 enemy models fallback:',err));
      window.sxExtraActors=importedActors;
-    }).catch(err=>{console.warn('CC0 humanoid animation pack fallback:',err);badge.textContent='Three.js · 使用内置人物动作（动作资源备用）'});
+    }).catch(err=>{console.error('CC0 humanoid animation pack fallback:',err);badge.textContent='动作资源加载失败：'+(err&&err.message?err.message:String(err)).slice(0,72)});
    }catch(err){console.warn('GLTFLoader unavailable; keeping original character',err)}
   };
   motionScript.onerror=()=>{badge.textContent='Three.js · 使用内置人物动作（GLTFLoader 不可用）'};
@@ -2044,4 +2045,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v051/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v052/100</div></body></html>
