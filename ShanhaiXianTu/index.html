@@ -1966,7 +1966,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      if(!bones.size||!compatible)throw new Error('Downloaded clips do not match the humanoid skeleton; keeping the original rig');
      root.add(rig);cc0Rig=rig;cc0Mixer=new THREE.AnimationMixer(rig);
      for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
-     cc0Actions.idle.play();cc0Active='idle';originalRig.visible=false;
+     cc0Actions.idle.play();cc0Active='idle';root.attach(originalSword);originalSword.visible=true;originalRig.visible=false;
      badge.textContent='Three.js · CC0 骨骼动作已加载';
     }).catch(err=>{console.warn('CC0 humanoid animation pack fallback:',err);badge.textContent='Three.js · 使用内置人物动作（动作资源备用）'});
    }catch(err){console.warn('GLTFLoader unavailable; keeping original character',err)}
