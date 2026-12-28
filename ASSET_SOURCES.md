@@ -8,7 +8,7 @@
 - 来源仓库：https://github.com/kikoncuo/jevfire
 - 原始素材包：KayKit Character Pack: Adventurers
 - 许可：CC0 1.0
-- 运行时地址：https://raw.githubusercontent.com/kikoncuo/jevfire/main/public/assets/knight.glb
+- 运行时地址：https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/knight.glb
 - 使用方式：角色模型、骨骼和原始待机/行走/奔跑/近战动画
 
 ## 怪物
