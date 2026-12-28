@@ -22,3 +22,14 @@
 - Sword attack: `human/animations/sword-attack.glb`
 
 These GLB files are loaded at runtime through Three.js r124 GLTFLoader. The game checks animation track names against the donor rig before switching from the built-in character. If loading or compatibility checks fail, the original character and its built-in motions remain visible.
+
+
+## Bundled v048/100 files
+The following CC0 files are now included locally in `ShanhaiXianTu/assets/animations/` and no longer need a runtime connection to the source repository:
+- `humanoid-base.glb` (Mesh2Motion human base variation)
+- `walk.glb`
+- `jog.glb`
+- `idle-sword.glb`
+- `sword-attack.glb`
+
+Runtime paths are relative to the game folder so the animation assets can be used by a local JoiPlay copy after the complete game folder is downloaded.
