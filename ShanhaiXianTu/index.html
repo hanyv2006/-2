@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v027/100 Babylon.js 迁移版</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v028/100 Babylon.js 迁移版</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1512,7 +1512,7 @@ for(let ev of ['pointerdown','pointermove','pointerup','pointercancel','click'])
 window.addEventListener('resize',paint20);window.addEventListener('blur',()=>drag20=null);paint20()
 
 
-// v027 Babylon.js articulated player rig and attack animation.
+// v028 Babylon.js articulated player rig and attack animation.
 (function(){
  const badge=document.createElement('div');badge.id='babylonBridgeStatus';
  badge.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9998;padding:5px 8px;border-radius:8px;background:#102322d9;color:#d9e9d8;font:10px system-ui;pointer-events:none';
@@ -1560,22 +1560,29 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    legs.push({side,joint:hip});
   }
   const robeTail=part(torso,'robeTail','box',{width:.58,height:.38,depth:.06},blue,[0,.20,-.20]);
-  let phase=0,attackPhase=0,wasAttacking=false;
+  const robeFront=part(torso,'robeFront','box',{width:.24,height:.78,depth:.025},dark,[0,.48,.255]);
+  const robeGold=part(torso,'robeGold','box',{width:.035,height:.78,depth:.012},gold,[.105,.48,.273]);
+  const belt=part(torso,'waistBelt','cylinder',{height:.09,diameter:.62,tessellation:24},gold,[0,.91,0]);
+  const pendant=part(torso,'jadePendant','sphere',{diameter:.10},jade,[0,.78,.31],[.8,1.3,.45]);
+  const bracers=[];
+  arms.forEach((o,i)=>{const b=part(o.joint,'bracer'+i,'cylinder',{height:.19,diameterTop:.19,diameterBottom:.16,tessellation:12},gold,[0,-.39,.015]);bracers.push(b)});
+  const shoulderCloth=part(torso,'backMantle','box',{width:.66,height:.12,depth:.20},dark,[0,1.34,-.12]);
+  let phase=0,attackPhase=0,wasAttacking=false,hitPulse=0;
   window.sxBabylonMigration={engine,scene,root,ready:true,update:function(dt){
    const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)],center=[player.x+right[0]*.64,floorOf(player)+player.y+1.20,player.z+right[2]*.64],h=Math.cos(camera.pitch)*camera.distance;
    const eye=[center[0]+Math.sin(camera.yaw)*h,center[1]+Math.sin(camera.pitch)*camera.distance,center[2]+Math.cos(camera.yaw)*h];
    cam.position.set(...eye);cam.setTarget(new BABYLON.Vector3(...center));root.position.set(player.x,floorOf(player)+player.y,player.z);root.rotation.y=player.yaw;
-   const moving=player.gait>.04;phase+=dt*(moving?8+player.gait*3:1.5);
+   const moving=player.gait>.04;phase+=dt*(moving?8+player.gait*3:1.5);hitPulse=Math.max(0,hitPulse-dt*3.8);if(player.hitFlash>0)hitPulse=1;
    const atk=player.attack&&player.attack.t<.52;
    if(atk&&!wasAttacking)attackPhase=0;wasAttacking=!!atk;if(atk)attackPhase=Math.min(1,attackPhase+dt*4.5);
-   const swing=atk?Math.sin(attackPhase*Math.PI):0,run=moving?Math.sin(phase)*.48:0;
-   legs.forEach(o=>o.joint.rotation.x=run*(o.side===1?1:-1));
-   arms.forEach(o=>{o.joint.rotation.x=run*(o.side===1?-.55:.55);o.joint.rotation.z=o.side*(.08+(o.side===1?swing*1.55:0));});
+   const swing=atk?Math.sin(attackPhase*Math.PI):0,run=moving?Math.sin(phase)*.48:0;const dodging=player.dodge>0,jumping=player.y>.12||player.jumpPrep>0;const dodgeLean=dodging?-.32:0,jumpT=jumping?Math.min(1,Math.abs(player.y)/1.8):0;
+   legs.forEach(o=>{o.joint.rotation.x=run*(o.side===1?1:-1)+(jumping?-.48:0)+(dodging?o.side*.42:0)});
+   arms.forEach(o=>{o.joint.rotation.x=run*(o.side===1?-.55:.55)+(jumping?-.25:0)+(dodging?-.65:0);o.joint.rotation.z=o.side*(.08+(o.side===1?swing*1.55:0)+(dodging?-.18:0));});
    swordPivot.rotation.x=-swing*1.1;swordPivot.rotation.z=-swing*.8;
    head.rotation.y=Math.sin(phase*.3)*.035;
-   torso.rotation.z=atk?-swing*.12:run*.045;
-   robeTail.rotation.x=Math.sin(phase*1.4)*.09+(moving?.08:0);
-   root.position.y+=moving?Math.abs(Math.sin(phase*2))*.025:0;
+   torso.rotation.z=atk?-swing*.12:run*.045+dodgeLean+(hitPulse*.10);torso.rotation.x=jumping?-.10:0;
+   robeTail.rotation.x=Math.sin(phase*1.4)*.09+(moving?.08:0)+(dodging?.22:0);robeFront.rotation.x=Math.sin(phase*1.6)*.035;robeGold.rotation.x=robeFront.rotation.x;shoulderCloth.rotation.z=run*.04;
+   root.position.y+=moving?Math.abs(Math.sin(phase*2))*.025:0;root.scaling.y=hitPulse>0?1-hitPulse*.035:1;
    engine.resize();scene.render();
   }};
   badge.textContent='Babylon.js 主角骨骼动作已接入 · WebGL '+engine.webGLVersion;
