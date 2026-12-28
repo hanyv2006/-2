@@ -4,12 +4,12 @@
 
 ## 主角
 
-- 文件：`knight.glb`
-- 来源仓库：https://github.com/kikoncuo/jevfire
-- 原始素材包：KayKit Character Pack: Adventurers
-- 许可：CC0 1.0
-- 运行时地址：https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/knight.glb
-- 使用方式：角色模型、骨骼和原始待机/行走/奔跑/近战动画
+- 文件：`Soldier.glb`
+- 来源仓库：https://github.com/mrdoob/three.js
+- 原始来源：Adobe Mixamo Y-Bot
+- 许可说明：随 Three.js 示例提供，适合嵌入应用或演示使用，保留来源记录
+- 运行时地址：https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Soldier.glb
+- 使用方式：高质量角色网格、骨骼、待机、行走和奔跑动画
 
 ## 怪物
 
