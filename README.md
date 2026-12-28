@@ -1,24 +1,21 @@
-# 秘境猎宝 · 横屏动作版 v2.1.0
+# 秘境猎宝 · 横屏动作版 v2.2.0
 
 在线入口：https://hanyv2006.github.io/-2/
 
-## v2.1.0：共享地形高度与角色落地
-- 阅读 hh-hang/three-player-controller：重点参考其胶囊碰撞、Ground Probe、角色移动控制和 Foot IK 设计。
-- 阅读 kiarashfa/Samurai：参考 Terrain/Ground 共享高度场的思路。
-- 主角不再固定站在 y=0；移动、跳跃和闪避后，根节点 y = terrainHeight(x,z) + jumpY。
-- 异兽生成、追击、击退后均按同一 terrainHeight(x,z) 重新贴地。
-- 新增角色半径边界约束，避免角色走出当前地形网格边缘后掉落。
-- 继续保留 GLB 包围盒归一化和主角/异兽根节点分离。
+## v2.2.0：地形坐标修正与多点地面探测
+- 修正 PlaneGeometry 经 X 轴 -90° 旋转后，局部 Y 对应世界 -Z 的坐标符号问题。地形网格顶点现使用 terrainHeight(localX, -localY)，与角色世界坐标采样一致。这是角色看似仍陷入地面的重要潜在原因。
+- 主角使用胶囊半径范围内的多点地面探测：中心与前后左右采样，取最高支撑高度，降低脚底/胶囊边缘穿入地形的风险。
+- 增加 getGroundNormal(x,z)，为下一步角色沿坡面倾斜、Foot IK 提供法线。
+- 保留主角与异兽共享 terrainHeight 的地面高度源。
 
-## GitHub 源码
+## 本轮 GitHub 源码研究
 - https://github.com/hh-hang/three-player-controller
-  - README、src/utils/capsuleCollision.ts、src/PlayerController.ts：胶囊地面探测、碰撞体和角色控制架构。
-- https://github.com/kiarashfa/Samurai
-  - src/world/Ground.js、src/world/Terrain.js：同一高度场同时服务渲染地面与角色位置。
-- 当前版本尚未完整集成 BVH 胶囊碰撞与 Foot IK；先解决角色与地形高度不同步，后续再逐步加入物理碰撞和脚掌贴地。
+  - 阅读 src/utils/capsuleCollision.ts：GroundProbeQuery、圆柱地面探测、支撑面法线过滤和多点探测设计。
+  - 阅读 src/PlayerController.ts：角色胶囊、碰撞世界和 CharacterMovement 的职责分层。
+  - 阅读 src/plugins/foot-ik/FootIK.ts：脚掌地面采样、双骨骼 IK 和骨盆补偿设计。
+- 本项目仍使用轻量自定义地形高度场；尚未把该仓库的 BVH 胶囊碰撞系统完整移植，不能把当前改动描述为完整物理碰撞。
 
-## 测试重点
-1. 在平缓地形和起伏地形移动，检查脚底是否跟随地表。
-2. 跳跃/闪避后检查落点高度。
-3. 怪物追击、击退时检查是否陷地。
-4. 走到地图边缘检查是否会掉出地形。
+## 下一步
+- 把角色碰撞胶囊和环境障碍碰撞纳入统一移动求解。
+- 基于 getGroundNormal 加入坡面倾斜和脚部 IK。
+- 重新设计主角骨骼模型、服装和动作绑定，确认动画骨骼兼容。
