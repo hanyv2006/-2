@@ -294,7 +294,7 @@ async function loadCC0CombatAnimations(model){
   console.info('CC0 animation archive loaded',best.name,usable.map(c=>c.name));
  }catch(e){console.warn('CC0 animation archive not retargeted; native animation fallback active',e)}
 }
-gltfLoader.load('https://raw.githubusercontent.com/kikoncuo/jevfire/main/public/assets/knight.glb',g=>{
+gltfLoader.load('https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/knight.glb',g=>{
  const model=g.scene;model.visible=false;model.rotation.y=0;fitModelToGround(model,2.7);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.min(.82,o.material.roughness??.8);o.material.metalness=Math.max(.08,o.material.metalness??0);o.material.needsUpdate=true}}});
  heroModelRoot=new THREE.Group();heroModelRoot.name='HeroVisualRoot';hero.add(heroModelRoot);heroModelRoot.add(model);
@@ -368,7 +368,7 @@ function attachEnemyHealthBar(e){
 function makeEnemy(x,z,type=0){const e=new THREE.Group();const skinM=mat(type?0x667c55:0x8c5145),dark=mat(0x2b3028);part(e,new THREE.SphereGeometry(.62,12,10),skinM,[0,1.05,0]);part(e,new THREE.SphereGeometry(.38,12,10),skinM,[0,1.8,0]);for(let s of [-1,1])part(e,new THREE.ConeGeometry(.16,.55,6),dark,[s*.25,2.2,.05]);const eye=mat(0xffc45e,.2,0);for(let s of [-1,1])part(e,new THREE.SphereGeometry(.07,8,6),eye,[s*.15,1.85,.32]);e.position.set(x,getGroundY(x,z),z);e.userData={hp:3,max:3,attack:0,type,phase:Math.random()*6,groundY:getGroundY(x,z)};attachEnemyHealthBar(e);scene.add(e);enemies.push(e)}
 for(let i=0;i<9;i++)makeEnemy(Math.sin(i*8.3)*18+((i%3)-1)*4,-12-Math.cos(i*5.1)*22,i%3===0?1:0);
 let foxAsset=null;
-gltfLoader.load('https://raw.githubusercontent.com/kikoncuo/jevfire/main/public/assets/orc.glb',g=>{
+gltfLoader.load('https://raw.githubusercontent.com/kikoncuo/jevfire/main/web/public/assets/orc.glb',g=>{
  foxAsset=g;
  enemies.forEach(e=>{
   const model=SkeletonUtils.clone(g.scene);model.rotation.y=Math.PI/2;fitModelToGround(model,2.25);
