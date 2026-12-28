@@ -1,6 +1,6 @@
-<!-- v085/100: Keep optional cape geometry in render-loop scope and guard deformation when cape setup fails. -->
+<!-- v086/100: Replace fragile dynamic cape plane with validated B18 mantle mesh; restore black/ivory robe on active native player. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v085/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v086/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1734,7 +1734,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const pommel=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),gold);pommel.position.y=-.25;originalSword.add(pommel);
   for(let i=0;i<4;i++){const wrap=new THREE.Mesh(new THREE.TorusGeometry(.029,.006,6,12),gold);wrap.position.y=-.19+i*.045;wrap.rotation.x=Math.PI/2;originalSword.add(wrap)}
   const silkRibbons=[];
-  bridgeStage='construct native robe and cape';let capeGeo=null,capePos=null;try{capeGeo=new THREE.PlaneGeometry(.54,.96,16,24);const capeMat=new THREE.MeshStandardMaterial({color:'#101722',roughness:.88,side:THREE.DoubleSide});const nativeCape=new THREE.Mesh(capeGeo,capeMat);nativeCape.name='connected-back-cape';if(!nativeCape||!nativeCape.position)throw new Error('cape mesh has no transform');nativeCape.position.set(0,1.03,-.205);nativeCape.rotation.y=Math.PI;nativeCape.castShadow=true;originalRig.add(nativeCape);capePos=capeGeo.getAttribute?capeGeo.getAttribute('position'):capeGeo.attributes.position;if(!capePos)throw new Error('cape geometry has no position attribute');const capeEdge=new THREE.Mesh(new THREE.BoxGeometry(.55,.025,.018),gold);capeEdge.name='cape-hem-trim';if(!capeEdge.position)throw new Error('cape hem has no transform');capeEdge.position.set(0,.545,-.214);originalRig.add(capeEdge);for(const side of [-1,1]){const clasp=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),gold);if(!clasp.position)throw new Error('cape clasp has no transform');clasp.position.set(side*.19,1.39,-.11);originalRig.add(clasp)}}catch(capeErr){console.error('Native cape skipped; keep player rig alive',capeErr);badge.textContent='披风初始化失败，已保留人物主体：'+String(capeErr&&capeErr.message||capeErr).slice(0,70)}
+  bridgeStage='construct native robe and cape';let capePanel=null;try{capePanel=originalPart('mantle','connected-back-cape',[0,.88,-.225],[.29,.49,.055],'#101722');if(capePanel){capePanel.rotation.x=-.06;capePanel.material.side=THREE.DoubleSide;capePanel.material.needsUpdate=true}}catch(capeErr){capePanel=null;console.error('Back cape panel skipped; keep player rig alive',capeErr)}
   for(const side of [-1,1]){const ribbon=new THREE.Mesh(new THREE.ConeGeometry(.035,.48,8),jade);ribbon.position.set(side*.09,.68,.23);ribbon.rotation.z=side*.12;originalRig.add(ribbon);silkRibbons.push(ribbon)}
   originalRig.visible=true;bridgeStage='construct NPC and combat meshes';
   bridgeStage='construct NPC and legacy combat meshes';const sphere=new THREE.SphereGeometry(1,16,12),box=new THREE.BoxGeometry(1,1,1);
@@ -1934,7 +1934,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    originalFace.rotation.x=jumping?-.035:Math.sin(phase*.5)*.008;
    if(cc0Rig){const combo=atk?player.attack.index:0,drive=atk&&player.attack.info?Math.sin(clamp(player.attack.t/Math.max(.001,player.attack.info.duration),0,1)*Math.PI):0;originalSword.position.set(.29,.96,.02);originalSword.rotation.set([-.42,.62,-.88][combo]*drive,0,[-.92,.78,-.18][combo]*drive-.20);originalSword.visible=true}
    silkRibbons.forEach((r,i)=>{r.rotation.z=(i?1:-1)*(.10+Math.sin(phase*1.3+i)*.10);r.rotation.x=Math.sin(phase*1.6+i)*.08});
-   if(capePos&&capeGeo){for(let i=0;i<capePos.count;i++){const x=capePos.getX(i),y=capePos.getY(i),fall=clamp((.48-y)/.96,0,1);capePos.setZ(i,.035*Math.sin(time*3.1+x*8+y*5)*fall+.055*Math.sin(phase*1.7)*fall)}capePos.needsUpdate=true;capeGeo.computeVertexNormals()}
+   if(capePanel){capePanel.rotation.x=-.06+Math.sin(phase*1.7)*.035;capePanel.rotation.z=Math.sin(phase*1.2)*.025}
    syncAllWolves();
    if(window.sxExtraActors)for(const actor of window.sxExtraActors){
     const e=actor.enemy,live=e.alive||e.death>0;actor.root.visible=live;
@@ -2122,4 +2122,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v085/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v086/100</div></body></html>
