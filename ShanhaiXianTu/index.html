@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v026/100 Babylon.js 迁移版</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v027/100 Babylon.js 迁移版</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1512,11 +1512,11 @@ for(let ev of ['pointerdown','pointermove','pointerup','pointercancel','click'])
 window.addEventListener('resize',paint20);window.addEventListener('blur',()=>drag20=null);paint20()
 
 
-// v026 Babylon.js player-render migration; legacy WebGL remains fallback.
+// v027 Babylon.js articulated player rig and attack animation.
 (function(){
  const badge=document.createElement('div');badge.id='babylonBridgeStatus';
  badge.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9998;padding:5px 8px;border-radius:8px;background:#102322d9;color:#d9e9d8;font:10px system-ui;pointer-events:none';
- badge.textContent='Babylon.js 主角迁移加载中…';document.body.appendChild(badge);
+ badge.textContent='Babylon.js 骨骼动作加载中…';document.body.appendChild(badge);
  const layer=document.createElement('canvas');layer.id='babylonPlayerCanvas';
  layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:.5;pointer-events:none;background:transparent';
  document.body.insertBefore(layer,document.getElementById('hud'));
@@ -1530,34 +1530,55 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const root=new BABYLON.TransformNode('cultivator',scene);
   const mat=(n,c)=>{const m=new BABYLON.StandardMaterial(n,scene);m.diffuseColor=BABYLON.Color3.FromHexString(c);m.specularColor=new BABYLON.Color3(.3,.27,.2);return m};
   const blue=mat('blueSilk','#243e58'),dark=mat('robeShadow','#101e31'),jade=mat('jade','#17615d'),gold=mat('gold','#c9a45b'),skin=mat('skin','#e4bd9a'),hair=mat('hair','#171923'),steel=mat('steel','#b8c6cc');
-  function part(n,k,o,m,p,sc){const x=k==='sphere'?BABYLON.MeshBuilder.CreateSphere(n,o,scene):k==='cylinder'?BABYLON.MeshBuilder.CreateCylinder(n,o,scene):BABYLON.MeshBuilder.CreateBox(n,o,scene);x.parent=root;x.material=m;x.position.set(...p);if(sc)x.scaling.set(...sc);return x}
-  part('longBlueRobe','cylinder',{height:1.35,diameterTop:.48,diameterBottom:.88,tessellation:24},blue,[0,.83,0]);
-  part('innerRobe','cylinder',{height:1.12,diameterTop:.22,diameterBottom:.28,tessellation:18},dark,[0,.85,.19]);
-  part('goldSash','cylinder',{height:.105,diameter:.59,tessellation:24},gold,[0,.91,0]);
-  part('jadeCollar','sphere',{diameter:1},jade,[0,1.48,.015],[.31,.19,.25]);
-  part('face','sphere',{diameter:1},skin,[0,1.72,.015],[.19,.25,.18]);
-  part('hairCap','sphere',{diameter:1},hair,[0,1.91,-.015],[.22,.16,.21]);
-  part('hairTail','cylinder',{height:.55,diameterTop:.07,diameterBottom:.13,tessellation:10},hair,[0,1.64,-.20]);
+  function part(parent,n,k,o,m,p,sc){const x=k==='sphere'?BABYLON.MeshBuilder.CreateSphere(n,o,scene):k==='cylinder'?BABYLON.MeshBuilder.CreateCylinder(n,o,scene):BABYLON.MeshBuilder.CreateBox(n,o,scene);x.parent=parent;x.material=m;x.position.set(...p);if(sc)x.scaling.set(...sc);return x}
+  const torso=new BABYLON.TransformNode('torso',scene);torso.parent=root;
+  part(torso,'longBlueRobe','cylinder',{height:1.35,diameterTop:.48,diameterBottom:.88,tessellation:24},blue,[0,.83,0]);
+  part(torso,'innerRobe','cylinder',{height:1.12,diameterTop:.22,diameterBottom:.28,tessellation:18},dark,[0,.85,.19]);
+  part(torso,'goldSash','cylinder',{height:.105,diameter:.59,tessellation:24},gold,[0,.91,0]);
+  part(torso,'jadeCollar','sphere',{diameter:1},jade,[0,1.48,.015],[.31,.19,.25]);
+  const head=new BABYLON.TransformNode('headJoint',scene);head.parent=torso;head.position.set(0,1.65,0);
+  part(head,'face','sphere',{diameter:1},skin,[0,.07,.015],[.19,.25,.18]);
+  part(head,'hairCap','sphere',{diameter:1},hair,[0,.26,-.015],[.22,.16,.21]);
+  part(head,'hairTail','cylinder',{height:.55,diameterTop:.07,diameterBottom:.13,tessellation:10},hair,[0,-.01,-.20]);
+  const arms=[];
   for(const side of [-1,1]){
-   part('shoulder'+side,'sphere',{diameter:1},blue,[side*.29,1.38,0],[.23,.17,.23]);
-   part('goldShoulder'+side,'box',{width:.27,height:.07,depth:.24},gold,[side*.29,1.49,0]);
-   part('sleeve'+side,'cylinder',{height:.53,diameterTop:.19,diameterBottom:.27,tessellation:12},blue,[side*.38,1.12,0]);
-   part('hand'+side,'sphere',{diameter:.13},skin,[side*.39,.83,.02]);
-   part('robePanel'+side,'box',{width:.18,height:.91,depth:.035},dark,[side*.14,.48,.24]);
-   part('goldTrim'+side,'box',{width:.025,height:.86,depth:.012},gold,[side*.14,.48,.265]);
+   const shoulder=new BABYLON.TransformNode('shoulderJoint'+side,scene);shoulder.parent=torso;shoulder.position.set(side*.29,1.38,0);
+   part(shoulder,'shoulderPad'+side,'sphere',{diameter:1},blue,[0,0,0],[.23,.17,.23]);
+   part(shoulder,'goldShoulder'+side,'box',{width:.27,height:.07,depth:.24},gold,[0,.11,0]);
+   const arm=new BABYLON.TransformNode('armJoint'+side,scene);arm.parent=shoulder;arm.position.set(side*.09,-.06,0);
+   part(arm,'sleeve'+side,'cylinder',{height:.53,diameterTop:.19,diameterBottom:.27,tessellation:12},blue,[0,-.25,0]);
+   part(arm,'hand'+side,'sphere',{diameter:.13},skin,[0,-.54,.02]);
+   arms.push({side,joint:arm});
   }
-  part('sword','box',{width:.045,height:.95,depth:.025},steel,[.49,1.13,.12]).rotation.z=-.18;
-  part('swordGuard','box',{width:.23,height:.045,depth:.06},gold,[.49,.67,.12]);
-  let phase=0;
+  const swordPivot=new BABYLON.TransformNode('swordPivot',scene);swordPivot.parent=arms[1].joint;swordPivot.position.set(.02,-.48,.10);
+  part(swordPivot,'swordBlade','box',{width:.045,height:.95,depth:.025},steel,[0,.48,0]).rotation.z=-.18;
+  part(swordPivot,'swordGuard','box',{width:.23,height:.045,depth:.06},gold,[0,.02,0]);
+  const legs=[];
+  for(const side of [-1,1]){
+   const hip=new BABYLON.TransformNode('hipJoint'+side,scene);hip.parent=root;hip.position.set(side*.16,.25,0);
+   part(hip,'leg'+side,'cylinder',{height:.48,diameter:.16,tessellation:12},dark,[0,-.22,0]);
+   legs.push({side,joint:hip});
+  }
+  const robeTail=part(torso,'robeTail','box',{width:.58,height:.38,depth:.06},blue,[0,.20,-.20]);
+  let phase=0,attackPhase=0,wasAttacking=false;
   window.sxBabylonMigration={engine,scene,root,ready:true,update:function(dt){
    const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)],center=[player.x+right[0]*.64,floorOf(player)+player.y+1.20,player.z+right[2]*.64],h=Math.cos(camera.pitch)*camera.distance;
    const eye=[center[0]+Math.sin(camera.yaw)*h,center[1]+Math.sin(camera.pitch)*camera.distance,center[2]+Math.cos(camera.yaw)*h];
    cam.position.set(...eye);cam.setTarget(new BABYLON.Vector3(...center));root.position.set(player.x,floorOf(player)+player.y,player.z);root.rotation.y=player.yaw;
-   const moving=player.gait>.04;phase+=dt*(moving?9:1);root.position.y+=moving?Math.abs(Math.sin(phase*2))*.025:0;
-   root.getChildMeshes().forEach(m=>{if(m.name.startsWith('sleeve'))m.rotation.z=Math.sin(phase+(m.name.endsWith('-1')?0:Math.PI))*(moving?.10:.025)});
+   const moving=player.gait>.04;phase+=dt*(moving?8+player.gait*3:1.5);
+   const atk=player.attack&&player.attack.t<.52;
+   if(atk&&!wasAttacking)attackPhase=0;wasAttacking=!!atk;if(atk)attackPhase=Math.min(1,attackPhase+dt*4.5);
+   const swing=atk?Math.sin(attackPhase*Math.PI):0,run=moving?Math.sin(phase)*.48:0;
+   legs.forEach(o=>o.joint.rotation.x=run*(o.side===1?1:-1));
+   arms.forEach(o=>{o.joint.rotation.x=run*(o.side===1?-.55:.55);o.joint.rotation.z=o.side*(.08+(o.side===1?swing*1.55:0));});
+   swordPivot.rotation.x=-swing*1.1;swordPivot.rotation.z=-swing*.8;
+   head.rotation.y=Math.sin(phase*.3)*.035;
+   torso.rotation.z=atk?-swing*.12:run*.045;
+   robeTail.rotation.x=Math.sin(phase*1.4)*.09+(moving?.08:0);
+   root.position.y+=moving?Math.abs(Math.sin(phase*2))*.025:0;
    engine.resize();scene.render();
   }};
-  badge.textContent='Babylon.js 已接管主角绘制 · WebGL '+engine.webGLVersion;
+  badge.textContent='Babylon.js 主角骨骼动作已接入 · WebGL '+engine.webGLVersion;
  }catch(e){badge.textContent='Babylon.js 初始化失败 · 原版角色继续显示';console.error(e)}};
  script.onerror=()=>{badge.textContent='Babylon.js CDN 不可用 · 原版角色继续显示'};
  document.head.appendChild(script);
