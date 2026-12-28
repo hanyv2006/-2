@@ -9,12 +9,41 @@
 #rotate{display:none;position:fixed;inset:0;background:#101820ee;z-index:10;text-align:center;padding-top:35vh;font-size:20px}
 #version{position:fixed;right:10px;bottom:8px;left:auto;top:auto;z-index:20;font-size:11px;color:#d6c69d;background:#101820cc;border:1px solid #8d7952;border-radius:8px;padding:4px 7px;pointer-events:none;text-shadow:0 1px 2px #000}
 @media(max-width:520px){#hud{width:47vw;padding:7px 8px}#hud #stats{font-size:10px;white-space:normal;line-height:1.35}#top{gap:3px;right:6px}#top button{padding:7px 6px;font-size:10px}#actions{right:10px;bottom:12px;gap:7px}#actions button{width:58px;height:58px;font-size:11px}#stick{width:112px;height:112px;left:14px;bottom:12px}#knob{left:30px;top:30px;width:48px;height:48px}#tip{left:132px;bottom:9px;font-size:9px}}
+
+/* v1.2 landscape-first mobile layout */
+#rotate{display:none;position:fixed;inset:0;background:#081017ed;z-index:30;align-items:center;justify-content:center;padding:20px;text-align:center}
+.rotate-card{max-width:320px;background:#14232b;border:1px solid #c5a76b;border-radius:18px;padding:24px;color:#f5e6c6;box-shadow:0 16px 50px #0009}
+.rotate-card p{color:#c4cbd0;font-size:14px}
+#version{right:8px;bottom:6px;top:auto;left:auto;z-index:25}
+@media (orientation:portrait){#rotate{display:flex}}
+@media (orientation:landscape){
+ #hud{left:10px;top:8px;width:clamp(205px,27vw,300px);padding:7px 10px;font-size:12px}
+ #hud #stats{font-size:11px;white-space:nowrap}
+ #top{right:9px;top:8px;left:auto;max-width:calc(100vw - 330px);gap:4px;flex-wrap:nowrap}
+ #top button{padding:7px 8px;font-size:clamp(10px,1.25vw,13px);white-space:nowrap}
+ #stick{left:18px;bottom:16px;width:112px;height:112px}
+ #knob{left:30px;top:30px;width:48px;height:48px}
+ #actions{right:18px;bottom:14px;grid-template-columns:repeat(2,64px);gap:7px}
+ #actions button{width:64px;height:64px;font-size:12px}
+ #tip{left:50%;transform:translateX(-50%);bottom:8px;font-size:10px;white-space:nowrap}
+ #panel{inset:7% 20%}
+}
+@media (orientation:landscape) and (max-height:420px){
+ #hud{width:220px}
+ #top{max-width:calc(100vw - 250px)}
+ #top button{padding:6px 6px;font-size:10px}
+ #stick{width:96px;height:96px;bottom:10px}
+ #knob{left:24px;top:24px;width:44px;height:44px}
+ #actions{grid-template-columns:repeat(2,56px);gap:5px;bottom:8px;right:12px}
+ #actions button{width:56px;height:56px;font-size:10px}
+ #panel{inset:5% 18%}
+}
 </style></head><body><div id="world"></div>
-<div id="hud"><b>秘境猎宝 · v1.1.2</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
+<div id="hud"><b>秘境猎宝 · v1.2.0</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
 <div id="top"><button id="inventory">背包</button><button id="map">地图</button><button id="save">存档</button><button id="quality">画质</button><button id="gear">装备</button><button id="quest">任务</button><button id="cultivate">修炼</button><button id="technique">功法</button></div>
 <div id="stick"><div id="knob"></div></div><div id="tip">左侧移动 · 右侧战斗 · 拖动场景转镜头</div>
 <div id="actions"><button id="attack">攻击</button><button id="skill">技能</button><button id="dodge">闪避</button><button id="potion">药水</button></div>
-<div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate">请旋转设备至横屏游玩</div><div id="version">v1.1.2</div>
+<div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate"><div class="rotate-card"><div style="font-size:42px">↔</div><b>横屏体验更佳</b><p>请将手机旋转至横向</p><button id="enterLandscape">尝试切换横屏</button></div></div><div id="version">v1.2.0</div>
 <script type="module">
 let THREE,GLTFLoader,SkeletonUtils;
 
@@ -36,7 +65,7 @@ const root=document.getElementById('world');
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 const gl=renderer.getContext();const webgl2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;
-document.getElementById('version').textContent='v1.1.2';
+document.getElementById('version').textContent='v1.2.0';
 if(!webgl2){say('设备未提供 WebGL2，当前设备可能无法运行');}
 let quality='balanced';function setQuality(q){quality=q;const high=q==='high',low=q==='low';renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.8:low?1:1.35));sun.shadow.mapSize.set(high?2048:low?512:1024,high?2048:low?512:1024);sun.shadow.needsUpdate=true;sun.castShadow=!low;renderer.shadowMap.enabled=!low;renderer.toneMappingExposure=high?1.18:1.1;say('画质：'+(high?'高':low?'流畅':'均衡'));}
 
@@ -124,7 +153,10 @@ for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.rotation.y+=dt*1.5;if(d.po
 const target=new THREE.Vector3(px+Math.sin(camYaw)*10,7.5,pz+Math.cos(camYaw)*10);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(px,1.2,pz);
 }
 function loop(t){const dt=Math.min(.04,(t-last)/1000);last=t;update(dt,t);renderer.render(scene,camera);requestAnimationFrame(loop)}requestAnimationFrame(loop);
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);addEventListener('orientationchange',resize);
+const rotateLayer=document.getElementById('rotate');function updateOrientation(){rotateLayer.style.display=innerHeight>innerWidth?'flex':'none'}updateOrientation();addEventListener('resize',updateOrientation);
+document.getElementById('enterLandscape').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();if(screen.orientation?.lock)await screen.orientation.lock('landscape');say('已请求横屏显示')}catch(e){say('请在手机设置/浏览器中手动旋转屏幕')}});
+
 const stick=document.getElementById('stick'),knob=document.getElementById('knob');let active=null;function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,m=Math.min(43,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*m/43;joy.y=Math.sin(a)*m/43;knob.style.left=35+joy.x*35+'px';knob.style.top=35+joy.y*35+'px'}stick.addEventListener('pointerdown',e=>{active=e.pointerId;stick.setPointerCapture(active);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===active)moveStick(e)});function endStick(){active=null;joy={x:0,y:0};knob.style.left='35px';knob.style.top='35px'}stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);
 let drag=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.25&&e.clientX<innerWidth*.75){drag={x:e.clientX,y:e.clientY}}});renderer.domElement.addEventListener('pointermove',e=>{if(drag){camYaw+=(e.clientX-drag.x)*.006;drag={x:e.clientX,y:e.clientY}}});renderer.domElement.addEventListener('pointerup',()=>drag=null);
 document.getElementById('attack').onpointerdown=doAttack;document.getElementById('skill').onpointerdown=doSkill;document.getElementById('dodge').onpointerdown=doDodge;document.getElementById('potion').onpointerdown=doPotion;
