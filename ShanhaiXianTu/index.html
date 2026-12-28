@@ -1,6 +1,6 @@
-<!-- v077/100: Fix boolean attack-state dereference in combo pose rendering; preserve v076 character recovery. -->
+<!-- v078/100: Harden every attack-duration read against incomplete animation state; retain restored character and combo poses. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v077/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v078/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1184,7 +1184,7 @@ function step(dt){tick17(dt);for(let i=0;i<3;i++)cd19[i]=Math.max(0,cd19[i]-dt);
  turnPose=mix(turnPose,clamp(angleTo(prevYaw,player.yaw)/Math.max(dt,.001)*.055,-.28,.28),1-Math.exp(-12*dt));prevYaw=player.yaw;
  stepDust-=dt;if(actualSpeed>2.7&&!player.y&&stepDust<0&&!player.attack){stepDust=.23;burst(player.x,.04,player.z,[.66,.56,.36],3,.55)}
 
- player.crouchPose=mix(player.crouchPose,player.meditating?.40:player.jumpPrep>0?.18:player.dodge>0?.29:player.land>0?.23*player.land/.26:player.attack?.055*Math.sin(player.attack.t/player.attack.info.duration*Math.PI)+player.gait*.03:player.gait*.055,1-Math.exp(-18*dt));
+ player.crouchPose=mix(player.crouchPose,player.meditating?.40:player.jumpPrep>0?.18:player.dodge>0?.29:player.land>0?.23*player.land/.26:player.attack?.055*Math.sin(player.attack.t/(player.attack.info?.duration||.52)*Math.PI)+player.gait*.03:player.gait*.055,1-Math.exp(-18*dt));
  player.airPose=mix(player.airPose,player.y>.02?1:0,1-Math.exp(-18*dt));
  if(player.attack){let a=player.attack;a.t+=dt;if(!a.hit&&a.t>=a.info.impact){a.hit=true;spawnSlash(a);meleeHit(a)}if(a.t>=a.info.duration){let queued=a.queued;player.attack=null;if(queued)attack()}}
  if(!player.locked){let nearest=nearestEnemy(20);if(nearest)enemy=nearest}
@@ -1228,7 +1228,7 @@ for(let [id,[nv,txt]] of Object.entries({"jacket": [1090, "4CIYygMA4xt4zHH/4SEYy
  B18[id]=mesh(data)
 }
 function drawCharacter(){
- let run16=smooth(clamp((speedPose-1.95)/2.55,0,1)),g=Math.sqrt(player.gait)*(1-.8*player.airPose),p=player.phase,walk=sin(p+.5*Math.PI-.34)*g,air=player.airPose,atk=player.attack,t=atk?clamp(atk.t/atk.info.duration,0,1):0,brace=atk?Math.sin(t*Math.PI):0,guardPose=player.guardPose;
+ let run16=smooth(clamp((speedPose-1.95)/2.55,0,1)),g=Math.sqrt(player.gait)*(1-.8*player.airPose),p=player.phase,walk=sin(p+.5*Math.PI-.34)*g,air=player.airPose,atk=player.attack,t=atk?clamp(atk.t/(atk.info?.duration||.52),0,1):0,brace=atk?Math.sin(t*Math.PI):0,guardPose=player.guardPose;
  let crouch=player.crouchPose,bob=-cos(2*p-.54)*g*(.018+.028*run16)+Math.sin(time*2)*.009,lean=g*(.045+.173*run16)+brace*.17+guardPose*.045+player.dodge*.45-player.hurt*.4,baseY=floorOf(player)+player.y+bob-crouch,bodyYaw=player.yaw+(atk?swingTwist(atk.index,t)*.72:walk*(.09+.055*run16));
  const W=p=>worldPoint(player.x,baseY,player.z,player.yaw+angleTo(player.yaw,bodyYaw)*clamp((p[1]-.80)/.52,0,1),[p[0]+.032*g*sin(player.phase+.35)*clamp((p[1]-.15)/.74,0,1)+turnPose*Math.max(0,p[1]-.8)*.45,p[1],p[2]-Math.max(0,p[1]-.65)*lean]);
  const E=(p,s,c)=>ell(W(p),s,c,bodyYaw),S=(a,b,r1,r2,c,m=sphere)=>segment(W(a),W(b),r1,r2,c,m);
@@ -1892,10 +1892,10 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    const stride=clamp(player.gait,0,1),moving=stride>.035,phaseNow=player.phase||0;
    const gaitCycle=Math.sin(phaseNow),breath=Math.sin(time*1.7)*.006;
    hitPulse=Math.max(0,hitPulse-dt*3.8);if(player.hitFlash>0)hitPulse=1;
-   const atk=!!(player.attack&&player.attack.t<player.attack.info.duration);
+   const atk=!!(player.attack&&player.attack.t<(player.attack.info?.duration||.52));
    if(cc0Mixer){
     const next=atk?'attack'+player.attack.index:(player.castAnim>0?'cast'+(skill19%3):(moving?(stride>.72?'jog':'walk'):'idle'));
-    if(cc0Actions[next]&&next!==cc0Active){const incoming=cc0Actions[next],outgoing=cc0Actions[cc0Active];incoming.reset();if(next.startsWith('attack'))incoming.setDuration(player.attack.info.duration);else if(next.startsWith('cast'))incoming.setDuration(.48);incoming.setEffectiveWeight(1).play();if(outgoing)outgoing.crossFadeTo(incoming,next.startsWith('attack')||next.startsWith('cast')?.16:.24,false);cc0Active=next}
+    if(cc0Actions[next]&&next!==cc0Active){const incoming=cc0Actions[next],outgoing=cc0Actions[cc0Active];incoming.reset();if(next.startsWith('attack'))incoming.setDuration(player.attack.info?.duration||.52);else if(next.startsWith('cast'))incoming.setDuration(.48);incoming.setEffectiveWeight(1).play();if(outgoing)outgoing.crossFadeTo(incoming,next.startsWith('attack')||next.startsWith('cast')?.16:.24,false);cc0Active=next}
     for(const f of footPlanters)f.bone.position.copy(f.basePosition);cc0Mixer.timeScale=next==='jog'?clamp((player.moveSpeed||4.8)/4.4,.82,1.48):next==='walk'?clamp((player.moveSpeed||3.5)/2.55,.82,1.38):1;cc0Mixer.update(dt);updateFootPlant(moving&&!atk&&player.dodge<=0&&player.y<=.12&&player.jumpPrep<=0&&player.castAnim<=0);
    }
    const fxKey=atk?'a'+player.attack.index:player.castAnim>0?'s'+skill19:'';if(fxKey&&fxKey!==fxWasAttacking){const fxIndex=atk?player.attack.index:2;slashFx.forEach((mesh,i)=>{mesh.visible=i===fxIndex;mesh.material.opacity=i===fxIndex?.94:0});slashFxUntil=time+(fxIndex===2?.38:.30);impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length,origin=weaponHand?swordWorldTip:new THREE.Vector3(player.x,floorOf(player)+player.y+1.08,player.z);sp.position.set(origin.x+Math.sin(a)*(.12+(i%3)*.05),origin.y+Math.cos(a)*(.10+(i%2)*.06),origin.z+Math.cos(a)*.12);sp.scale.set(.12+(i%3)*.045,.12+(i%3)*.045,1);sp.material.opacity=.86;sp.visible=true})}
@@ -2121,4 +2121,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v077/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v078/100</div></body></html>
