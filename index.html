@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>秘境猎宝 · 横屏动作版 v2.4.0</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>秘境猎宝 · 横屏动作版 v2.5.0</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:#f3e7ce;font-family:system-ui}#world{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
 #mainMenu{position:fixed;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 35%,#405d48b8 0%,#14231de8 48%,#080e12f5 100%);backdrop-filter:blur(3px);color:#f5e6c6}
@@ -48,11 +48,11 @@ body.menu-open #hud,body.menu-open #top,body.menu-open #stick,body.menu-open #ac
 }
 </style></head><body><div id="world"></div>
 <div id="mainMenu"><div class="menu-mark">秘境猎宝</div><div class="menu-sub">MYSTIC HUNT · THREE-D ACTION RPG</div><div class="menu-card"><div>当前版本 <b>v1.6.0</b></div><div>迷雾林地 · 修仙动作冒险</div><div class="menu-line"></div><button id="startGame">开始探索</button><button id="continueGame">继续冒险</button><div class="menu-note">左侧移动 · 右侧转镜头 · 自由探索秘境</div></div><div class="menu-foot">Three.js · WebGL 2 · CC0 素材增强</div></div>
-<div id="hud"><b>秘境猎宝 · v2.4.0</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
+<div id="hud"><b>秘境猎宝 · v2.5.0</b><div id="level">猎人 Lv.1　迷雾林地</div><div id="hp"><i id="hpbar"></i></div><div id="mp"><i id="mpbar"></i></div><div id="stats">生命 100/100　法力 100　金币 0</div></div>
 <div id="top"><button id="inventory">背包</button><button id="map">地图</button><button id="save">存档</button><button id="quality">画质</button><button id="gear">装备</button><button id="quest">任务</button><button id="cultivate">修炼</button><button id="technique">功法</button></div>
 <div id="stick"><div id="knob"></div></div><div id="tip">左侧移动 · 右侧转镜头 · 锁定目标后近战攻击</div>
 <div id="actions"><button id="attack">攻击</button><button id="skill">技能</button><button id="dodge">闪避</button><button id="jump">跳跃</button><button id="target">锁定</button><button id="potion">药水</button></div>
-<div id="targetInfo">未锁定目标</div><div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate"><div class="rotate-card"><div style="font-size:42px">↔</div><b>横屏体验更佳</b><p>请将手机旋转至横向</p><button id="enterLandscape">尝试切换横屏</button></div></div><div id="version">v2.4.0</div>
+<div id="targetInfo">未锁定目标</div><div id="toast"></div><section id="panel"><h2 id="ptitle">背包</h2><div id="pbody"></div><button id="close">关闭</button></section><div id="rotate"><div class="rotate-card"><div style="font-size:42px">↔</div><b>横屏体验更佳</b><p>请将手机旋转至横向</p><button id="enterLandscape">尝试切换横屏</button></div></div><div id="version">v2.5.0</div>
 <script type="module">
 let THREE,GLTFLoader,SkeletonUtils;
 
@@ -200,7 +200,7 @@ function spawnSlashSprite(position,color,scale=2){
  let t=0;const tick=()=>{t+=.08;mesh.scale.setScalar(1+t*.55);material.opacity=Math.max(0,.92-t);if(t<.9)requestAnimationFrame(tick);else{scene.remove(mesh);mesh.geometry.dispose();material.dispose()}};tick()
 }
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(.75,24),new THREE.MeshBasicMaterial({color:0x172019,transparent:true,opacity:.4}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.04;hero.add(shadow);
-let heroModelRoot=null;const gltfLoader=new GLTFLoader();let playerMixer=null,playerActions=null,playerMotion='idle',combatActions={};
+let heroModelRoot=null;let cultivatorCape=null,cultivatorCapeBase=null,cultivatorRobeGroup=null;const gltfLoader=new GLTFLoader();let playerMixer=null,playerActions=null,playerMotion='idle',combatActions={};
 const ENV_ASSET_BASE='https://raw.githubusercontent.com/syuhei176/ai-game-assets/main/models/environment/';
 const worldObstacles=[];
 function resolveWorldCollision(x,z,radius=.38){
@@ -253,7 +253,7 @@ gltfLoader.load('https://raw.githubusercontent.com/programasweights/avatar/main/
  const model=g.scene;model.rotation.y=0;fitModelToGround(model,2.7);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.min(.82,o.material.roughness??.8);o.material.metalness=Math.max(.08,o.material.metalness??0);o.material.needsUpdate=true}}});
  heroModelRoot=new THREE.Group();heroModelRoot.name='HeroVisualRoot';hero.add(heroModelRoot);heroModelRoot.add(model);
- const robeGroup=new THREE.Group();robeGroup.name='CultivatorRobeVisual';heroModelRoot.add(robeGroup);
+ const robeGroup=new THREE.Group();robeGroup.name='CultivatorRobeVisual';heroModelRoot.add(robeGroup);cultivatorRobeGroup=robeGroup;
  const robeMat=new THREE.MeshStandardMaterial({color:0x172b48,roughness:.88,metalness:.08,side:THREE.DoubleSide});
  const innerMat=new THREE.MeshStandardMaterial({color:0x263b5a,roughness:.82,side:THREE.DoubleSide});
  const trimMat=new THREE.MeshStandardMaterial({color:0xc9a45b,metalness:.68,roughness:.34});
@@ -271,7 +271,7 @@ gltfLoader.load('https://raw.githubusercontent.com/programasweights/avatar/main/
  for(let row=0;row<=5;row++)for(let col=0;col<=4;col++){const u=col/4,v=row/5;capePos.push((u-.5)*.9,1.95-v*1.48,-.24-.16*Math.sin(v*Math.PI)+.04*Math.abs(u-.5))}
  const capeIdx=[];for(let r=0;r<5;r++)for(let c=0;c<4;c++){const a=r*5+c,b=a+1,d=a+5,e=d+1;capeIdx.push(a,d,b,b,d,e)}
  capeGeo.setAttribute('position',new THREE.Float32BufferAttribute(capePos,3));capeGeo.setIndex(capeIdx);capeGeo.computeVertexNormals();
- const cape=new THREE.Mesh(capeGeo,new THREE.MeshStandardMaterial({color:0x101b32,roughness:.94,side:THREE.DoubleSide}));cape.name='CultivatorCape';cape.castShadow=true;robeGroup.add(cape);
+ const cape=new THREE.Mesh(capeGeo,new THREE.MeshStandardMaterial({color:0x101b32,roughness:.94,side:THREE.DoubleSide}));cape.name='CultivatorCape';cape.castShadow=true;robeGroup.add(cape);cultivatorCape=cape;cultivatorCapeBase=capeGeo.attributes.position.array.slice();
  const collar=new THREE.Mesh(new THREE.TorusGeometry(.32,.045,8,24),trimMat);collar.rotation.x=Math.PI/2;collar.position.y=2.03;robeGroup.add(collar);
  loadCC0CombatAnimations(model);torso.visible=false;head.visible=false;armL.visible=false;armR.visible=false;legL.visible=false;legR.visible=false;sword.visible=false;
  if(g.animations&&g.animations.length){playerMixer=new THREE.AnimationMixer(model);const clips=g.animations;
@@ -362,7 +362,18 @@ function doDodge(){if(dodgeT>0)return;playCombatClip(/dodge|roll/i,.55);dodgeT=.
 function doJump(){if(jumpY>.02||jumpCooldown>0)return;playCombatClip(/jump/i,.65);jumpVelocity=7.2;jumpCooldown=.25;say('跳跃')}
 function doPotion(){const p=items.find(x=>x.name==='治疗药水'&&x.qty>0);if(!p)return say('没有治疗药水');p.qty--;hp=Math.min(100,hp+35);say('恢复生命');updateHUD()}
 function update(dt,t){const realDt=dt;if(hitStopTimer>0){hitStopTimer=Math.max(0,hitStopTimer-realDt);dt=0}cameraTrauma=Math.max(0,cameraTrauma-realDt*1.75);moving=Math.hypot(joy.x,joy.y)>.08;let dx=joy.x,dy=joy.y;if(moving){const speed=5.5;const wx=dx*Math.cos(camYaw)+dy*Math.sin(camYaw),wz=dy*Math.cos(camYaw)-dx*Math.sin(camYaw);px+=wx*speed*dt;pz+=wz*speed*dt;face=Math.atan2(wx,wz);hero.rotation.y=face;placeHeroOnTerrain();const gaitSpeed=Math.hypot(joy.x,joy.y)<.65?5.2:6.4;const stride=Math.sin(t*.001*gaitSpeed*2*Math.PI)*.34;legL.rotation.x=stride;legR.rotation.x=-stride;armL.rotation.x=-stride*.42;armR.rotation.x=stride*.42;if(attackT<=0)sword.rotation.x=0}
-setPlayerMotion(moving?(Math.hypot(joy.x,joy.y)<.65?'walk':'run'):'idle');if(playerMixer)playerMixer.update(dt);if(window.__cc0CombatMixer){window.__cc0CombatMixer.update(dt);if(activeCombatAction&&performance.now()>combatActionUntil){activeCombatAction.fadeOut(.12);activeCombatAction=null;if(playerActions){const a=playerActions[moving?(Math.hypot(joy.x,joy.y)<.65?'walk':'run'):'idle'];if(a)a.reset().fadeIn(.12).play()}}}if(attackT>0){attackT-=dt;armR.rotation.x=-1.7*Math.max(0,attackT/.42);sword.rotation.x=-.5*Math.max(0,attackT/.42)}
+setPlayerMotion(moving?(Math.hypot(joy.x,joy.y)<.65?'walk':'run'):'idle');if(playerMixer)playerMixer.update(dt);
+if(cultivatorCape&&cultivatorCapeBase){
+ const a=cultivatorCape.geometry.attributes.position,now=performance.now()*.001;
+ const speed=moving?1.7:.65,amp=moving?.12:.035;
+ for(let i=0;i<a.count;i++){const row=Math.floor(i/5),col=i%5,v=row/5,u=col/4;
+  a.setZ(i,cultivatorCapeBase[i*3+2]-Math.sin(now*speed+v*3+u*1.4)*amp*v);
+  a.setY(i,cultivatorCapeBase[i*3+1]+Math.sin(now*speed*.8+u*2+v)*amp*.32*v);
+ }
+ a.needsUpdate=true;cultivatorCape.geometry.computeVertexNormals();
+}
+if(cultivatorRobeGroup){cultivatorRobeGroup.rotation.z=moving?Math.sin(performance.now()*.009)*.018:0;}
+if(window.__cc0CombatMixer){window.__cc0CombatMixer.update(dt);if(activeCombatAction&&performance.now()>combatActionUntil){activeCombatAction.fadeOut(.12);activeCombatAction=null;if(playerActions){const a=playerActions[moving?(Math.hypot(joy.x,joy.y)<.65?'walk':'run'):'idle'];if(a)a.reset().fadeIn(.12).play()}}}if(attackT>0){attackT-=dt;armR.rotation.x=-1.7*Math.max(0,attackT/.42);sword.rotation.x=-.5*Math.max(0,attackT/.42)}
 if(comboWindow>0){comboWindow-=dt;if(comboWindow<=0)combo=0}if(dodgeT>0)dodgeT-=dt;if(dodgeInvuln>0)dodgeInvuln-=dt;if(skillT>0)skillT-=dt;
 if(jumpCooldown>0)jumpCooldown-=dt;
 if(jumpY>0||jumpVelocity>0){jumpVelocity-=18*dt;jumpY=Math.max(0,jumpY+jumpVelocity*dt);if(jumpY===0)jumpVelocity=0}placeHeroOnTerrain();
