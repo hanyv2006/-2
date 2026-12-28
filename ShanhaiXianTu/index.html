@@ -1617,13 +1617,13 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    wolfPiece(neck,'neck-muscle',wolfSphere,fur,[0,.10,-.18],[.24,.26,.34]);
    wolfPiece(neck,'cheek',wolfSphere,lightFur,[0,.15,-.34],[.19,.20,.25]);
    wolfPiece(neck,'skull',wolfSphere,fur,[0,.26,-.50],[.225,.22,.25]);
-   wolfPiece(neck,'muzzle',wolfSphere,lightFur,[0,.15,-.72],[.15,.105,.27]);
+   const muzzleMesh=wolfPiece(neck,'muzzle',wolfGeo.muzzle||wolfSphere,lightFur,[0,.15,-.72],[.15,.105,.27]);muzzleMesh.rotation.x=-Math.PI/2;
    wolfPiece(neck,'nose',wolfSphere,darkFur,[0,.16,-.965],[.085,.064,.055]);
    wolfPiece(neck,'jaw',wolfSphere,darkFur,[0,.07,-.82],[.105,.05,.16]);
    const ears=[];
    for(const side of [-1,1]){
     const ear=new THREE.Group();ear.position.set(side*.15,.39,-.47);ear.rotation.z=-side*.13;neck.add(ear);
-    wolfPiece(ear,'ear',wolfCone,backFur,[0,.13,0],[.105,.24,.085]);
+    wolfPiece(ear,'ear',wolfGeo.ear||wolfCone,backFur,[0,.13,0],[.105,.24,.085]);
     wolfPiece(ear,'ear-inner',wolfCone,lightFur,[0,.135,-.012],[.055,.17,.045]);
     ears.push(ear);
     wolfPiece(neck,'eye-socket',wolfSphere,darkFur,[side*.171,.19,-.667],[.043,.036,.057]);
