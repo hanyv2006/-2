@@ -138,7 +138,14 @@ gltfLoader.load('https://raw.githubusercontent.com/mrdoob/three.js/r170/examples
 function setPlayerMotion(name){if(!playerActions||playerMotion===name)return;const next=playerActions[name]||playerActions.idle,prev=playerActions[playerMotion]||playerActions.idle;next.reset().play();if(prev!==next)prev.crossFadeTo(next,.22,false);playerMotion=name}
 
 // enemies
-const enemies=[];function makeEnemy(x,z,type=0){const e=new THREE.Group();const skinM=mat(type?0x667c55:0x8c5145),dark=mat(0x2b3028);part(e,new THREE.SphereGeometry(.62,12,10),skinM,[0,1.05,0]);part(e,new THREE.SphereGeometry(.38,12,10),skinM,[0,1.8,0]);for(let s of [-1,1])part(e,new THREE.ConeGeometry(.16,.55,6),dark,[s*.25,2.2,.05]);const eye=mat(0xffc45e,.2,0);for(let s of [-1,1])part(e,new THREE.SphereGeometry(.07,8,6),eye,[s*.15,1.85,.32]);e.position.set(x,0,z);e.userData={hp:3,max:3,attack:0,type,phase:Math.random()*6};scene.add(e);enemies.push(e)}
+const enemies=[];
+function attachEnemyHealthBar(e){
+ const bar=new THREE.Group();bar.position.set(0,2.55,0);
+ const bg=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.105),new THREE.MeshBasicMaterial({color:0x241b1b,transparent:true,opacity:.9,depthWrite:false}));
+ const fill=new THREE.Mesh(new THREE.PlaneGeometry(.99,.065),new THREE.MeshBasicMaterial({color:0xd94e43,depthWrite:false}));
+ fill.position.z=.012;fill.position.x=0;bar.add(bg,fill);bar.userData.fill=fill;e.add(bar);e.userData.healthBar=bar;
+}
+function makeEnemy(x,z,type=0){const e=new THREE.Group();const skinM=mat(type?0x667c55:0x8c5145),dark=mat(0x2b3028);part(e,new THREE.SphereGeometry(.62,12,10),skinM,[0,1.05,0]);part(e,new THREE.SphereGeometry(.38,12,10),skinM,[0,1.8,0]);for(let s of [-1,1])part(e,new THREE.ConeGeometry(.16,.55,6),dark,[s*.25,2.2,.05]);const eye=mat(0xffc45e,.2,0);for(let s of [-1,1])part(e,new THREE.SphereGeometry(.07,8,6),eye,[s*.15,1.85,.32]);e.position.set(x,0,z);e.userData={hp:3,max:3,attack:0,type,phase:Math.random()*6};attachEnemyHealthBar(e);scene.add(e);enemies.push(e)}
 for(let i=0;i<9;i++)makeEnemy(Math.sin(i*8.3)*18+((i%3)-1)*4,-12-Math.cos(i*5.1)*22,i%3===0?1:0);
 let foxAsset=null;
 gltfLoader.load('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Fox/glTF-Binary/Fox.glb',g=>{
@@ -146,7 +153,7 @@ gltfLoader.load('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Asse
  enemies.forEach(e=>{
   const model=SkeletonUtils.clone(g.scene);model.scale.setScalar(1.45);model.rotation.y=Math.PI/2;
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-  e.clear();e.add(model);
+  e.clear();e.add(model);attachEnemyHealthBar(e);
   const mixer=new THREE.AnimationMixer(model),clips=g.animations;
   const walk=clips.find(a=>/walk/i.test(a.name))||clips[0];mixer.clipAction(walk).play();e.userData.mixer=mixer;
  });
@@ -160,7 +167,7 @@ function updateHUD(){document.getElementById('hpbar').style.width=hp+'%';documen
 function gainXP(amount){xp+=amount;while(xp>=xpNext&&level<72){xp-=xpNext;level++;xpNext=Math.floor(30+level*12);hp=Math.min(100,hp+15);mana=Math.min(100,mana+15);say('突破成功！境界提升至 '+realmNames[Math.min(7,Math.floor((level-1)/9))]+' '+((level-1)%9+1)+'层')}if(level>=72){xp=Math.min(xp,xpNext)}updateHUD()}
 function showPanel(title,html){document.getElementById('ptitle').textContent=title;document.getElementById('pbody').innerHTML=html;document.getElementById('panel').style.display='block'}
 function nearest(){let best=null,dmin=3.2;for(const e of enemies){const d=e.position.distanceTo(hero.position);if(d<dmin){dmin=d;best=e}}return best}
-function damageEnemy(e,n){e.userData.hp-=n;e.scale.setScalar(1.12);setTimeout(()=>e.scale.setScalar(1),90);if(e.userData.hp<=0){scene.remove(e);enemies.splice(enemies.indexOf(e),1);goldCount+=8;quest.kills++;gainXP(12);items.push({name:'怪物素材',icon:'🧿',qty:1});if(Math.random()<.28)items.push({name:'灵石碎片',icon:'💎',qty:1});const drop=new THREE.Mesh(new THREE.OctahedronGeometry(.24),gold);drop.position.set(e.position.x,.45,e.position.z);drop.userData={kind:'晶石'};scene.add(drop);drops.push(drop);say('击败怪物 +8金币')}else say('命中！怪物剩余生命 '+e.userData.hp);updateHUD()}
+function damageEnemy(e,n){e.userData.hp-=n;if(e.userData.healthBar?.userData.fill){const ratio=Math.max(0,e.userData.hp/e.userData.max);e.userData.healthBar.userData.fill.scale.x=ratio;e.userData.healthBar.userData.fill.position.x=-(1-ratio)*.495;}e.scale.setScalar(1.12);setTimeout(()=>e.scale.setScalar(1),90);if(e.userData.hp<=0){scene.remove(e);enemies.splice(enemies.indexOf(e),1);goldCount+=8;quest.kills++;gainXP(12);items.push({name:'怪物素材',icon:'🧿',qty:1});if(Math.random()<.28)items.push({name:'灵石碎片',icon:'💎',qty:1});const drop=new THREE.Mesh(new THREE.OctahedronGeometry(.24),gold);drop.position.set(e.position.x,.45,e.position.z);drop.userData={kind:'晶石'};scene.add(drop);drops.push(drop);say('击败怪物 +8金币')}else say('命中！怪物剩余生命 '+e.userData.hp);updateHUD()}
 function doAttack(){
  if(attackT>0)return;attackT=.42;combo=combo%3+1;const e=nearest();armR.rotation.x=-1.7;sword.rotation.x=-.5;
  const glow=combo===3?0xffc45e:0x8edcff,origin=new THREE.Vector3(hero.position.x+Math.sin(face)*.9,1.35,hero.position.z+Math.cos(face)*.9);
@@ -183,7 +190,7 @@ if(jumpCooldown>0)jumpCooldown-=dt;
 if(jumpY>0||jumpVelocity>0){jumpVelocity-=18*dt;jumpY=Math.max(0,jumpY+jumpVelocity*dt);if(jumpY===0)jumpVelocity=0}hero.position.y=jumpY;
 if(dodgeT>0){px+=dodgeVX*dt;pz+=dodgeVZ*dt;hero.position.set(px,jumpY,pz);dodgeVX*=Math.pow(.02,dt);dodgeVZ*=Math.pow(.02,dt)}
 mana=Math.min(100,mana+dt*4);
-for(const e of [...enemies]){if(e.userData.mixer)e.userData.mixer.update(dt);const d=e.position.distanceTo(hero.position);if(d<18){e.lookAt(hero.position.x,0,hero.position.z);e.position.x+=(hero.position.x-e.position.x)/Math.max(d,.1)*1.5*dt;e.position.z+=(hero.position.z-e.position.z)/Math.max(d,.1)*1.5*dt;e.userData.attack-=dt;if(d<1.6&&e.userData.attack<=0&&dodgeInvuln<=0&&jumpY<.65){hp=Math.max(0,hp-Math.max(1,5-equipment.defense));e.userData.attack=1.2;say('受到怪物攻击！');updateHUD()}}}
+for(const e of [...enemies]){if(e.userData.healthBar)e.userData.healthBar.quaternion.copy(camera.quaternion);if(e.userData.mixer)e.userData.mixer.update(dt);const d=e.position.distanceTo(hero.position);if(d<18){e.lookAt(hero.position.x,0,hero.position.z);e.position.x+=(hero.position.x-e.position.x)/Math.max(d,.1)*1.5*dt;e.position.z+=(hero.position.z-e.position.z)/Math.max(d,.1)*1.5*dt;e.userData.attack-=dt;if(d<1.6&&e.userData.attack<=0&&dodgeInvuln<=0&&jumpY<.65){hp=Math.max(0,hp-Math.max(1,5-equipment.defense));e.userData.attack=1.2;say('受到怪物攻击！');updateHUD()}}}
 for(let i=drops.length-1;i>=0;i--){const d=drops[i];d.rotation.y+=dt*1.5;if(d.position.distanceTo(hero.position)<1.5){scene.remove(d);drops.splice(i,1);goldCount+=3;say('拾取晶石 +3金币');updateHUD()}}
 const camRadius=10,camCos=Math.cos(camPitch);const target=new THREE.Vector3(px+Math.sin(camYaw)*camRadius*camCos,7.5+Math.sin(camPitch)*camRadius,pz+Math.cos(camYaw)*camRadius*camCos);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(px,1.25,pz);
 }
