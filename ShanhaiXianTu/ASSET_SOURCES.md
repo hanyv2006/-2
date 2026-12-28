@@ -9,3 +9,16 @@
 - 本次先验证真实外部 GLB 骨骼模型加载流程，Soldier 是示例角色，不是最终修仙主角美术。
 - 下一步替换为 Quaternius 官方 CC0 人物/怪物资源，并记录对应官方许可。
 - 外部资源加载失败时保留兼容模型，避免整个场景黑屏。
+
+
+## v048/100 · CC0 humanoid motion pack
+- Project: Mesh2Motion — https://github.com/Mesh2Motion/mesh2motion-app
+- Asset directory: https://github.com/Mesh2Motion/mesh2motion-app/tree/main/static/assets/human
+- License: CC0 1.0 Universal — https://github.com/Mesh2Motion/mesh2motion-app/blob/main/LICENSE-CC0.MD
+- Humanoid variation: `human/variations/sintel.glb`
+- Walk: `human/animations/walk.glb`
+- Jog: `human/animations/jog.glb`
+- Sword idle: `human/animations/idle-sword.glb`
+- Sword attack: `human/animations/sword-attack.glb`
+
+These GLB files are loaded at runtime through Three.js r124 GLTFLoader. The game checks animation track names against the donor rig before switching from the built-in character. If loading or compatibility checks fail, the original character and its built-in motions remain visible.
