@@ -1,22 +1,22 @@
-# 秘境猎宝 · 横屏动作版 v1.8.0
+# 秘境猎宝 · 横屏动作版 v1.9.0
 
 在线入口：https://hanyv2006.github.io/-2/
 
-## v1.8.0 更新
-- 新增命中停顿（Hit Stop）：普通命中约 55ms，击杀约 105ms；停顿计时使用真实帧时间，避免冻结后无法恢复。
-- 新增基于 trauma 的镜头震动：普通命中与击杀采用不同强度，震动逐渐衰减。
-- 以上反馈仅在伤害实际结算时触发，不会对空挥触发。
-- 保留 v1.7.0 的跑步动画降速、Kenney 剑气纹理、攻击粒子和风格化溅血。
+## v1.9.0 更新
+- 轻击连招改为三段计时窗口：连续输入在 1.05 秒窗口内推进，超时重置。
+- 三段剑击分别使用不同弧度、尺寸、颜色和粒子数量；第三段作为终结重击。
+- 命中时按连击段数施加不同击退速度与伤害，怪物受击后短暂后退，再恢复追击。
+- 保留命中停顿、镜头震动、血液粒子、纹理剑气与目标锁定系统。
 
-## 本次 GitHub 源码研究
-- https://github.com/ericrius1/FabledRevolutions
-- 参考文件：src/effects/hitStop.ts、src/effects/cameraShake.ts、src/effects/weaponTrail.ts
-- 采用其“真实时间推进冻结计时”和“冲击强度累积后平滑衰减”的设计思想。
-- 未直接复制依赖 Three.js WebGPU / TSL 的武器拖尾实现，因为当前项目运行在 Three.js WebGL 路径；继续保持 WebGL 兼容。
+## GitHub 源码研究（本轮）
+- https://github.com/kiarashfa/Samurai
+  - 阅读 src/animation/Attack.js。参考了攻击动作单独管理、攻击窗口、目标锁定和击中回调的思路；没有直接复制其 motion-warp 类，因为当前项目尚无同等角色控制器架构。
+- https://github.com/hh-hang/three-player-controller
+  - 阅读 src/systems/AnimationSystem.ts。参考了动作切换、交叉淡入、LoopOnce 覆盖动作和 locomotion 状态分层。
+- 采用上述架构思路，在现有单文件 Three.js 原型内实现计时连击窗口、动作时长差异、递增剑气与击退反馈；未引入会破坏静态网页兼容性的 npm 依赖。
 
-## 下一步建议
-1. 轻击三连招与攻击缓存。
-2. 通过武器骨骼轨迹生成真正连续的动态刀光。
-3. 受击击退、硬直、敌人白闪与死亡倒地。
-4. 加入攻击音效，并与命中停顿同步。
-5. 建立固定时间步战斗模拟，避免不同手机帧率导致判定差异。
+## 下一步
+- 把单文件逐步拆分为 player/combat/vfx/world/ui 模块。
+- 引入可靠的角色骨骼动作集并做骨骼重定向验证。
+- 增加攻击命中帧事件，令伤害、击退、hit-stop 与 VFX 同步，而非按按钮瞬间判定。
+- 优化移动端性能与地图碰撞。
