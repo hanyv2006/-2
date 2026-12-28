@@ -1,25 +1,19 @@
-# 秘境猎宝 · 横屏动作版 v2.4.0
+# 秘境猎宝 · 横屏动作版 v2.5.0
 
 在线入口：https://hanyv2006.github.io/-2/
 
-## v2.4.0：主角修仙服装视觉重做（第一阶段）
-- 保留 Quaternius Universal Base Characters 的原始 CC0 Humanoid GLB 骨架和现有动画，避免更换模型导致动画/武器挂点失效。
-- 在 HeroVisualRoot 下增加独立 CultivatorRobeVisual 服装层：深蓝长袍外观、金色中线、腰带与扣件、肩部护甲、袖口、立领和背部披风。
-- 服装层与角色视觉根节点一起移动/转向/贴合坡面，不改变 GLB 骨骼、动画 mixer 和碰撞根节点。
-- 服装目前是第一阶段视觉覆盖件，尚未进行骨骼蒙皮；快速跑动、手臂大幅攻击时可能出现局部穿插，后续需要替换为真正 skinned outfit。
+## v2.5.0：主角服装动态表现
+- 先检查 NoLimitNexus/game-models 的 README、角色部件清单与动画角色映射。该项目的服装部件绑定 KayKit Rig_Medium 23 骨骼，与当前 Quaternius Humanoid rig 不同；本轮不直接拼接不兼容的 skinned meshes。
+- 为现有修仙披风保存基础顶点，运行时根据移动状态和时间对披风下摆进行轻量顶点形变，静止时微风摆动，移动时摆幅增大。
+- 长袍视觉组增加轻微步态摆动，强化人物移动时服装的动态反馈。
+- 继续保留当前人物骨架、动画 mixer、碰撞根节点和武器逻辑，避免换骨架导致角色失控。
 
-## GitHub 资源研究
+## 本轮 GitHub 资源研究
 - https://github.com/NoLimitNexus/game-models
-  - 阅读 README、library/ours/manifest.json、library/animations/roles.json。
-  - 该项目提供统一 KayKit Rig_Medium 的 Body.glb、long hair、tunic、trousers、boots 等 skinned parts，并说明服装与动画共用同一骨架。
-  - 其骨架与当前 Quaternius Universal Base Characters 不同，不能把这些 skinned parts 直接挂到当前人物上；因此本轮没有直接混用，以免骨骼错位/模型穿插。
-- https://quaternius.com/packs/universalbasecharacters
-  - 当前主角基础模型来源，Humanoid rig，CC0，支持 glTF。
-- https://github.com/programasweights/avatar
-  - 检查了现用 character.glb 的来源说明与骨骼保留方式。
+  - README 说明 Body、hair、top、bottom、boots 等 skinned parts 共用 KayKit Rig_Medium 23-bone skeleton；roles.json 提供 Idle_A、Walking_A、Running_A、Hit_A 等动作。
+  - 这些部件不与当前 Quaternius 骨架直接兼容。正确迁移需要整套替换 body + parts + rig + animations，并做武器 socket 与碰撞适配。
+- 目前本轮没有下载并引入该仓库的 GLB 二进制文件；GitHub 连接只读取到文本文件，避免声称已下载未取得的二进制素材。
 
-## 下一步
-1. 获取与当前 Quaternius Humanoid rig 对应的模块化长发、长袍、护腕、靴子，或将角色统一迁移到 KayKit Rig_Medium 后再使用 NoLimitNexus skinned parts。
-2. 对服装做真正骨骼蒙皮，不再依赖静态覆盖几何。
-3. 加入头发骨骼/披风摆动、布料动态和武器手部 socket 对齐。
-4. 做实际移动、跳跃、攻击动作的模型穿插检查。
+## 已知限制
+- 当前披风是程序化顶点摆动，不是完整布料模拟或骨骼蒙皮；高速攻击时仍可能出现衣物穿插。
+- 下一步优先决定是否整体迁移至 KayKit Rig_Medium，统一角色身体、长发、服装、动作和手部武器挂点；在迁移前先做独立测试页验证 GLB 骨骼和动作。
