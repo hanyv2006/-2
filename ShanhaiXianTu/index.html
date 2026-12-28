@@ -1544,6 +1544,16 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.12;
   const scene=new THREE.Scene();
+  // CC0 combat VFX sprites (Kenney Particle Pack).
+  const fxLoader=new THREE.TextureLoader();
+  const slashTexture=fxLoader.load('./assets/vfx/slash_01.png');
+  const sparkTexture=fxLoader.load('./assets/vfx/spark_01.png');
+  const slashMaterial=new THREE.MeshBasicMaterial({map:slashTexture,color:0x9beaff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+  const slashFx=new THREE.Mesh(new THREE.PlaneGeometry(1.85,1.05),slashMaterial);slashFx.visible=false;scene.add(slashFx);
+  const impactSparks=[];
+  const sparkMaterial=new THREE.SpriteMaterial({map:sparkTexture,color:0xb8efff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending});
+  for(let i=0;i<9;i++){const sp=new THREE.Sprite(sparkMaterial.clone());sp.visible=false;sp.scale.set(.22,.22,1);scene.add(sp);impactSparks.push(sp)}
+  let slashFxUntil=0,fxWasAttacking=false;
   scene.fog=new THREE.Fog(0x9f8c87,46,104);
   // Build the complete static world mesh directly from source vertices.
   // This avoids WebGL2-only readback APIs and keeps JoiPlay/WebGL1 compatibility.
@@ -1873,6 +1883,21 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
     if(cc0Actions[next]&&next!==cc0Active){cc0Actions[next].reset().fadeIn(.18).play();if(cc0Actions[cc0Active])cc0Actions[cc0Active].fadeOut(.18);cc0Active=next}
     cc0Mixer.update(dt);
    }
+   if(atk&&!fxWasAttacking){
+    slashFxUntil=time+.24;slashFx.visible=true;
+    slashFx.material.opacity=.96;slashFx.position.set(player.x, floorOf(player)+player.y+1.13, player.z);
+    slashFx.rotation.set(0,player.yaw,player.yaw*.0-.52);
+    impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length;sp.position.set(player.x+Math.sin(a)*(.30+(i%3)*.11),floorOf(player)+player.y+1.12+Math.cos(a)*(.22+(i%2)*.14),player.z+Math.cos(a)*.28);sp.scale.set(.14+(i%3)*.055,.14+(i%3)*.055,1);sp.material.opacity=.92;sp.visible=true});
+   }
+   fxWasAttacking=atk;
+   if(slashFx.visible){
+    const remain=Math.max(0,slashFxUntil-time),p=1-remain/.24;
+    slashFx.position.set(player.x+Math.sin(player.yaw)*.50,floorOf(player)+player.y+1.12,player.z+Math.cos(player.yaw)*.50);
+    slashFx.rotation.y=player.yaw;slashFx.rotation.z=-.9+p*1.8;
+    slashFx.material.opacity=remain>0?remain/.24:0;slashFx.scale.set(1+p*.22,1+p*.16,1);
+    if(remain<=0){slashFx.visible=false;impactSparks.forEach(sp=>{sp.visible=false})}
+    else impactSparks.forEach((sp,i)=>{const a=i*Math.PI*2/impactSparks.length;sp.position.x+=Math.sin(a)*dt*1.7;sp.position.y+=dt*(.7+(i%3)*.12);sp.position.z+=Math.cos(a)*dt*1.7;sp.material.opacity=remain/.24});
+   }
    if(atk&&!wasAttacking)attackPhase=0;wasAttacking=atk;if(atk)attackPhase=Math.min(1,attackPhase+dt*4.5);
    const swing=atk?Math.sin(attackPhase*Math.PI):0,run=moving?gaitCycle*(.18+stride*.36):0;
    const dodging=player.dodge>0,jumping=player.y>.12||player.jumpPrep>0;
@@ -1905,7 +1930,18 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
    originalSword.position.set(.29,.96,.02);originalSword.rotation.set(-swing*.72,0,-.20-swing*.82);
    originalSword.visible=true;
    silkRibbons.forEach((r,i)=>{r.rotation.z=(i?1:-1)*(.10+Math.sin(phase*1.3+i)*.10);r.rotation.x=Math.sin(phase*1.6+i)*.08});
-   syncAllWolves();for(const [r,actor] of resourceActors){
+   syncAllWolves();
+   if(window.sxExtraActors)for(const actor of window.sxExtraActors){
+    const e=actor.enemy,live=e.alive||e.death>0;actor.root.visible=live;
+    if(!live)continue;
+    actor.root.position.set(e.x,ground(e.x,e.z)+Math.max(0,Math.sin(time*7+e.x)*.018*(e.gait||0)),e.z);actor.root.rotation.y=e.yaw;
+    const key=!e.alive?'death':(e.attack>=0?'attack':((e.gait||0)>.42?'run':((e.gait||0)>.04?'walk':'idle')));
+    const next=actor.actions[key]||actor.actions.idle;
+    if(next&&next!==actor.active){next.reset().fadeIn(.16).play();if(actor.active)actor.active.fadeOut(.16);actor.active=next}
+    actor.mixer.update(dt);
+    const old=wolfRigs.get(e);if(old)old.root.visible=false;
+   }
+   for(const [r,actor] of resourceActors){
     const active=r.cooldown<=0&&Math.hypot(r.x-player.x,r.z-player.z)<18;
     actor.visible=active;if(!active)continue;
     actor.position.set(r.x,ground(r.x,r.z)+Math.sin(time*2.1+r.x)*.018,r.z);
@@ -1968,6 +2004,26 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
      for(const name of Object.keys(clips)){cc0Actions[name]=cc0Mixer.clipAction(clips[name]);cc0Actions[name].setLoop(THREE.LoopRepeat,Infinity)}
      cc0Actions.idle.play();cc0Active='idle';root.attach(originalSword);originalSword.visible=true;originalRig.visible=false;
      badge.textContent='Three.js · CC0 骨骼动作已加载';
+     // Additional CC0 character models: knight, wizard and zombie are mapped to elite enemies.
+     const importedActors=[];
+     const extraSpecs=[
+      {id:'king',file:'knight.glb'},
+      {id:'fire',file:'wizard.glb'},
+      {id:'rift',file:'zombie.glb'}
+     ];
+     Promise.all(extraSpecs.map(async spec=>{
+      const e=enemies.find(v=>v.id===spec.id);if(!e)return;
+      const asset=await loadGLB('./assets/characters/'+spec.file);
+      const actor=asset.scene;actor.name='cc0-'+spec.id;const bb=new THREE.Box3().setFromObject(actor),h=Math.max(.01,bb.max.y-bb.min.y),scale=(1.78*(e.scale||1))/h;
+      actor.scale.setScalar(scale);actor.position.y=-bb.min.y*scale;scene.add(actor);
+      const mixer=new THREE.AnimationMixer(actor),clips=asset.animations||[],choose=re=>clips.find(c=>re.test(c.name));
+      const actions={idle:choose(/idle|stand/i),walk:choose(/walk/i),run:choose(/run/i),attack:choose(/attack|punch|slash/i),death:choose(/death|die/i)};
+      Object.keys(actions).forEach(k=>{if(actions[k])actions[k]=mixer.clipAction(actions[k])});
+      const first=actions.idle||clips[0]&&mixer.clipAction(clips[0]);if(first)first.play();
+      importedActors.push({enemy:e,root:actor,mixer,actions,active:first,scale});
+      const old=wolfRigs.get(e);if(old)old.root.visible=false;
+     })).catch(err=>console.warn('Extra CC0 enemy models fallback:',err));
+     window.sxExtraActors=importedActors;
     }).catch(err=>{console.warn('CC0 humanoid animation pack fallback:',err);badge.textContent='Three.js · 使用内置人物动作（动作资源备用）'});
    }catch(err){console.warn('GLTFLoader unavailable; keeping original character',err)}
   };
@@ -1982,4 +2038,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v048/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v049/100</div></body></html>
