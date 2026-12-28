@@ -1,0 +1,27 @@
+name: Build Unity WebGL
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'UnityWeb/**'
+      - '.github/workflows/unity-webgl.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Unity WebGL
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: UnityWeb
+          targetPlatform: WebGL
+          buildsPath: build
+          buildName: MysticHunt
+          allowDirtyBuild: true
+      - name: Upload WebGL build
+        uses: actions/upload-artifact@v4
+        with:
+          name: mystic-hunt-unity-webgl
+          path: build/WebGL
