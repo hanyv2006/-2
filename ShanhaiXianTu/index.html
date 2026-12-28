@@ -1,6 +1,6 @@
-<!-- v082/100: Polish validated native player into black-and-ivory cultivator robes with fitted waist sash and connected animated back cape. -->
+<!-- v083/100: Instrument Three.js initialization stages and capture stack trace to identify fallback renderer regression before model edits. -->
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v082/100 人物模型与三段攻击修复</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>山海仙途 · v083/100 人物模型与三段攻击修复</title>
 <style>
 *{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body,canvas,#hud,.controls{margin:0;width:100%;height:100%;position:absolute;top:0;left:0;inset:0;overflow:hidden}
@@ -1546,7 +1546,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
  document.body.insertBefore(layer,document.getElementById('hud'));
  const script=document.createElement('script');
  script.src='https://cdn.jsdelivr.net/npm/three@0.124.0/build/three.min.js';
- script.onload=function(){try{
+ script.onload=function(){let bridgeStage='THREE bootstrap';try{
   if(!window.THREE)throw new Error('Three.js 未导出 THREE');
   const context=layer.getContext('webgl',{alpha:true,antialias:true,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})||layer.getContext('experimental-webgl',{alpha:true,antialias:true,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
   if(!context)throw new Error('当前设备不支持 WebGL 1.0');
@@ -1674,7 +1674,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const mat=(color,roughness=.76,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const blue=mat('#171d27'),dark=mat('#0b111a'),jade=mat('#e6e2d8',.48,.04),gold=mat('#c9a45b',.34,.48),skin=mat('#e4bd9a'),hair=mat('#171923'),steel=mat('#b8c6cc',.28,.72),ivory=mat('#e7e4dc',.62,.02);
   const leatherMat=mat('#3b2d24',.9,.02);
-  const originalRig=new THREE.Group();originalRig.name='originalB18Character';root.add(originalRig);
+  bridgeStage='construct native player meshes';const originalRig=new THREE.Group();originalRig.name='originalB18Character';root.add(originalRig);
   function originalPart(key,name,pos,scale,color,materialOptions={}){
    const source=B18[key];if(!source||!source.data)return null;
    const raw=source.data,positions=new Float32Array(raw.length/2),normals=new Float32Array(raw.length/2);
@@ -1734,10 +1734,10 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const pommel=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),gold);pommel.position.y=-.25;originalSword.add(pommel);
   for(let i=0;i<4;i++){const wrap=new THREE.Mesh(new THREE.TorusGeometry(.029,.006,6,12),gold);wrap.position.y=-.19+i*.045;wrap.rotation.x=Math.PI/2;originalSword.add(wrap)}
   const silkRibbons=[];
-  const capeGeo=new THREE.PlaneGeometry(.54,.96,16,24),capeMat=new THREE.MeshStandardMaterial({color:'#101722',roughness:.88,side:THREE.DoubleSide});const nativeCape=new THREE.Mesh(capeGeo,capeMat);nativeCape.name='connected-back-cape';nativeCape.position.set(0,1.03,-.205);nativeCape.rotation.y=Math.PI;nativeCape.castShadow=true;originalRig.add(nativeCape);const capePos=capeGeo.attributes.position;const capeEdge=new THREE.Mesh(new THREE.BoxGeometry(.55,.025,.018),gold);capeEdge.name='cape-hem-trim';capeEdge.position.set(0,.545,-.214);originalRig.add(capeEdge);for(const side of [-1,1]){const clasp=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),gold);clasp.position.set(side*.19,1.39,-.11);originalRig.add(clasp)}
+  bridgeStage='construct native robe and cape';const capeGeo=new THREE.PlaneGeometry(.54,.96,16,24),capeMat=new THREE.MeshStandardMaterial({color:'#101722',roughness:.88,side:THREE.DoubleSide});const nativeCape=new THREE.Mesh(capeGeo,capeMat);nativeCape.name='connected-back-cape';nativeCape.position.set(0,1.03,-.205);nativeCape.rotation.y=Math.PI;nativeCape.castShadow=true;originalRig.add(nativeCape);const capePos=capeGeo.attributes.position;const capeEdge=new THREE.Mesh(new THREE.BoxGeometry(.55,.025,.018),gold);capeEdge.name='cape-hem-trim';capeEdge.position.set(0,.545,-.214);originalRig.add(capeEdge);for(const side of [-1,1]){const clasp=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),gold);clasp.position.set(side*.19,1.39,-.11);originalRig.add(clasp)}
   for(const side of [-1,1]){const ribbon=new THREE.Mesh(new THREE.ConeGeometry(.035,.48,8),jade);ribbon.position.set(side*.09,.68,.23);ribbon.rotation.z=side*.12;originalRig.add(ribbon);silkRibbons.push(ribbon)}
   originalRig.visible=true;
-  const sphere=new THREE.SphereGeometry(1,16,12),box=new THREE.BoxGeometry(1,1,1);
+  bridgeStage='construct NPC and legacy combat meshes';const sphere=new THREE.SphereGeometry(1,16,12),box=new THREE.BoxGeometry(1,1,1);
   function part(parent,name,geo,material,pos,scale){
    const mesh=new THREE.Mesh(geo,material);mesh.name=name;mesh.position.set(...pos);if(scale)mesh.scale.set(...scale);mesh.castShadow=false;mesh.receiveShadow=false;parent.add(mesh);return mesh;
   }
@@ -1882,7 +1882,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   const trailMaterial=new THREE.MeshBasicMaterial({color:0xffffff,vertexColors:true,transparent:true,opacity:.94,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   trailMesh=new THREE.Mesh(trailGeometry,trailMaterial);trailMesh.frustumCulled=false;trailMesh.visible=false;scene.add(trailMesh);
   let cc0Mixer=null,cc0Actions={},cc0Active='idle',cc0Rig=null,cc0CandidateRig=null,weaponHand=null,wardrobeUpdate=()=>{},syncWeapon=()=>{},swordTrail=null,swordTrailPoints=[],footPlanters=[],updateFootPlant=()=>{};window.wardrobeScene=null;const swordWorldTip=new THREE.Vector3(),swordWorldGrip=new THREE.Vector3(),handWorldQuat=new THREE.Quaternion(),bladeWorldQuat=new THREE.Quaternion(),bladeOffset=new THREE.Vector3(0,.48,0);
-  window.sxThreeMigration={renderer,scene,root,ready:true,getMoveBasis:function(){const d=new THREE.Vector3();cam.getWorldDirection(d);d.y=0;d.normalize();return {forwardX:d.x,forwardZ:d.z,rightX:Math.cos(camera.yaw),rightZ:-Math.sin(camera.yaw)}},update:function(dt){
+  bridgeStage='initialize player migration and render loop';window.sxThreeMigration={renderer,scene,root,ready:true,getMoveBasis:function(){const d=new THREE.Vector3();cam.getWorldDirection(d);d.y=0;d.normalize();return {forwardX:d.x,forwardZ:d.z,rightX:Math.cos(camera.yaw),rightZ:-Math.sin(camera.yaw)}},update:function(dt){
    resize();
    const right=[Math.cos(camera.yaw),0,-Math.sin(camera.yaw)];
    const center=[player.x+right[0]*.64,floorOf(player)+player.y+1.20,player.z+right[2]*.64];
@@ -1983,7 +1983,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   };
   // CC0 humanoid motion pack: load the matching rig and real skeletal clips from Mesh2Motion.
   // The existing handcrafted character remains visible until the donor rig and its clips pass compatibility checks.
-  const motionScript=document.createElement('script');
+  bridgeStage='load external skeletal animation pack';const motionScript=document.createElement('script');
   motionScript.src='https://cdn.jsdelivr.net/npm/three@0.124.0/examples/js/loaders/GLTFLoader.js';
   motionScript.onload=function(){
    try{
@@ -2114,7 +2114,7 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
   meshoptScript.onerror=function(){badge.textContent='动作资源加载失败：Meshopt 解码器 CDN 不可用'};
   document.head.appendChild(meshoptScript);
   if(terrainTransferStatus==='ready'){badge.textContent='Three.js · WebGL 1.0 全场景渲染已接管';canvas.style.opacity='0';canvas.style.visibility='visible'}else{badge.textContent='Three.js · WebGL 1.0 兼容渲染中（地形回退）';console.warn('Three.js terrain transfer unavailable; legacy canvas kept visible')}
- }catch(e){badge.textContent='Three.js 初始化失败：'+(e&&e.message?e.message:String(e));console.error('Three.js bridge init failed',e)}};
+ }catch(e){const detail=(e&&e.stack?String(e.stack):String(e)).split('\n').slice(0,3).join(' | ').slice(0,210);window.sxThreeInitError={stage:bridgeStage,message:e&&e.message?e.message:String(e),stack:detail};badge.textContent='Three.js 初始化失败 ['+bridgeStage+']：'+(e&&e.message?e.message:String(e))+' · '+detail.slice(0,105);console.error('Three.js bridge init failed at '+bridgeStage,e)}};
  script.onerror=()=>{badge.textContent='Three.js CDN 加载失败 · 使用原版角色'};
  document.head.appendChild(script);
 })();
@@ -2122,4 +2122,4 @@ window.addEventListener('resize',paint20);window.addEventListener('blur',()=>dra
 window.sxBoot.stage('加载主菜单');applySettings(false);updateUI();openPanel('menu');window.sxBoot.stage('绘制首帧');render();if(gl.getError){let err=gl.getError();if(typeof err==='number'&&err!==0){window.sxBoot.fail('WebGL 绘制错误代码 '+err);return}}window.sxBoot.ready();requestAnimationFrame(frame);
 
 })();
-</script><div id="buildTag024">山海仙途 · v082/100</div></body></html>
+</script><div id="buildTag024">山海仙途 · v083/100</div></body></html>
