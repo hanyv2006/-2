@@ -32,6 +32,11 @@ const sun=new THREE.DirectionalLight(0xffe2b1,2.2);sun.position.set(-25,40,18);s
 const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const groundMat=mat(0x526348);const groundGeo=new THREE.PlaneGeometry(260,260,100,100);const pos=groundGeo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getY(i);pos.setZ(i,Math.sin(x*.055)*.13+Math.cos(z*.047)*.12+Math.sin((x+z)*.025)*.18)}groundGeo.computeVertexNormals();const ground=new THREE.Mesh(groundGeo,groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 const grid=new THREE.GridHelper(260,52,0x83906d,0x68775c);grid.position.y=.015;grid.material.transparent=true;grid.material.opacity=.12;scene.add(grid);
+// Stream and instanced undergrowth: richer scenery at low draw-call cost
+const waterMat=new THREE.MeshStandardMaterial({color:0x397f91,roughness:.22,metalness:.12,transparent:true,opacity:.82});
+const water=new THREE.Mesh(new THREE.PlaneGeometry(5,190,1,30),waterMat);water.rotation.x=-Math.PI/2;water.position.set(18,.09,-20);scene.add(water);
+const bankMat=mat(0x8b8264);for(const side of [-1,1]){const bank=new THREE.Mesh(new THREE.BoxGeometry(1.3,.22,190),bankMat);bank.position.set(18+side*3,.02,-20);scene.add(bank)}
+const grassMat=mat(0x71804b);const grassGeo=new THREE.ConeGeometry(.11,.55,4);const grassInst=new THREE.InstancedMesh(grassGeo,grassMat,850);const dummy=new THREE.Object3D();for(let i=0;i<850;i++){const x=(Math.sin(i*17.13)*.5+.5)*230-115,z=(Math.cos(i*11.71)*.5+.5)*230-115;dummy.position.set(x,.22,z);dummy.rotation.set(0,i*1.7,0);dummy.scale.setScalar(.55+(i%5)*.12);dummy.updateMatrix();grassInst.setMatrixAt(i,dummy.matrix)}scene.add(grassInst);
 // forest floor patches, paths and stones
 const path=new THREE.Mesh(new THREE.PlaneGeometry(8,180),mat(0x78684a));path.rotation.x=-Math.PI/2;path.position.set(0,.025,-22);scene.add(path);
 const trunkMat=mat(0x59402d),leafMats=[mat(0x31523c),mat(0x3e6242),mat(0x496b48)];
