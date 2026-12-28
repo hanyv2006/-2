@@ -38,7 +38,8 @@ public class HeroMotor : MonoBehaviour
         if (wish.sqrMagnitude > 1f) wish.Normalize();
 
         if (controller.isGrounded && verticalVelocity.y < 0f) verticalVelocity.y = -2f;
-        if (jumpQueued && controller.isGrounded) verticalVelocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+        bool didJump = jumpQueued && controller.isGrounded;
+        if (didJump) verticalVelocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
         jumpQueued = false;
         verticalVelocity.y += gravity * dt;
 
@@ -49,7 +50,7 @@ public class HeroMotor : MonoBehaviour
         if (animator)
         {
             animator.SetFloat("MoveSpeed", wish.magnitude * (runHeld ? 1f : 0.68f), 0.12f, dt);
-            if (jumpQueued) animator.SetTrigger("Jump");
+            if (didJump) animator.SetTrigger("Jump");
             if (attackQueued) animator.SetTrigger("Attack");
         }
         attackQueued = false;
