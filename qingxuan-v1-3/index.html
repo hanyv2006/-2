@@ -49,7 +49,7 @@ rect(px-6,py-12,12,12,'#e7c1a5');rect(px-8,py-16,16,8,'#242331');rect(px-10,py-1
 if(back){rect(px-8,py-13,16,7,'#202435');rect(px-10,py-4,5,16,'#202435')}
 rect(px-11,py-21,22,3,'#55d78d');
 let wx=dir.includes('left')?-1:dir.includes('right')?1:0, wy=dir.includes('up')?-1:dir.includes('down')?1:0;
-if(swing>0){let sx=px+wx*13,sy=py+wy*8;rect(sx-2,sy-18,4,28,'#9ce8ff');rect(sx-5,sy-20,10,3,'#e8ffff');rect(sx-8,sy+7,16,3,'#4daaff');swing=Math.max(0,swing-.12)}
+if(swing>0){let stage=swing>.68?0:swing>.34?1:2,sx=px+wx*13,sy=py+wy*8;if(stage===0){rect(px-wx*10-2,py-wy*8-12,4,19,'#9ce8ff');rect(px-wx*10-4,py-wy*8-14,8,3,'#e8ffff')}else if(stage===1){for(let k=0;k<9;k++){let q=k-4;rect(sx+q*(wx===0?1:wx),sy+q*(wy===0?1:wy)-4,4,4,k%2?'#6bcaff':'#e8ffff')}rect(sx-8,sy+7,17,3,'#4daaff')}else{for(let k=0;k<13;k++){let q=k-6;rect(px+q*2,py-13+Math.abs(q)*2,3,3,k%2?'#5bbdff':'#e4fbff')}rect(px-13,py+11,26,2,'#429dff')}swing=Math.max(0,swing-.12)}
 else {let sx=px+side*12;rect(sx,py-5,3,24,'#9ce8ff');rect(sx-1,py-8,5,4,'#e8ffff');rect(sx-2,py+17,7,2,'#4cbbff')}
 // sword glow
 fx.forEach(f=>{let r=5+f.t*30;for(let yy=-r;yy<=r;yy+=3)rect(f.x-r, f.y+yy,Math.max(1,r/5),2,'#5dbdff');f.t+=.09});fx=fx.filter(f=>f.t<1);
