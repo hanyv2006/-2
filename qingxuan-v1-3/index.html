@@ -51,7 +51,7 @@ const stride=movingNow?[0,1,2,1,0,-1][moveFrame]:[0,0,1,0][moveFrame];const idle
 const bob=movingNow?[0,-1,-2,-1,0,-1][moveFrame]:[0,-1,0,1][moveFrame];if(movingNow&&moveFrame%3===0){rect(px-13,py+17,3,2,'#8a9b83');rect(px+10,py+18,2,2,'#a3a78c')}
 const hy=py+bob,shadowW=movingNow?12+Math.abs(stride):13;
 rect(px-shadowW,py+16,shadowW*2,3,'#18252b');rect(px-shadowW+2,py+16,shadowW*2-4,1,'#42564a');
-if(hitFlash>0&&Math.floor(t/45)%2===0)rect(px-14,hy-22,28,42,'#d85c62');
+if(hitFlash>0&&Math.floor(t/38)%2===0)rect(px-14,hy-22,28,42,'#d85c62');
 // rear hair, ponytail and robe silhouette
 if(faceY<0||diag){rect(px-9,hy-15,18,13,'#202538');rect(px+faceX*7,hy-10,5,13,'#293047');rect(px+faceX*10,hy-3,3,8,'#b8c8d5')}
 rect(px-10,hy-4,20,17,'#243750');rect(px-8,hy-3,16,15,'#355d82');rect(px-6,hy-1,12,11,'#507da0');
