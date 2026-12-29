@@ -1,7 +1,70 @@
 extends Node2D
 
+class VirtualJoystick extends Control:
+    signal vector_changed(value: Vector2)
+    var axis := Vector2.ZERO
+    var radius := 70.0
+    var pointer_id := -1
+    var active := false
+
+    func _ready() -> void:
+        mouse_filter = Control.MOUSE_FILTER_STOP
+        custom_minimum_size = Vector2(184, 184)
+        queue_redraw()
+
+    func _gui_input(event: InputEvent) -> void:
+        if event is InputEventScreenTouch:
+            if event.pressed and not active:
+                active = true
+                pointer_id = event.index
+                _update_axis(event.position)
+            elif active and event.index == pointer_id:
+                _reset_axis()
+            accept_event()
+        elif event is InputEventScreenDrag and active and event.index == pointer_id:
+            _update_axis(event.position)
+            accept_event()
+        elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+            if event.pressed:
+                active = true
+                pointer_id = -2
+                _update_axis(event.position)
+            elif active and pointer_id == -2:
+                _reset_axis()
+            accept_event()
+        elif event is InputEventMouseMotion and active and pointer_id == -2:
+            _update_axis(event.position)
+            accept_event()
+
+    func _update_axis(point: Vector2) -> void:
+        var delta := point - size * 0.5
+        if delta.length() > radius:
+            delta = delta.normalized() * radius
+        axis = delta / radius
+        if axis.length() < 0.12:
+            axis = Vector2.ZERO
+        vector_changed.emit(axis)
+        queue_redraw()
+
+    func _reset_axis() -> void:
+        active = false
+        pointer_id = -1
+        axis = Vector2.ZERO
+        vector_changed.emit(axis)
+        queue_redraw()
+
+    func _draw() -> void:
+        var center := size * 0.5
+        draw_circle(center, radius + 12.0, Color("#07141ccc"))
+        draw_arc(center, radius + 12.0, 0.0, TAU, 40, Color("#d8b76688"), 2.0)
+        draw_circle(center, radius, Color("#1d3947bb"))
+        draw_arc(center, radius, 0.0, TAU, 40, Color("#f1d38e99"), 3.0)
+        draw_circle(center + axis * radius * 0.68, 29.0, Color("#d5ad5eff"))
+        draw_circle(center + axis * radius * 0.68, 23.0, Color("#f3d98aff"))
+        draw_arc(center + axis * radius * 0.68, 23.0, 0.0, TAU, 32, Color("#fff1bcdd"), 2.0)
+
 const WORLD_SIZE := Vector2(10000.0, 7000.0)
-const TILE := 32.0
+const TILE := 16.0
 const PLAYER_SPEED := 300.0
 const DIRECTIONS := ["n", "ne", "e", "se", "s", "sw", "w", "nw"]
 const DIR_VECTORS := {
@@ -49,6 +112,15 @@ var hotbar_box: HBoxContainer
 var inventory_panel: PanelContainer
 var map_panel: PanelContainer
 var move_buttons := {}
+var joystick: VirtualJoystick
+var settings_panel: Panel
+var settings_button: Button
+var quality_label: Label
+var haptic_label: Label
+var fullscreen_label: Label
+var ui_root: Control
+var quality_high := true
+var haptic_enabled := true
 
 func _ready() -> void:
     RenderingServer.set_default_clear_color(Color("#081014"))
@@ -70,6 +142,8 @@ func _process(delta: float) -> void:
     var input_vec := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
     if input_vec == Vector2.ZERO:
         input_vec = move_touch
+    if joystick and joystick.axis.length() > 0.05:
+        input_vec = joystick.axis
     if input_vec.length() > 1.0:
         input_vec = input_vec.normalized()
     if input_vec.length() > 0.08:
@@ -86,8 +160,8 @@ func _process(delta: float) -> void:
     _collect_nearby()
     qi = min(100.0, qi + delta * 0.8)
     if status_label:
-        status_label.text = "♥ 气血 %d    ✦ 灵力 %d    ✧ 灵息 %d/100" % [ceil(hp), ceil(qi), cultivation]
-        resource_label.text = "✦ 灵石 %d    ◆ 赤焰狐 %d/3" % [stones, defeated]
+        status_label.text = "♥ 气血 %d    * 灵力 %d    + 灵息 %d/100" % [ceil(hp), ceil(qi), cultivation]
+        resource_label.text = "* 灵石 %d    ◆ 赤焰狐 %d/3" % [stones, defeated]
     for effect in effects:
         effect.time -= delta
     effects = effects.filter(func(e): return e.time > 0.0)
@@ -107,6 +181,8 @@ func _unhandled_input(event: InputEvent) -> void:
             _toggle_panel(inventory_panel)
         elif event.keycode == KEY_M:
             _toggle_panel(map_panel)
+        elif event.keycode == KEY_O:
+            _toggle_settings()
         elif event.keycode >= KEY_1 and event.keycode <= KEY_9:
             _use_hotbar(event.keycode - KEY_1)
 
@@ -199,38 +275,120 @@ func _use_hotbar(index: int) -> void:
 func _build_ui() -> void:
     ui_layer = CanvasLayer.new()
     add_child(ui_layer)
-    var root := Control.new()
-    root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    ui_root = Control.new()
+    ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     var ui_theme := Theme.new()
     var cjk_font := load("res://assets/fonts/NotoSansCJKsc-Regular.ttf") as Font
     if cjk_font:
         ui_theme.default_font = cjk_font
-    root.theme = ui_theme
-    ui_layer.add_child(root)
-    status_label = _label(root, "♥ 气血 100    ✦ 灵力 72    ✧ 灵息 0/100", Vector2(320, 18), Vector2(360, 42), 16)
+    ui_root.theme = ui_theme
+    ui_layer.add_child(ui_root)
+
+    _panel_frame(ui_root, Vector2(306, 12), Vector2(668, 54), Color("#0b1924cc"), Color("#d8b766cc"), 16)
+    status_label = _label(ui_root, "♥ 气血 100    * 灵力 72    + 灵息 0/100", Vector2(330, 26), Vector2(620, 30), 16)
     status_label.add_theme_color_override("font_color", Color("#f3e4bf"))
-    quest_label = _label(root, "⚑ 当前引导\n寻找青云石 · 前往灵泉收集灵石", Vector2(18, 84), Vector2(260, 72), 14)
+    _panel_frame(ui_root, Vector2(18, 18), Vector2(286, 86), Color("#0b1924bb"), Color("#d8b76677"), 14)
+    quest_label = _label(ui_root, "* 当前引导\n寻找青云石 · 前往灵泉收集灵石", Vector2(34, 32), Vector2(260, 66), 13)
     quest_label.add_theme_color_override("font_color", Color("#f2d89c"))
-    resource_label = _label(root, "✦ 灵石 0    ◆ 赤焰狐 0/3", Vector2(1060, 190), Vector2(200, 38), 12)
+    resource_label = _label(ui_root, "* 灵石 0    ◆ 赤焰狐 0/3", Vector2(990, 82), Vector2(270, 30), 13)
+    resource_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     resource_label.add_theme_color_override("font_color", Color("#b9f0cc"))
-    var map_button := _button(root, "⌖\n地图", Vector2(1160, 18), Vector2(84, 58), Callable(self, "_toggle_world_map"))
-    var bag_button := _button(root, "▣\n背包", Vector2(1060, 18), Vector2(84, 58), Callable(self, "_toggle_bag"))
-    var skill_button := _button(root, "✹\n技能", Vector2(1130, 610), Vector2(74, 74), Callable(self, "_skill"))
-    var dodge_button := _button(root, "➤\n闪身", Vector2(1044, 548), Vector2(68, 68), Callable(self, "_dodge"))
-    var attack_button := _button(root, "◈\n攻击", Vector2(1190, 610), Vector2(74, 74), Callable(self, "_attack"))
-    var action_button := _button(root, "✦\n交互", Vector2(960, 610), Vector2(74, 74), Callable(self, "_interact"))
-    _build_move_pad(root)
+
+    _button(ui_root, "包\n背包", Vector2(1038, 18), Vector2(74, 54), Callable(self, "_toggle_bag"))
+    _button(ui_root, "图\n地图", Vector2(1120, 18), Vector2(74, 54), Callable(self, "_toggle_world_map"))
+    settings_button = _button(ui_root, "CFG", Vector2(1202, 18), Vector2(62, 54), Callable(self, "_toggle_settings"))
+
+    joystick = VirtualJoystick.new()
+    joystick.size = Vector2(184, 184)
+    joystick.position = Vector2(32, 494)
+    joystick.vector_changed.connect(_on_joystick_changed)
+    ui_root.add_child(joystick)
+
+    _panel_frame(ui_root, Vector2(918, 516), Vector2(346, 184), Color("#07151dcc"), Color("#c9a75d66"), 18)
+    _button(ui_root, "闪身", Vector2(934, 536), Vector2(82, 62), Callable(self, "_dodge"))
+    _button(ui_root, "交互", Vector2(934, 606), Vector2(82, 62), Callable(self, "_interact"))
+    _button(ui_root, "技能", Vector2(1024, 606), Vector2(82, 62), Callable(self, "_skill"))
+    _button(ui_root, "攻击", Vector2(1114, 570), Vector2(132, 98), Callable(self, "_attack"))
+
     hotbar_box = HBoxContainer.new()
-    hotbar_box.position = Vector2(380, 645)
+    hotbar_box.position = Vector2(330, 642)
     hotbar_box.add_theme_constant_override("separation", 4)
-    root.add_child(hotbar_box)
+    ui_root.add_child(hotbar_box)
     _refresh_hotbar()
-    toast_label = _label(root, "", Vector2(18, 640), Vector2(330, 46), 12)
+    toast_label = _label(ui_root, "", Vector2(232, 596), Vector2(650, 36), 13)
+    toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     toast_label.add_theme_color_override("font_color", Color("#f2e4bd"))
-    inventory_panel = _make_panel(root, "▣ 背包 · 点击物品后再点击快捷栏", Vector2(340, 150), Vector2(600, 400))
-    map_panel = _make_panel(root, "⌖ 云栖镇全域图 · 10000 × 7000", Vector2(250, 100), Vector2(780, 520))
+    inventory_panel = _make_panel(ui_root, "包 背包 · 点击物品后再点击快捷栏", Vector2(340, 150), Vector2(600, 400))
+    map_panel = _make_panel(ui_root, "图 云栖镇全域图 · 10000 × 7000", Vector2(250, 100), Vector2(780, 520))
     inventory_panel.visible = false
     map_panel.visible = false
+    _build_settings(ui_root)
+
+func _panel_frame(parent: Control, pos: Vector2, size: Vector2, color: Color, border: Color, radius: int) -> Panel:
+    var frame := Panel.new()
+    frame.position = pos
+    frame.size = size
+    var style := StyleBoxFlat.new()
+    style.bg_color = color
+    style.border_color = border
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(radius)
+    frame.add_theme_stylebox_override("panel", style)
+    frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    parent.add_child(frame)
+    return frame
+
+func _on_joystick_changed(value: Vector2) -> void:
+    move_touch = value
+
+func _build_settings(parent: Control) -> void:
+    settings_panel = Panel.new()
+    settings_panel.position = Vector2(300, 116)
+    settings_panel.size = Vector2(680, 488)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#0b1b29f5")
+    style.border_color = Color("#e0bf6d")
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(22)
+    settings_panel.add_theme_stylebox_override("panel", style)
+    parent.add_child(settings_panel)
+    var title := _label(settings_panel, "SETTINGS", Vector2(30, 24), Vector2(420, 38), 24)
+    title.add_theme_color_override("font_color", Color("#f6d68c"))
+    var subtitle := _label(settings_panel, "青玄界 · 游戏设置", Vector2(32, 62), Vector2(400, 28), 13)
+    subtitle.add_theme_color_override("font_color", Color("#9cb7bd"))
+    quality_label = _label(settings_panel, "QUALITY  HIGH", Vector2(46, 126), Vector2(300, 36), 16)
+    haptic_label = _label(settings_panel, "VIBRATION  ON", Vector2(46, 206), Vector2(300, 36), 16)
+    fullscreen_label = _label(settings_panel, "SCREEN  FIT", Vector2(46, 286), Vector2(300, 36), 16)
+    for label in [quality_label, haptic_label, fullscreen_label]:
+        label.add_theme_color_override("font_color", Color("#e8e0c5"))
+    _button(settings_panel, "切换", Vector2(410, 112), Vector2(136, 54), Callable(self, "_toggle_quality"))
+    _button(settings_panel, "切换", Vector2(410, 192), Vector2(136, 54), Callable(self, "_toggle_haptic"))
+    _button(settings_panel, "全屏", Vector2(410, 272), Vector2(136, 54), Callable(self, "_toggle_fullscreen"))
+    _button(settings_panel, "关闭", Vector2(250, 384), Vector2(180, 58), Callable(self, "_toggle_settings"))
+    settings_panel.visible = false
+
+func _toggle_settings() -> void:
+    settings_panel.visible = not settings_panel.visible
+    if settings_panel.visible:
+        inventory_panel.visible = false
+        map_panel.visible = false
+
+func _toggle_quality() -> void:
+    quality_high = not quality_high
+    quality_label.text = "QUALITY  " + ("HIGH" if quality_high else "BALANCED")
+    _toast("QUALITY UPDATED")
+
+func _toggle_haptic() -> void:
+    haptic_enabled = not haptic_enabled
+    haptic_label.text = "VIBRATION  " + ("ON" if haptic_enabled else "OFF")
+
+func _toggle_fullscreen() -> void:
+    if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
+        DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+        fullscreen_label.text = "SCREEN  FIT"
+    else:
+        DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+        fullscreen_label.text = "SCREEN  FULL"
 
 func _label(parent: Control, text: String, pos: Vector2, size: Vector2, font_size: int) -> Label:
     var label := Label.new()
@@ -248,25 +406,35 @@ func _button(parent: Control, text: String, pos: Vector2, size: Vector2, callbac
     button.size = size
     button.add_theme_font_size_override("font_size", 15)
     button.add_theme_color_override("font_color", Color("#f5dfad"))
+    _style_button(button)
     button.pressed.connect(callback)
     parent.add_child(button)
     return button
 
+func _style_button(button: Button) -> void:
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("#173241e6")
+    normal.border_color = Color("#c9a75d99")
+    normal.set_border_width_all(1)
+    normal.set_corner_radius_all(12)
+    normal.content_margin_left = 8.0
+    normal.content_margin_right = 8.0
+    normal.content_margin_top = 6.0
+    normal.content_margin_bottom = 6.0
+    var hover := normal.duplicate()
+    hover.bg_color = Color("#2b5261f0")
+    hover.border_color = Color("#f0d596")
+    var pressed := normal.duplicate()
+    pressed.bg_color = Color("#8b6633f5")
+    pressed.border_color = Color("#fff1bd")
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", pressed)
+    button.add_theme_stylebox_override("focus", hover)
+
 func _build_move_pad(parent: Control) -> void:
-    var center := Vector2(104, 610)
-    # Update movement on press rather than release. The old pressed callback
-    # raced button_up on touch devices and made the pad appear unresponsive.
-    var up := _button(parent, "▲", center + Vector2(0, -58), Vector2(52, 46), func(): pass)
-    var down := _button(parent, "▼", center + Vector2(0, 12), Vector2(52, 46), func(): pass)
-    var left := _button(parent, "◀", center + Vector2(-58, -23), Vector2(52, 46), func(): pass)
-    var right := _button(parent, "▶", center + Vector2(58, -23), Vector2(52, 46), func(): pass)
-    up.button_down.connect(func(): move_touch = Vector2(0, -1))
-    down.button_down.connect(func(): move_touch = Vector2(0, 1))
-    left.button_down.connect(func(): move_touch = Vector2(-1, 0))
-    right.button_down.connect(func(): move_touch = Vector2(1, 0))
-    for button in [up, down, left, right]:
-        button.button_up.connect(func(): move_touch = Vector2.ZERO)
-        button.mouse_exited.connect(func(): move_touch = Vector2.ZERO)
+    # The four-button pad was replaced by VirtualJoystick in _build_ui.
+    pass
 
 func _refresh_hotbar() -> void:
     if not hotbar_box:
@@ -278,20 +446,27 @@ func _refresh_hotbar() -> void:
         var icon := _item_icon(name)
         var button := Button.new()
         button.text = "%d\n%s\n%s" % [i + 1, icon, name]
-        button.custom_minimum_size = Vector2(70, 66)
+        button.custom_minimum_size = Vector2(68, 66)
         button.add_theme_font_size_override("font_size", 11)
+        _style_button(button)
         # Bind the slot value at connect time so every hotbar button keeps its own index.
         button.pressed.connect(_use_hotbar.bind(i))
         hotbar_box.add_child(button)
 
 func _item_icon(name: String) -> String:
-    var icons := {"灵泉": "✦", "剑诀": "◈", "回气丹": "❈", "灵草": "☘", "符箓": "◇", "夜明珠": "☽", "灵石": "◆", "玄铁矿": "⬢", "灵木": "♣", "青莲": "❋", "空位": "♢"}
-    return icons.get(name, "◇")
+    var icons := {"灵泉": "*", "剑诀": "X", "回气丹": "o", "灵草": "+", "符箓": "[]", "夜明珠": "O", "灵石": "$", "玄铁矿": "#", "灵木": "&", "青莲": "*", "空位": "-"}
+    return icons.get(name, "-")
 
 func _make_panel(parent: Control, title: String, pos: Vector2, size: Vector2) -> PanelContainer:
     var panel := PanelContainer.new()
     panel.position = pos
     panel.size = size
+    var panel_style := StyleBoxFlat.new()
+    panel_style.bg_color = Color("#0b1b29f2")
+    panel_style.border_color = Color("#d8b766")
+    panel_style.set_border_width_all(2)
+    panel_style.set_corner_radius_all(18)
+    panel.add_theme_stylebox_override("panel", panel_style)
     var box := VBoxContainer.new()
     var title_label := Label.new()
     title_label.text = title + "   ×"
@@ -299,7 +474,7 @@ func _make_panel(parent: Control, title: String, pos: Vector2, size: Vector2) ->
     title_label.mouse_filter = Control.MOUSE_FILTER_PASS
     box.add_child(title_label)
     var body := Label.new()
-    body.text = "资源会自动拾取并加入背包。\n点击快捷栏可以使用物品。\n\n灵泉 ✦   灵石 ◆   玄铁矿 ⬢\n灵木 ♣   青莲 ❋   符箓 ◇"
+    body.text = "资源会自动拾取并加入背包。\n点击快捷栏可以使用物品。\n\n灵泉 *   灵石 $   玄铁矿 #\n灵木 &   青莲 *   符箓 []"
     body.add_theme_font_size_override("font_size", 14)
     box.add_child(body)
     panel.add_child(box)
@@ -324,7 +499,7 @@ func _toggle_panel(panel: PanelContainer) -> void:
 
 func _toast(text: String) -> void:
     if toast_label:
-        toast_label.text = "✦ " + text
+        toast_label.text = "* " + text
         var timer := get_tree().create_timer(2.2)
         timer.timeout.connect(func():
             if toast_label:
@@ -427,20 +602,63 @@ func _draw_enemy(pos: Vector2) -> void:
     draw_circle(pos + Vector2(6, 2), 3, Color("#f5cd7c"))
 
 func _draw_player() -> void:
-    var bob: float = sin(player_anim_time * 9.0) * (2.0 if player_velocity.length() > 20.0 else .6)
-    draw_ellipse(player_pos + Vector2(0, 28), Vector2(22, 7), Color("#101d2099"))
-    draw_rect(Rect2(player_pos + Vector2(-18, 2 + bob), Vector2(36, 30)), Color("#6e8e86"))
-    draw_rect(Rect2(player_pos + Vector2(-14, 6 + bob), Vector2(28, 22)), Color("#a9d1bc"))
-    draw_rect(Rect2(player_pos + Vector2(-14, -18 + bob), Vector2(28, 22)), Color("#724c67"))
-    draw_rect(Rect2(player_pos + Vector2(-8, -25 + bob), Vector2(22, 10)), Color("#43334d"))
-    if facing in ["n", "ne", "nw"]:
-        draw_rect(Rect2(player_pos + Vector2(-15, -16 + bob), Vector2(30, 10)), Color("#43334d"))
+    # Layered pixel silhouette with distinct front, back and side profiles.
+    # Side-facing frames keep the face, hair, sleeves and sword readable while moving left/right.
+    var moving := player_velocity.length() > 20.0
+    var step := sin(player_anim_time * 12.0) * (4.0 if moving else 0.8)
+    var bob := sin(player_anim_time * 9.0) * (1.8 if moving else 0.5)
+    var p := player_pos + Vector2(0, bob)
+    var side_view := facing in ["e", "w", "ne", "nw", "se", "sw"]
+    var left_view := facing in ["w", "nw", "sw"]
+    var hair := Color("#30243f")
+    var hair_light := Color("#4e3560")
+    var robe := Color("#6d948b")
+    var robe_light := Color("#b8d9bd")
+    var robe_shadow := Color("#426c6a")
+    var skin := Color("#f2c18a")
+
+    draw_ellipse(p + Vector2(0, 34), Vector2(25, 8), Color("#101d2099"))
+    # Feet and robe hem use alternating offsets to make the walk cycle obvious.
+    draw_rect(Rect2(p + Vector2(-13, 25 + step), Vector2(10, 14)), Color("#253b4b"))
+    draw_rect(Rect2(p + Vector2(3, 25 - step), Vector2(10, 14)), Color("#253b4b"))
+    draw_rect(Rect2(p + Vector2(-17, 37 + step), Vector2(15, 5)), Color("#1b2b3b"))
+    draw_rect(Rect2(p + Vector2(2, 37 - step), Vector2(15, 5)), Color("#1b2b3b"))
+    draw_rect(Rect2(p + Vector2(-21, 3), Vector2(42, 29)), robe_shadow)
+    draw_rect(Rect2(p + Vector2(-16, 1), Vector2(32, 27)), robe)
+    draw_rect(Rect2(p + Vector2(-10, 5), Vector2(20, 22)), robe_light)
+    draw_rect(Rect2(p + Vector2(-19, 27), Vector2(38, 6)), Color("#d2ae67"))
+    draw_line(p + Vector2(-18, 25), p + Vector2(18, 25), Color("#f0d58b"), 2.0)
+
+    if side_view:
+        var sx := -1.0 if left_view else 1.0
+        # The far sleeve sits behind the torso, then the near sleeve and hand overlap it.
+        draw_rect(Rect2(p + Vector2(-19 if sx > 0 else 9, 6), Vector2(10, 19)), robe_shadow)
+        draw_rect(Rect2(p + Vector2(9 * sx - 2, 7), Vector2(12, 18)), robe)
+        draw_rect(Rect2(p + Vector2(15 * sx - 2, 21), Vector2(9, 7)), skin)
+        # Profile head, nose and long hair point toward the travel direction.
+        draw_rect(Rect2(p + Vector2(-12 + 7 * sx, -19), Vector2(24, 22)), skin)
+        draw_rect(Rect2(p + Vector2(-16 if sx > 0 else -2, -22), Vector2(22, 10)), hair)
+        draw_rect(Rect2(p + Vector2(-17 if sx > 0 else 5, -14), Vector2(12, 17)), hair_light)
+        draw_rect(Rect2(p + Vector2(12 * sx - 2, -11), Vector2(4, 4)), Color("#3c2b48"))
+        draw_rect(Rect2(p + Vector2(16 * sx - 2, -8), Vector2(4, 3)), skin)
+    elif facing == "n":
+        draw_rect(Rect2(p + Vector2(-14, -19), Vector2(28, 23)), hair_light)
+        draw_rect(Rect2(p + Vector2(-17, -22), Vector2(34, 12)), hair)
+        draw_rect(Rect2(p + Vector2(-12, -13), Vector2(24, 14)), hair)
     else:
-        draw_rect(Rect2(player_pos + Vector2(-10, -7 + bob), Vector2(5, 5)), Color("#f2c18a"))
-        draw_rect(Rect2(player_pos + Vector2(6, -7 + bob), Vector2(5, 5)), Color("#f2c18a"))
+        draw_rect(Rect2(p + Vector2(-14, -19), Vector2(28, 23)), skin)
+        draw_rect(Rect2(p + Vector2(-17, -23), Vector2(34, 12)), hair)
+        draw_rect(Rect2(p + Vector2(-13, -15), Vector2(8, 8)), hair_light)
+        draw_rect(Rect2(p + Vector2(-10, -8), Vector2(5, 5)), Color("#392849"))
+        draw_rect(Rect2(p + Vector2(6, -8), Vector2(5, 5)), Color("#392849"))
+        draw_rect(Rect2(p + Vector2(-2, 0), Vector2(5, 3)), Color("#d88c72"))
+
     var dir: Vector2 = DIR_VECTORS[facing]
-    draw_line(player_pos + Vector2(16, 0), player_pos + Vector2(16, 0) + dir * 28, Color("#d9bc74"), 4)
-    draw_line(player_pos + Vector2(18, 0), player_pos + Vector2(18, 0) + dir * 28, Color("#9ae0ba"), 2)
+    var hand := p + Vector2(16 if dir.x >= 0 else -16, 7)
+    var blade_end := hand + dir * 42.0 + Vector2(0, -8)
+    draw_line(hand, blade_end, Color("#f1d98f"), 5.0)
+    draw_line(hand + Vector2(0, 2), blade_end + Vector2(0, 2), Color("#93e5d4"), 2.0)
+    draw_circle(hand, 5.0, Color("#d2a45c"))
 
 func _draw_effect(effect: Dictionary) -> void:
     var progress: float = 1.0 - float(effect.time) / (0.75 if effect.type == "skill" else 0.45)

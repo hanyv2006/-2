@@ -10,6 +10,26 @@
 		}
 	}
 
+	function fitCanvasToViewport() {
+		if (!document.documentElement || !document.body) return;
+		document.documentElement.style.width = "100%";
+		document.documentElement.style.height = "100%";
+		document.body.style.width = "100vw";
+		document.body.style.height = "100vh";
+		document.body.style.minHeight = "100dvh";
+		document.body.style.overflow = "hidden";
+		var canvas = document.getElementById("canvas");
+		if (canvas) {
+			canvas.style.position = "fixed";
+			canvas.style.inset = "0";
+			canvas.style.width = "100vw";
+			canvas.style.height = "100vh";
+			canvas.style.maxWidth = "none";
+			canvas.style.maxHeight = "none";
+			canvas.style.display = "block";
+		}
+	}
+
 	function showCompatibilityNotice() {
 		if (!document.body || document.getElementById("webgl2-notice")) {
 			return;
@@ -26,6 +46,13 @@
 			"<p style='font-size:12px;color:#9ca7b8;margin:16px 0 0'>兼容版无需 WebGL 2，可先继续游玩。</p>";
 		document.body.appendChild(panel);
 	}
+
+	if (document.readyState === "loading") {
+		document.addEventListener("DOMContentLoaded", fitCanvasToViewport, { once: true });
+	} else {
+		fitCanvasToViewport();
+	}
+	window.addEventListener("resize", fitCanvasToViewport);
 
 	if (!hasWebGL2()) {
 		if (document.readyState === "loading") {
