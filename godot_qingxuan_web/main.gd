@@ -122,6 +122,8 @@ const GAME_VERSION := "v0.2"
 const ATTACK_FRAME_COUNT := 12
 const ATTACK_TOTAL_DURATION := 4.0 / 12.0
 const ATTACK_FRAME_DURATION := ATTACK_TOTAL_DURATION / float(ATTACK_FRAME_COUNT)
+const ATTACK_GAP := 0.18
+const SKILL_GAP := 0.85
 const DIRECTIONS := ["n", "ne", "e", "se", "s", "sw", "w", "nw"]
 const DIR_VECTORS := {
     "n": Vector2(0, -1), "ne": Vector2(0.707, -0.707), "e": Vector2(1, 0), "se": Vector2(0.707, 0.707),
@@ -133,7 +135,6 @@ var player_velocity := Vector2.ZERO
 var facing := "s"
 var player_anim_time := 0.0
 var hp := 100.0
-var qi := 72.0
 var cultivation := 0
 var stones := 0
 var defeated := 0
@@ -190,16 +191,22 @@ var target_fps := 60
 var fps_update_timer := 0.0
 var player_sprite: Texture2D
 var attack_sprite_sheets: Dictionary = {}
+var attack_direction_sheets: Dictionary = {}
 var map_preview_texture: Texture2D
 var game_started := false
 var attack_active := false
 var attack_sequence := 1
 var attack_frame := 0
 var attack_frame_timer := 0.0
+var attack_cooldown := 0.0
+var skill_cooldowns := {"符箓环": 0.0, "莲花剑印": 0.0}
 var combo_sequence := 1
 var main_menu_panel: Panel
 var menu_background: TextureRect
 var menu_help_label: Label
+var attack_button: Button
+var talisman_button: Button
+var lotus_button: Button
 
 func _ready() -> void:
     Engine.max_fps = target_fps
@@ -208,6 +215,8 @@ func _ready() -> void:
     camera.position = player_pos
     camera.position_smoothing_enabled = true
     camera.position_smoothing_speed = 7.0
+    camera.zoom = Vector2.ONE
+    camera.limit_smoothed = true
     camera.limit_left = 0
     camera.limit_top = 0
     camera.limit_right = int(WORLD_SIZE.x)
@@ -218,6 +227,11 @@ func _ready() -> void:
     attack_sprite_sheets[1] = load("res://assets/attacks/attack1_12.png") as Texture2D
     attack_sprite_sheets[2] = load("res://assets/attacks/attack2_12.png") as Texture2D
     attack_sprite_sheets[3] = load("res://assets/attacks/attack3_12.png") as Texture2D
+    for sequence in range(1, 4):
+        for direction in ["sw", "w", "nw", "n", "ne", "e", "se"]:
+            var direction_texture := load("res://assets/attacks/directions/attack%d_%s_12.png" % [sequence, direction]) as Texture2D
+            if direction_texture:
+                attack_direction_sheets["%d_%s" % [sequence, direction]] = direction_texture
     map_preview_texture = load("res://assets/map_preview.jpg") as Texture2D
     _build_ui()
     queue_redraw()
@@ -235,6 +249,10 @@ func _build_tree_positions() -> void:
 func _process(delta: float) -> void:
     _layout_hud()
     player_anim_time += delta
+    attack_cooldown = maxf(0.0, attack_cooldown - delta)
+    for key in skill_cooldowns.keys():
+        skill_cooldowns[key] = maxf(0.0, float(skill_cooldowns[key]) - delta)
+    _update_combat_buttons()
     if not game_started:
         queue_redraw()
         return
@@ -248,6 +266,7 @@ func _process(delta: float) -> void:
                 attack_active = false
                 attack_frame = 0
                 attack_frame_timer = 0.0
+                attack_cooldown = ATTACK_GAP
                 break
 
     var input_vec := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
@@ -278,9 +297,8 @@ func _process(delta: float) -> void:
     if camera:
         camera.position = player_pos
     _collect_nearby()
-    qi = min(100.0, qi + delta * 0.8)
     if status_label:
-        status_label.text = "♥ 气血 %d    * 灵力 %d    + 灵息 %d/100" % [ceil(hp), ceil(qi), cultivation]
+        status_label.text = "♥ 气血 %d    + 灵息 %d/100" % [ceil(hp), cultivation]
         resource_label.text = "* 灵石 %d    ◆ 赤焰狐 %d/3" % [stones, defeated]
     fps_update_timer += delta
     if fps_readout and fps_update_timer >= 0.25:
@@ -340,7 +358,6 @@ func _collect_nearby() -> void:
             inventory[resource.kind] = int(inventory.get(resource.kind, 0)) + 1
             if resource.kind == "灵石":
                 stones += 1
-                qi = min(100.0, qi + 6.0)
                 cultivation = min(100, cultivation + 8)
             else:
                 cultivation = min(100, cultivation + 3)
@@ -348,18 +365,19 @@ func _collect_nearby() -> void:
             effects.append({"type": "pickup", "pos": resource.pos, "time": 0.8})
 
 func _start_attack(sequence: int) -> void:
+    if attack_active or attack_cooldown > 0.0:
+        return
     attack_active = true
     attack_sequence = clamp(sequence, 1, 3)
     attack_frame = 0
     attack_frame_timer = 0.0
+    attack_cooldown = ATTACK_TOTAL_DURATION + ATTACK_GAP
 
 func _attack() -> void:
     if not game_started:
         return
-    if qi < 8.0:
-        _toast("灵力不足")
+    if attack_active or attack_cooldown > 0.0:
         return
-    qi -= 8.0
     var sequence := combo_sequence
     combo_sequence = combo_sequence % 3 + 1
     _start_attack(sequence)
@@ -388,13 +406,26 @@ func _attack() -> void:
 func _skill() -> void:
     if not game_started:
         return
-    if qi < 18.0:
-        _toast("灵力不足，无法施放青云诀")
+    _cast_skill("莲花剑印", 3)
+
+func _talisman_skill() -> void:
+    if not game_started:
         return
-    qi -= 18.0
-    _start_attack(3)
+    _cast_skill("符箓环", 2)
+
+func _cast_skill(skill_name: String, sequence: int) -> void:
+    if not game_started or attack_active or attack_cooldown > 0.0:
+        return
+    if float(skill_cooldowns.get(skill_name, 0.0)) > 0.0:
+        _toast("技能冷却中")
+        return
+    _start_attack(sequence)
+    if not attack_active:
+        return
+    skill_cooldowns[skill_name] = SKILL_GAP
     var dir: Vector2 = DIR_VECTORS[facing]
-    effects.append({"type": "skill", "pos": player_pos + dir * 72.0, "dir": dir, "time": 0.75})
+    var effect_name := "lotus" if sequence == 3 else "talisman"
+    effects.append({"type": effect_name, "pos": player_pos + dir * 72.0, "dir": dir, "time": 0.75, "sequence": sequence})
     var hit_count := 0
     var defeated_now := 0
     for enemy in enemies:
@@ -407,12 +438,22 @@ func _skill() -> void:
                 defeated += 1
                 cultivation = min(100, cultivation + 12)
                 defeated_now += 1
-    var feedback := "青云诀·落星"
+    var feedback := skill_name
     if hit_count > 0:
         feedback += "命中 %d 个目标" % hit_count
         if defeated_now > 0:
             feedback += "，击破 %d" % defeated_now
     _toast(feedback)
+
+func _update_combat_buttons() -> void:
+    if attack_button:
+        attack_button.text = "⚔\n攻击" if attack_cooldown <= 0.0 and not attack_active else "⚔\n蓄势"
+    if talisman_button:
+        var talisman_ready := float(skill_cooldowns.get("符箓环", 0.0)) <= 0.0
+        talisman_button.text = "◈\n符环" if talisman_ready else "◈\n%.1f" % float(skill_cooldowns.get("符箓环", 0.0))
+    if lotus_button:
+        var lotus_ready := float(skill_cooldowns.get("莲花剑印", 0.0)) <= 0.0
+        lotus_button.text = "✦\n莲印" if lotus_ready else "✦\n%.1f" % float(skill_cooldowns.get("莲花剑印", 0.0))
 
 func _dodge() -> void:
     var dir: Vector2 = DIR_VECTORS[facing]
@@ -428,7 +469,6 @@ func _dodge() -> void:
 func _interact() -> void:
     if player_pos.distance_to(Vector2(1590, 300)) < 160.0:
         cultivation = min(100, cultivation + 20)
-        qi = min(100.0, qi + 26.0)
         _toast("青云石回应了你的神识，灵息 +20。")
     else:
         _toast("这里没有值得停留的气息。")
@@ -438,8 +478,8 @@ func _use_hotbar(index: int) -> void:
     var item: String = hotbar[selected_slot]
     if item == "回气丹" and inventory[item] > 0:
         inventory[item] -= 1
-        qi = min(100.0, qi + 18.0)
-        _toast("回气丹化开，灵力 +18。")
+        hp = min(100.0, hp + 18.0)
+        _toast("回气丹化开，气血 +18。")
     elif item == "灵草" and inventory[item] > 0:
         inventory[item] -= 1
         hp = min(100.0, hp + 14.0)
@@ -467,16 +507,15 @@ func _build_ui() -> void:
     ui_root.theme = ui_theme
     ui_layer.add_child(ui_root)
 
-    _panel_frame(ui_root, Vector2(306, 12), Vector2(668, 54), Color("#0b1924cc"), Color("#d8b766cc"), 16)
-    status_label = _label(ui_root, "♥ 气血 100    * 灵力 72    + 灵息 0/100", Vector2(330, 26), Vector2(620, 30), 16)
+    _panel_frame(ui_root, Vector2(18, 18), Vector2(420, 58), Color("#0b1924dd"), Color("#d8b766cc"), 16)
+    status_label = _label(ui_root, "♥ 气血 100    + 灵息 0/100", Vector2(38, 31), Vector2(382, 30), 16)
     status_label.add_theme_color_override("font_color", Color("#f3e4bf"))
-    _panel_frame(ui_root, Vector2(18, 18), Vector2(286, 86), Color("#0b1924bb"), Color("#d8b76677"), 14)
-    quest_label = _label(ui_root, "* 当前引导\n寻找青云石 · 前往灵泉收集灵石", Vector2(34, 32), Vector2(260, 66), 13)
+    _panel_frame(ui_root, Vector2(18, 84), Vector2(420, 72), Color("#0b1924bb"), Color("#d8b76677"), 14)
+    quest_label = _label(ui_root, "* 当前引导  寻找青云石 · 前往灵泉收集灵石", Vector2(34, 99), Vector2(388, 28), 13)
     quest_label.add_theme_color_override("font_color", Color("#f2d89c"))
-    resource_label = _label(ui_root, "* 灵石 0    ◆ 赤焰狐 0/3", Vector2(990, 82), Vector2(270, 30), 13)
-    resource_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    resource_label = _label(ui_root, "* 灵石 0    ◆ 赤焰狐 0/3", Vector2(34, 128), Vector2(388, 24), 13)
     resource_label.add_theme_color_override("font_color", Color("#b9f0cc"))
-    fps_readout = _label(ui_root, "FPS 60", Vector2(1180, 82), Vector2(84, 26), 12)
+    fps_readout = _label(ui_root, "FPS 60", Vector2(350, 128), Vector2(78, 24), 12)
     fps_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     fps_readout.add_theme_color_override("font_color", Color("#8fe0c1"))
 
@@ -493,10 +532,11 @@ func _build_ui() -> void:
     # MOBA-style combat cluster. The large attack button anchors the thumb while
     # the three smaller circular actions sit around it within easy reach.
     _panel_frame(ui_root, Vector2(944, 500), Vector2(320, 200), Color("#07151d99"), Color("#c9a75d44"), 24)
-    _round_button(ui_root, "攻\n击", Vector2(1148, 558), Vector2(112, 112), Callable(self, "_attack"), 20)
-    _round_button(ui_root, "技\n能", Vector2(1048, 612), Vector2(72, 72), Callable(self, "_skill"), 15)
-    _round_button(ui_root, "闪\n身", Vector2(1080, 516), Vector2(72, 72), Callable(self, "_dodge"), 15)
-    _round_button(ui_root, "交\n互", Vector2(968, 612), Vector2(72, 72), Callable(self, "_interact"), 15)
+    attack_button = _round_button(ui_root, "⚔\n攻击", Vector2(1148, 558), Vector2(112, 112), Callable(self, "_attack"), 18)
+    talisman_button = _round_button(ui_root, "◈\n符环", Vector2(1048, 612), Vector2(72, 72), Callable(self, "_talisman_skill"), 15)
+    lotus_button = _round_button(ui_root, "✦\n莲印", Vector2(1048, 516), Vector2(72, 72), Callable(self, "_skill"), 15)
+    _round_button(ui_root, "↯\n闪身", Vector2(968, 612), Vector2(72, 72), Callable(self, "_dodge"), 15)
+    _round_button(ui_root, "☯\n交互", Vector2(968, 516), Vector2(72, 72), Callable(self, "_interact"), 15)
 
     hotbar_box = HBoxContainer.new()
     hotbar_box.position = Vector2(330, 642)
@@ -852,6 +892,12 @@ func _draw() -> void:
                 draw_rect(Rect2(x + 4, y + 8, 5, 2), Color("#c6a56e66"))
             if quality_high and n % 37 == 0:
                 draw_line(Vector2(x + 3, y + 12), Vector2(x + 10, y + 11), Color("#d7b77b44"), 1.0)
+    # The concept map is part of the playable town now. It is placed beneath
+    # the collision-aware roads and buildings so its richer roofs, water and
+    # gardens show through without changing the established world geometry.
+    if map_preview_texture:
+        var town_art_rect := Rect2(260.0, 360.0, 3000.0, 1688.0)
+        draw_texture_rect(map_preview_texture, town_art_rect, false, Color(1.0, 1.0, 1.0, 0.76))
     draw_rect(Rect2(0, 470, WORLD_SIZE.x, 230), Color("#255d69"))
     draw_rect(Rect2(0, 3080, WORLD_SIZE.x, 190), Color("#214f5d"))
     _draw_road(Rect2(0, 980, WORLD_SIZE.x, 160), visible_rect)
@@ -982,10 +1028,10 @@ func _draw_player_sprite() -> void:
     var row: int = int(directions.get(facing, 0))
     var column := 0
     if attack_active:
-        # Front-facing attacks use three real 12-cell strips. Other directions
-        # keep the directional atlas fallback while preserving the same timing.
-        if facing == "s" and attack_sprite_sheets.get(attack_sequence) is Texture2D:
-            var attack_sheet: Texture2D = attack_sprite_sheets[attack_sequence]
+        # All eight directions now have a 12-cell strip for each attack.
+        var direction_key := "%d_%s" % [attack_sequence, facing]
+        var attack_sheet = attack_sprite_sheets.get(attack_sequence) if facing == "s" else attack_direction_sheets.get(direction_key)
+        if attack_sheet is Texture2D:
             var ground := player_pos + Vector2(0, 42)
             draw_ellipse(ground + Vector2(16, 2), Vector2(42, 10), Color("#08131755"))
             draw_ellipse(ground, Vector2(32, 7), Color("#0b171b88"))
@@ -1090,7 +1136,7 @@ func _draw_player() -> void:
 
 func _draw_effect(effect: Dictionary) -> void:
     var duration := 0.45
-    if effect.type == "skill":
+    if effect.type in ["skill", "lotus", "talisman"]:
         duration = 0.75
     elif effect.type in ["combo1", "combo2", "combo3"]:
         duration = 0.9
@@ -1115,10 +1161,19 @@ func _draw_effect(effect: Dictionary) -> void:
         var dir: Vector2 = effect.dir
         draw_arc(effect.pos, 54.0 + progress * 22.0, dir.angle() - 1.12, dir.angle() + 1.12, 24, Color("#f4d88a"), 7.0)
         draw_arc(effect.pos, 72.0, dir.angle() - 1.0, dir.angle() + 1.0, 24, Color("#b0f0c8"), 2.0)
-    elif effect.type == "skill":
+    elif effect.type == "skill" or effect.type == "lotus":
         draw_circle(effect.pos, 34.0 + progress * 80.0, Color(0.5, 0.9, 1.0, 0.15 * (1.0 - progress)))
         draw_arc(effect.pos, 38.0 + progress * 76.0, 0, TAU, 32, Color("#c8f6ff"), 5.0)
         draw_arc(effect.pos, 58.0 + progress * 84.0, 0, TAU, 32, Color("#ffe9a8"), 2.0)
+    elif effect.type == "talisman":
+        var spin := progress * TAU * 1.5
+        draw_arc(effect.pos, 34.0 + progress * 42.0, spin, spin + 4.8, 28, Color("#ffe6a0"), 5.0)
+        draw_arc(effect.pos, 54.0 + progress * 58.0, spin + PI, spin + PI + 4.8, 28, Color("#8fdcf4"), 3.0)
+        for i in range(6):
+            var angle := spin + float(i) / 6.0 * TAU
+            var talisman_pos: Vector2 = effect.pos + Vector2(cos(angle), sin(angle)) * (42.0 + progress * 48.0)
+            draw_rect(Rect2(talisman_pos - Vector2(6, 9), Vector2(12, 18)), Color("#e3b95f"), true)
+            draw_line(talisman_pos + Vector2(-3, -4), talisman_pos + Vector2(3, 4), Color("#8d4f43"), 2.0)
     elif effect.type == "hit":
         draw_arc(effect.pos, 18.0 + progress * 26.0, 0, TAU, 18, Color("#fff0af"), 3.0)
     elif effect.type == "dodge":
