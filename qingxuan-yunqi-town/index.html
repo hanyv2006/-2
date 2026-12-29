@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#091316" />
+    <title>青玄界 · 云栖镇</title>
+    <script type="module" crossorigin src="./assets/index-B2iZe7XY.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CnrUlHAL.css">
+  </head>
+  <body>
+    <main id="game-shell">
+      <div id="game-root" aria-label="青玄界游戏画面"></div>
+      <div id="vignette"></div>
+      <header class="hud top-hud">
+        <div class="brand">
+          <div class="brand-mark">青</div>
+          <div>
+            <div class="eyebrow">QINGXUAN REALM · PROTOTYPE 01</div>
+            <div class="brand-title">青玄界</div>
+          </div>
+        </div>
+        <div class="realm-card">
+          <div class="realm-kicker">当前境界</div>
+          <div class="realm-name">炼气 · 一层</div>
+          <div class="realm-progress"><span id="realm-fill"></span></div>
+          <div class="realm-meta"><span id="cultivation-text">0 / 100 灵息</span><span>云栖镇</span></div>
+        </div>
+      </header>
+      <section class="hud quest-card">
+        <div class="quest-label"><span class="dot"></span>当前引导</div>
+        <div id="quest-title">寻找青云石</div>
+        <div id="quest-subtitle">前往镇北的灵泉，感受天地灵气</div>
+      </section>
+      <section class="hud status-card">
+        <div class="stat-line"><span>气血</span><div class="bar hp"><i id="hp-fill"></i></div><b id="hp-text">100</b></div>
+        <div class="stat-line"><span>灵力</span><div class="bar qi"><i id="qi-fill"></i></div><b id="qi-text">72</b></div>
+      </section>
+      <div id="toast" class="toast" role="status"></div>
+      <div id="prompt" class="interaction-prompt"><span class="keycap">E</span><span id="prompt-text">与灵泉共鸣</span></div>
+      <div class="hud minimap-card">
+        <div class="minimap-title">云栖镇 · 区域图</div>
+        <div class="minimap"><span class="map-water"></span><span class="map-road"></span><span class="map-player"></span><span class="map-shrine"></span><span class="map-town"></span></div>
+      </div>
+      <div id="mobile-controls" aria-label="移动端操作">
+        <div id="joystick-zone" class="joystick-zone"><div id="joystick-ring"><div id="joystick-knob"></div></div></div>
+        <button id="action-button" class="round-action" type="button"><span>✦</span><small>感悟</small></button>
+        <button id="attack-button" class="round-action attack" type="button"><span>◈</span><small>剑诀</small></button>
+      </div>
+      <footer class="controls-hint">WASD / 方向键移动 · 空格施展剑诀 · E 感悟 / 对话 · 手机拖动左下摇杆</footer>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  </body>
+</html>
