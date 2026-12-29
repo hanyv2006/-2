@@ -31,7 +31,9 @@ rect(260,34,177,60,'#604637');rect(270,42,158,47,'#875c3e');for(let x=278;x<423;
 for(let i=0;i<7;i++){rect(278+i*3,97+i*5,115-i*6,3,'#aaa087');rect(281+i*3,100+i*5,109-i*6,2,'#5c6157')}lantern(251,119);lantern(433,116);lantern(105,157);lantern(375,210);
 // scattered stone, flowers and bamboo pixels
 for(let i=0;i<22;i++){let x=(i*71+19)%480,y=(i*43+116)%260;rect(x,y,4,3,'#697466');if(i%4===0){rect(x+3,y-2,2,2,'#e9afc6');rect(x+5,y,2,2,'#d48aa9')}}
-mobs.forEach((m,i)=>{rect(m.x-8,m.y-3,17,9,'#303c3c');rect(m.x-5,m.y-8,11,7,'#4c5960');rect(m.x+3,m.y-10,7,7,'#778b91');rect(m.x+7,m.y-7,2,2,'#e65e55');rect(m.x-10,m.y-13,20,2,'#292629');rect(m.x-9,m.y-12,18*m.hp/3,1,'#e45b4f');rect(m.x-7,m.y+5,3,3,'#252d30');rect(m.x+5,m.y+5,3,3,'#252d30')});
+mobs.forEach((m,i)=>{let bob=Math.sin(t/190+i*2)*1.5,walk=Math.sin(t/95+i)*2;rect(m.x-9,m.y-2+bob,18,8,'#303c3c');rect(m.x-6+walk,m.y-8+bob,12,7,'#4c5960');rect(m.x+3+walk,m.y-11+bob,7,7,'#778b91');rect(m.x+7+walk,m.y-8+bob,2,2,'#e65e55');rect(m.x-10,m.y-15+bob,20,2,'#292629');rect(m.x-9,m.y-14+bob,18*m.hp/3,1,'#e45b4f');rect(m.x-7+walk,m.y+5+bob,3,3,'#252d30');rect(m.x+5-walk,m.y+5+bob,3,3,'#252d30')});
+// drifting cherry-blossom pixels and warm lantern motes
+for(let i=0;i<16;i++){let x=(i*53+(t/42)*(i%3+1))%W,y=(i*31+(t/75)*(i%4+1))%H;rect(x,y,2,2,i%2?'#f2b8ce':'#ffd8df')}for(let i=0;i<4;i++){let x=[251,433,105,375][i],y=[119,116,157,210][i];if(Math.sin(t/180+i)>-.2)rect(x-2,y-13,4,4,'#ffe19a')}
 // Animated pixel hero: stepped frames, directional facing and three-beat sword swing
 let step=moving.left||moving.right||moving.up||moving.down,frame=step?Math.floor(t/115)%4:Math.floor(t/420)%2,leg=step?(frame===1?2:frame===3?-2:0):0,side=dir==='left'?-1:1,front=dir==='down',back=dir==='up';
 rect(px-10,py+13,8,3,'#171f2b');rect(px+2,py+13,8,3,'#171f2b');
