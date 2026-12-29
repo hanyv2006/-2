@@ -791,19 +791,21 @@ func _draw_enemy(pos: Vector2) -> void:
 func _draw_player_sprite() -> void:
     var moving := player_velocity.length() > 20.0
     var p := player_pos + Vector2(0, sin(player_anim_time * 9.0) * (1.8 if moving else 0.5))
-    var directions := {"n": 0, "ne": 1, "e": 2, "se": 3, "s": 4, "sw": 5, "w": 6, "nw": 7}
-    var column: int = int(directions.get(facing, 4))
-    var row := 0
+    # The atlas rows are S, SW, W, NW, N, NE, E, SE. Each row has
+    # four walk frames followed by four sword-attack frames.
+    var directions := {"s": 0, "sw": 1, "w": 2, "nw": 3, "n": 4, "ne": 5, "e": 6, "se": 7}
+    var row: int = int(directions.get(facing, 0))
+    var column := 0
     var attacking := false
     for effect in effects:
         if effect.type in ["slash", "skill"] and effect.pos.distance_to(player_pos) < 130.0:
             attacking = true
             break
     if attacking:
-        row = 3
+        column = 4 + (int(floor(player_anim_time * 12.0)) % 4)
     elif moving:
-        row = 1 + (int(floor(player_anim_time * 8.0)) % 2)
-    var frame_size := Vector2(float(player_sprite.get_width()) / 8.0, float(player_sprite.get_height()) / 4.0)
+        column = int(floor(player_anim_time * 8.0)) % 4
+    var frame_size := Vector2(float(player_sprite.get_width()) / 8.0, float(player_sprite.get_height()) / 8.0)
     var source := Rect2(Vector2(column, row) * frame_size, frame_size)
     var destination := Rect2(p - Vector2(66, 108), Vector2(132, 144))
     draw_texture_rect_region(player_sprite, destination, source, Color.WHITE)
