@@ -953,9 +953,17 @@ func _draw_player_sprite() -> void:
     var column := 0
     if attack_active:
         # Twelve timed frames are built from four high-detail key poses.
-        column = 4 + min(3, int(attack_frame / 3))
+        var attack_key: int = mini(3, int(attack_frame / 3))
+        if attack_sequence == 2:
+            attack_key = 3 - attack_key
+        elif attack_sequence == 3:
+            attack_key = int([0, 2, 1, 3][attack_key])
+        column = 4 + attack_key
         var attack_bob := sin(float(attack_frame) / 11.0 * PI) * 3.0
-        p += Vector2(0, attack_bob)
+        if attack_sequence == 2:
+            p += Vector2(sin(float(attack_frame) * 0.7) * 4.0, attack_bob - 2.0)
+        elif attack_sequence == 3:
+            p += Vector2(0, attack_bob - 5.0)
     elif moving:
         column = int(walk_phase / 3.0)
         p += Vector2(0, sin(walk_phase / 12.0 * TAU) * 1.4)
@@ -964,7 +972,12 @@ func _draw_player_sprite() -> void:
     # Two offset ellipses give the character a grounded, directional shadow.
     draw_ellipse(player_pos + Vector2(16, 44), Vector2(42, 10), Color("#08131755"))
     draw_ellipse(player_pos + Vector2(0, 40), Vector2(32, 7), Color("#0b171b88"))
-    var destination := Rect2(p - Vector2(66, 108), Vector2(132, 144))
+    var sprite_size := Vector2(132, 144)
+    if attack_active and attack_sequence == 2:
+        sprite_size *= Vector2(1.04, 0.98)
+    elif attack_active and attack_sequence == 3:
+        sprite_size *= Vector2(1.08, 1.08)
+    var destination := Rect2(p - Vector2(sprite_size.x * 0.5, sprite_size.y * 0.75), sprite_size)
     draw_texture_rect_region(player_sprite, destination, source, Color.WHITE)
 
 func _draw_player() -> void:
