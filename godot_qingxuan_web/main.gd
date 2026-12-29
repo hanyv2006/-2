@@ -939,6 +939,14 @@ func _draw_building(pos: Vector2, size: Vector2) -> void:
     draw_rect(Rect2(pos + Vector2(size.x / 2 - 24, size.y - 50), Vector2(48, 50)), Color("#30272a"))
     draw_rect(Rect2(pos + Vector2(48, 70), Vector2(44, 42)), Color("#efd579bb"))
     draw_rect(Rect2(pos + Vector2(size.x - 92, 70), Vector2(44, 42)), Color("#efd579bb"))
+    # Warm lanterns and timber posts give the town the layered market-street
+    # silhouette from the concept image.
+    for lantern_x in [pos.x + 24.0, pos.x + size.x - 24.0]:
+        var pole_top := Vector2(lantern_x, pos.y + 30.0)
+        draw_line(pole_top, pole_top + Vector2(0, 104), Color("#5d4438"), 5.0)
+        draw_circle(pole_top + Vector2(0, 18), 10.0, Color("#e5a65f55"))
+        draw_rect(Rect2(pole_top + Vector2(-6, 10), Vector2(12, 17)), Color("#d8794c"))
+        draw_line(pole_top + Vector2(-6, 27), pole_top + Vector2(6, 27), Color("#f4d77c"), 2.0)
 
 func _draw_tree(pos: Vector2, variant: int) -> void:
     draw_ellipse(pos + Vector2(18, 30), Vector2(52, 13), Color("#101d1f66"))
