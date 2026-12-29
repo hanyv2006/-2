@@ -24,7 +24,7 @@ for(let y=93;y<260;y+=12){for(let x=95+(y%2)*5;x<390;x+=18){rect(x,y,16,8,'#817e
 // pond and waterfall
 rect(0,181,138,89,'#1e5966');for(let i=0;i<65;i++){let x=(i*37)%140,y=183+(i*19)%84;rect(x,y+Math.sin(t/240+i)*2,5+(i%4),2,i%3?'#327987':'#559a9b')}for(let i=0;i<8;i++){let x=12+i*17,y=207+(i%3)*15;rect(x,y,12,4,'#4f916f');rect(x+4,y-2,5,3,'#e4a5c1');rect(x+5,y-3,2,2,'#f6d6d8')}
 rect(125,0,24,86,'#4b7f89');for(let i=0;i<6;i++){let flow=(Math.floor(t/(1000/SPRITE_FPS))+i*2)%12;rect(128+i*3,0,2,85,'#78b9c0');for(let y=flow-12;y<85;y+=22)rect(128+i*3,y,2,8,'#b0e4df')}for(let i=0;i<8;i++){let f=(Math.floor(t/90)+i*3)%10;rect(119+i*5,78+(i%3)*3,4,3,'#b3d9d2');rect(119+i*5,83+f,3,2,'#d1f2e8')}
-tree(38,85,true);tree(83,47);tree(420,80,true);tree(451,160);tree(40,154);tree(395,225,true);tree(190,28,true);tree(330,37);
+tree(38,85,true);tree(83,47);for(let i=0;i<10;i++){let x=[38,83,420,451,40,395,190,330][i%8]+(i%3)*4-5,y=[85,47,80,160,154,225,28,37][i%8]-22+(i%4)*3;if(Math.floor(t/230+i*2)%4===0)rect(x,y,2,2,'#a8c77a')}tree(420,80,true);tree(451,160);tree(40,154);tree(395,225,true);tree(190,28,true);tree(330,37);
 // dense pixel foliage, stepping-stone bridge and tiny grass highlights
 for(let i=0;i<90;i++){let x=(i*47+13)%480,y=(i*29+31)%270;if(y>94&&y<178&&x>95&&x<390)continue;rect(x,y,2,2,i%3===0?'#779b62':i%3===1?'#294d3a':'#547b4d')}
 for(let i=0;i<9;i++){rect(20+i*12,178+(i%2)*2,12,3,'#a28d68');rect(20+i*12,181+(i%2)*2,12,2,'#5e5748')}
