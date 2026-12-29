@@ -184,6 +184,7 @@ var quality_high := true
 var haptic_enabled := true
 var target_fps := 60
 var fps_update_timer := 0.0
+var player_sprite: Texture2D
 
 func _ready() -> void:
     Engine.max_fps = target_fps
@@ -198,6 +199,7 @@ func _ready() -> void:
     camera.limit_bottom = int(WORLD_SIZE.y)
     add_child(camera)
     _build_tree_positions()
+    player_sprite = load("res://assets/player_sprite_sheet.png") as Texture2D
     _build_ui()
     queue_redraw()
     _toast("云栖镇的雾还未散尽。先去灵泉收集灵石。")
@@ -786,7 +788,32 @@ func _draw_enemy(pos: Vector2) -> void:
     draw_circle(pos + Vector2(-6, 2), 3, Color("#f5cd7c"))
     draw_circle(pos + Vector2(6, 2), 3, Color("#f5cd7c"))
 
+func _draw_player_sprite() -> void:
+    var moving := player_velocity.length() > 20.0
+    var p := player_pos + Vector2(0, sin(player_anim_time * 9.0) * (1.8 if moving else 0.5))
+    var directions := {"n": 0, "ne": 1, "e": 2, "se": 3, "s": 4, "sw": 5, "w": 6, "nw": 7}
+    var column: int = int(directions.get(facing, 4))
+    var row := 0
+    var attacking := false
+    for effect in effects:
+        if effect.type in ["slash", "skill"] and effect.pos.distance_to(player_pos) < 130.0:
+            attacking = true
+            break
+    if attacking:
+        row = 3
+    elif moving:
+        row = 1 + (int(floor(player_anim_time * 8.0)) % 2)
+    var frame_size := Vector2(float(player_sprite.get_width()) / 8.0, float(player_sprite.get_height()) / 4.0)
+    var source := Rect2(Vector2(column, row) * frame_size, frame_size)
+    var destination := Rect2(p - Vector2(66, 108), Vector2(132, 144))
+    draw_texture_rect_region(player_sprite, destination, source, Color.WHITE)
+
 func _draw_player() -> void:
+    # The generated hero atlas is a 8-direction x 4-state sheet. Keep the
+    # procedural painter below as a fallback if the asset is unavailable.
+    if player_sprite:
+        _draw_player_sprite()
+        return
     # Layered pixel silhouette with distinct front, back and side profiles.
     # Side-facing frames keep the face, hair, sleeves and sword readable while moving left/right.
     var moving := player_velocity.length() > 20.0
