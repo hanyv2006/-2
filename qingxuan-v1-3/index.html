@@ -40,17 +40,48 @@ rect(210,119,20,5,'#2a2d35');rect(213,105,14,17,'#28384b');rect(211,110,18,13,'#
 mobs.forEach((m,i)=>{let bob=Math.sin(t/190+i*2)*1.5,walk=Math.sin(t/95+i)*2;rect(m.x-9,m.y-2+bob,18,8,'#303c3c');rect(m.x-6+walk,m.y-8+bob,12,7,'#4c5960');rect(m.x+3+walk,m.y-11+bob,7,7,'#778b91');rect(m.x+7+walk,m.y-8+bob,2,2,'#e65e55');rect(m.x-10,m.y-15+bob,20,2,'#292629');rect(m.x-9,m.y-14+bob,MONSTER_HEALTH_BAR_WIDTH*m.hp/MONSTER_MAX_HP,1,'#e45b4f');rect(m.x-7+walk,m.y+5+bob,3,3,'#252d30');rect(m.x+5-walk,m.y+5+bob,3,3,'#252d30')});
 // drifting cherry-blossom pixels and warm lantern motes
 for(let i=0;i<16;i++){let x=(i*53+(t/42)*(i%3+1))%W,y=(i*31+(t/75)*(i%4+1))%H;rect(x,y,2,2,i%2?'#f2b8ce':'#ffd8df')}for(let i=0;i<4;i++){let x=[251,433,105,375][i],y=[119,116,157,210][i];if(Math.sin(t/180+i)>-.2)rect(x-2,y-13,4,4,'#ffe19a')}
-// Animated pixel hero: stepped frames, directional facing and three-beat sword swing
-let step=moving.left||moving.right||moving.up||moving.down,frame=step?Math.floor(t/115)%4:Math.floor(t/420)%2,leg=step?(frame===1?2:frame===3?-2:0):0,side=dir==='left'?-1:1,front=dir==='down',back=dir==='up';
-if(hitFlash>0)rect(px-14,py-22,28,42,'#e95b5b');rect(px-10,py+13,8,3,'#171f2b');rect(px+2,py+13,8,3,'#171f2b');
-rect(px-8+leg,py+8,6,7,'#28364c');rect(px+2-leg,py+8,6,7,'#28364c');rect(px-9+leg,py+14,7,3,'#b7a99a');rect(px+2-leg,py+14,7,3,'#b7a99a');
-rect(px-10,py-2,20,13,'#243c5d');rect(px-8,py,16,10,'#3d6387');rect(px-6,py+2,12,7,'#6f91aa');rect(px-12,py+1,4,9,'#e5dfd4');rect(px+8,py+1,4,9,'#e5dfd4');rect(px-2,py-1,4,10,'#d5c7a9');
-rect(px-6,py-12,12,12,'#e7c1a5');rect(px-8,py-16,16,8,'#242331');rect(px-10,py-12,4,9,'#292638');rect(px+6,py-13,4,10,'#292638');rect(px-6,py-17,10,3,'#43506b');rect(px-4,py-8,3,2,'#292331');rect(px+2,py-8,3,2,'#292331');rect(px-2,py-4,4,1,'#a65e63');
-if(back){rect(px-8,py-13,16,7,'#202435');rect(px-10,py-4,5,16,'#202435')}
-rect(px-11,py-21,22,3,'#55d78d');
-let wx=dir.includes('left')?-1:dir.includes('right')?1:0, wy=dir.includes('up')?-1:dir.includes('down')?1:0;
-if(swing>0){let stage=swing>.68?0:swing>.34?1:2,sx=px+wx*13,sy=py+wy*8;if(stage===0){rect(px-wx*10-2,py-wy*8-12,4,19,'#9ce8ff');rect(px-wx*10-4,py-wy*8-14,8,3,'#e8ffff')}else if(stage===1){for(let k=0;k<9;k++){let q=k-4;rect(sx+q*(wx===0?1:wx),sy+q*(wy===0?1:wy)-4,4,4,k%2?'#6bcaff':'#e8ffff')}rect(sx-8,sy+7,17,3,'#4daaff')}else{for(let k=0;k<13;k++){let q=k-6;rect(px+q*2,py-13+Math.abs(q)*2,3,3,k%2?'#5bbdff':'#e4fbff')}rect(px-13,py+11,26,2,'#429dff')}swing=Math.max(0,swing-.12)}
-else {let sx=px+side*12;rect(sx,py-5,3,24,'#9ce8ff');rect(sx-1,py-8,5,4,'#e8ffff');rect(sx-2,py+17,7,2,'#4cbbff')}
+// Eight-way hero sprite rig: layered 1-2px pixel clusters, 12 FPS stepped animation.
+const movingNow=!!(moving.left||moving.right||moving.up||moving.down);
+const moveFrame=movingNow?Math.floor(t/83.333)%6:Math.floor(t/360)%4;
+const diag=dir.includes('-'),facing=dir;
+const faceX=dir.includes('left')?-1:dir.includes('right')?1:0;
+const faceY=dir.includes('up')?-1:dir.includes('down')?1:0;
+const stride=movingNow?[0,1,2,1,0,-1][moveFrame]:[0,0,1,0][moveFrame];
+const bob=movingNow?[0,-1,-2,-1,0,-1][moveFrame]:[0,-1,0,1][moveFrame];
+const hy=py+bob,shadowW=movingNow?12+Math.abs(stride):13;
+rect(px-shadowW,py+16,shadowW*2,3,'#18252b');rect(px-shadowW+2,py+16,shadowW*2-4,1,'#42564a');
+if(hitFlash>0&&Math.floor(t/45)%2===0)rect(px-14,hy-22,28,42,'#d85c62');
+// rear hair, ponytail and robe silhouette
+if(faceY<0||diag){rect(px-9,hy-15,18,13,'#202538');rect(px+faceX*7,hy-10,5,13,'#293047');rect(px+faceX*10,hy-3,3,8,'#b8c8d5')}
+rect(px-10,hy-4,20,17,'#243750');rect(px-8,hy-3,16,15,'#355d82');rect(px-6,hy-1,12,11,'#507da0');
+rect(px-11,hy+1,4,10,'#d6d4c7');rect(px+7,hy+1,4,10,'#d6d4c7');
+rect(px-3,hy-3,6,14,'#d8c9a7');rect(px-2,hy-1,4,11,'#e9dfc4');rect(px-8,hy+10,16,2,'#d1b777');
+// belt, clasp and robe hem pixels
+rect(px-9,hy+7,18,2,'#8b653f');rect(px-2,hy+6,4,4,'#e8c66e');rect(px-7,hy+12,5,2,'#25354b');rect(px+2,hy+12,5,2,'#25354b');
+// articulated legs and boots; alternate feet at 12 fps
+const leftLeg=stride,rightLeg=-stride;
+rect(px-7+leftLeg,hy+12,5,6,'#27364b');rect(px+2+rightLeg,hy+12,5,6,'#27364b');
+rect(px-8+leftLeg,hy+17,7,3,'#a8a99e');rect(px+2+rightLeg,hy+17,7,3,'#a8a99e');
+rect(px-8+leftLeg,hy+19,7,1,'#e2d5b5');rect(px+2+rightLeg,hy+19,7,1,'#e2d5b5');
+// neck, face, fringe and tied topknot
+rect(px-4,hy-14,8,4,'#c99778');rect(px-6,hy-23,12,12,'#e7c2a5');
+rect(px-7,hy-24,14,7,'#242638');rect(px-8,hy-21,3,8,'#25283a');rect(px+5,hy-21,3,8,'#25283a');
+rect(px-5,hy-25,10,3,'#3a4059');rect(px-2,hy-28,5,4,'#202438');rect(px+1,hy-30,3,3,'#c8d2df');
+if(faceY>=0){rect(px-4+faceX,hy-18,2,2,'#302b34');rect(px+2+faceX,hy-18,2,2,'#302b34');rect(px-1+faceX,hy-14,3,1,'#a66b66')}
+else{rect(px-5,hy-21,10,5,'#202437');rect(px-7,hy-18,14,3,'#29334a')}
+// shoulder guards and animated sleeve cuffs
+rect(px-12,hy-3,5,7,'#d4c8a8');rect(px+7,hy-3,5,7,'#d4c8a8');
+rect(px-13,hy+2+stride,5,4,'#355b7c');rect(px+8,hy+2-stride,5,4,'#355b7c');
+rect(px-12,hy+5+stride,4,3,'#e4d9bd');rect(px+8,hy+5-stride,4,3,'#e4d9bd');
+// eight-way sword pose and three distinct attack beats
+let swordX=px+(faceX||1)*13,swordY=hy-3+faceY*7;
+if(swing>0){
+ const phase=swing>.67?0:swing>.34?1:2;
+ const ax=faceX,ay=faceY;
+ if(phase===0){rect(px+ax*7-2,hy-7+ay*5,4,13,'#8b6846');rect(px+ax*7-5,hy-9+ay*5,10,3,'#e6d5aa');rect(px+ax*7-1,hy-19+ay*5,3,12,'#d8f4ff')}
+ else if(phase===1){for(let k=0;k<8;k++){let q=k-3.5;let xx=px+ax*12-q*ay*2,yy=hy+ay*8+q*ax*2;rect(xx,yy,4,4,k%2?'#72cfff':'#efffff')}rect(px+ax*13-2,hy+ay*8-2,5,5,'#fff4c9')}
+ else{for(let k=0;k<11;k++){let q=k-5;let xx=px+ax*13-q*ay*2,yy=hy+ay*9+q*ax*2;rect(xx,yy,3,3,k%2?'#4eaeff':'#dffaff')}rect(px+ax*16-3,hy+ay*11-3,6,6,'#fff1b0')}
+}else{rect(swordX-1,swordY-5,3,20,'#a7eaff');rect(swordX-3,swordY-8,7,4,'#f1ffff');rect(swordX-4,swordY+14,9,2,'#c4a66e')}
 // sword glow
 fx.forEach(f=>{let r=5+f.t*30;for(let yy=-r;yy<=r;yy+=3)rect(f.x-r, f.y+yy,Math.max(1,r/5),2,'#5dbdff');f.t+=.09});fx=fx.filter(f=>f.t<1);
 }
