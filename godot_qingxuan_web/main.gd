@@ -170,6 +170,7 @@ func _ready() -> void:
     _toast("云栖镇的雾还未散尽。先去灵泉收集灵石。")
 
 func _process(delta: float) -> void:
+    _layout_hud()
     player_anim_time += delta
     var input_vec := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
     if input_vec == Vector2.ZERO:
@@ -310,7 +311,12 @@ func _build_ui() -> void:
     ui_layer = CanvasLayer.new()
     add_child(ui_layer)
     ui_root = Control.new()
-    ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    # Keep a predictable 1280x720 HUD design and scale it uniformly into the
+    # current browser viewport. This keeps bottom controls visible on short
+    # landscape screens without stretching the circular joystick or buttons.
+    ui_root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+    ui_root.position = Vector2.ZERO
+    ui_root.size = Vector2(1280, 720)
     var ui_theme := Theme.new()
     var cjk_font := load("res://assets/fonts/NotoSansCJKsc-Regular.ttf") as Font
     if cjk_font:
@@ -333,7 +339,7 @@ func _build_ui() -> void:
 
     _button(ui_root, "包\n背包", Vector2(1038, 18), Vector2(74, 54), Callable(self, "_toggle_bag"))
     _button(ui_root, "图\n地图", Vector2(1120, 18), Vector2(74, 54), Callable(self, "_toggle_world_map"))
-    settings_button = _button(ui_root, "CFG", Vector2(1202, 18), Vector2(62, 54), Callable(self, "_toggle_settings"))
+    settings_button = _button(ui_root, "设\n置", Vector2(1202, 18), Vector2(62, 54), Callable(self, "_toggle_settings"))
 
     joystick = VirtualJoystick.new()
     joystick.size = Vector2(184, 184)
@@ -362,6 +368,17 @@ func _build_ui() -> void:
     inventory_panel.visible = false
     map_panel.visible = false
     _build_settings(ui_root)
+    _layout_hud()
+
+func _layout_hud() -> void:
+    if not ui_root:
+        return
+    var view_size := get_viewport_rect().size
+    if view_size.x <= 1.0 or view_size.y <= 1.0:
+        return
+    var scale_factor: float = minf(view_size.x / 1280.0, view_size.y / 720.0)
+    ui_root.scale = Vector2.ONE * scale_factor
+    ui_root.position = (view_size - Vector2(1280.0, 720.0) * scale_factor) * 0.5
 
 func _panel_frame(parent: Control, pos: Vector2, size: Vector2, color: Color, border: Color, radius: int) -> Panel:
     var frame := Panel.new()
