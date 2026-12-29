@@ -118,7 +118,7 @@ class VirtualJoystick extends Control:
 const WORLD_SIZE := Vector2(10000.0, 7000.0)
 const TILE := 16.0
 const PLAYER_SPEED := 300.0
-const GAME_VERSION := "v0.1"
+const GAME_VERSION := "v0.2"
 const ATTACK_FRAME_COUNT := 12
 const ATTACK_TOTAL_DURATION := 4.0 / 12.0
 const ATTACK_FRAME_DURATION := ATTACK_TOTAL_DURATION / float(ATTACK_FRAME_COUNT)
