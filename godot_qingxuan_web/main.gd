@@ -118,6 +118,9 @@ class VirtualJoystick extends Control:
 const WORLD_SIZE := Vector2(10000.0, 7000.0)
 const TILE := 16.0
 const PLAYER_SPEED := 300.0
+const GAME_VERSION := "v0.1"
+const ATTACK_FRAME_COUNT := 12
+const ATTACK_FRAME_DURATION := 1.0 / 12.0
 const DIRECTIONS := ["n", "ne", "e", "se", "s", "sw", "w", "nw"]
 const DIR_VECTORS := {
     "n": Vector2(0, -1), "ne": Vector2(0.707, -0.707), "e": Vector2(1, 0), "se": Vector2(0.707, 0.707),
@@ -185,6 +188,16 @@ var haptic_enabled := true
 var target_fps := 60
 var fps_update_timer := 0.0
 var player_sprite: Texture2D
+var map_preview_texture: Texture2D
+var game_started := false
+var attack_active := false
+var attack_sequence := 1
+var attack_frame := 0
+var attack_frame_timer := 0.0
+var combo_sequence := 1
+var main_menu_panel: Panel
+var menu_background: TextureRect
+var menu_help_label: Label
 
 func _ready() -> void:
     Engine.max_fps = target_fps
@@ -200,6 +213,7 @@ func _ready() -> void:
     add_child(camera)
     _build_tree_positions()
     player_sprite = load("res://assets/player_sprite_sheet.png") as Texture2D
+    map_preview_texture = load("res://assets/map_preview.jpg") as Texture2D
     _build_ui()
     queue_redraw()
     _toast("云栖镇的雾还未散尽。先去灵泉收集灵石。")
@@ -216,6 +230,21 @@ func _build_tree_positions() -> void:
 func _process(delta: float) -> void:
     _layout_hud()
     player_anim_time += delta
+    if not game_started:
+        queue_redraw()
+        return
+
+    if attack_active:
+        attack_frame_timer += delta
+        while attack_frame_timer >= ATTACK_FRAME_DURATION:
+            attack_frame_timer -= ATTACK_FRAME_DURATION
+            attack_frame += 1
+            if attack_frame >= ATTACK_FRAME_COUNT:
+                attack_active = false
+                attack_frame = 0
+                attack_frame_timer = 0.0
+                break
+
     var input_vec := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
     if input_vec == Vector2.ZERO:
         input_vec = move_touch
@@ -228,7 +257,16 @@ func _process(delta: float) -> void:
         facing = _direction_from_vector(input_vec)
     else:
         player_velocity = player_velocity.lerp(Vector2.ZERO, min(1.0, delta * 12.0))
-    player_pos += player_velocity * delta
+    var next_pos := player_pos + player_velocity * delta
+    if not _is_blocked(next_pos):
+        player_pos = next_pos
+    else:
+        var slide_x := Vector2(next_pos.x, player_pos.y)
+        var slide_y := Vector2(player_pos.x, next_pos.y)
+        if not _is_blocked(slide_x):
+            player_pos.x = slide_x.x
+        if not _is_blocked(slide_y):
+            player_pos.y = slide_y.y
     player_pos.x = clamp(player_pos.x, 90.0, WORLD_SIZE.x - 90.0)
     player_pos.y = clamp(player_pos.y, 90.0, WORLD_SIZE.y - 90.0)
     var camera := get_viewport().get_camera_2d()
@@ -239,8 +277,6 @@ func _process(delta: float) -> void:
     if status_label:
         status_label.text = "♥ 气血 %d    * 灵力 %d    + 灵息 %d/100" % [ceil(hp), ceil(qi), cultivation]
         resource_label.text = "* 灵石 %d    ◆ 赤焰狐 %d/3" % [stones, defeated]
-    # HUD FPS text is informational. Updating it four times per second keeps
-    # the label from creating needless layout work on slower phones.
     fps_update_timer += delta
     if fps_readout and fps_update_timer >= 0.25:
         fps_update_timer = 0.0
@@ -274,6 +310,21 @@ func _direction_from_vector(v: Vector2) -> String:
     var index := int(round(angle / (PI / 4.0) + 2.0)) % 8
     return DIRECTIONS[index]
 
+func _is_blocked(pos: Vector2) -> bool:
+    if pos.x < 90.0 or pos.y < 90.0 or pos.x > WORLD_SIZE.x - 90.0 or pos.y > WORLD_SIZE.y - 90.0:
+        return true
+    # Building bodies and the two water channels are solid world geometry.
+    for building in building_layout:
+        var body := Rect2(Vector2(float(building[0]) - 18.0, float(building[1]) + 10.0), Vector2(float(building[2]) + 36.0, float(building[3]) + 20.0))
+        if body.has_point(pos):
+            return true
+    if Rect2(0.0, 470.0, WORLD_SIZE.x, 230.0).has_point(pos) or Rect2(0.0, 3080.0, WORLD_SIZE.x, 190.0).has_point(pos):
+        return true
+    for tree_data in tree_positions:
+        if tree_data.pos.distance_to(pos) < 42.0:
+            return true
+    return false
+
 func _collect_nearby() -> void:
     for resource in resources:
         if resource.collected:
@@ -290,36 +341,52 @@ func _collect_nearby() -> void:
             _toast("拾取 %s，已收入背包。" % resource.kind)
             effects.append({"type": "pickup", "pos": resource.pos, "time": 0.8})
 
+func _start_attack(sequence: int) -> void:
+    attack_active = true
+    attack_sequence = clamp(sequence, 1, 3)
+    attack_frame = 0
+    attack_frame_timer = 0.0
+
 func _attack() -> void:
+    if not game_started:
+        return
     if qi < 8.0:
         _toast("灵力不足")
         return
     qi -= 8.0
+    var sequence := combo_sequence
+    combo_sequence = combo_sequence % 3 + 1
+    _start_attack(sequence)
     var dir: Vector2 = DIR_VECTORS[facing]
-    effects.append({"type": "slash", "pos": player_pos + dir * 38.0, "dir": dir, "time": 0.34})
+    var effect_type := "combo%d" % sequence
+    effects.append({"type": effect_type, "pos": player_pos + dir * 48.0, "dir": dir, "time": 0.9, "sequence": sequence})
     var hit_count := 0
     var defeated_now := 0
     for enemy in enemies:
-        if enemy.alive and enemy.pos.distance_to(player_pos + dir * 42.0) < 105.0:
+        if enemy.alive and enemy.pos.distance_to(player_pos + dir * (42.0 if sequence != 2 else 62.0)) < (105.0 if sequence != 3 else 150.0):
             hit_count += 1
-            enemy.hp -= 1
+            enemy.hp -= (1 if sequence != 3 else 2)
             effects.append({"type": "hit", "pos": enemy.pos, "time": 0.45})
             if enemy.hp <= 0:
                 enemy.alive = false
                 defeated += 1
                 defeated_now += 1
                 cultivation = min(100, cultivation + 12)
+    var feedback: String = ["破云斩", "回风连斩", "落星剑印"][sequence - 1]
     if hit_count > 0:
-        var feedback := "剑诀命中 %d 个目标" % hit_count
+        feedback += "命中 %d 个目标" % hit_count
         if defeated_now > 0:
             feedback += "，击破 %d" % defeated_now
-        _toast(feedback)
+    _toast(feedback)
 
 func _skill() -> void:
+    if not game_started:
+        return
     if qi < 18.0:
         _toast("灵力不足，无法施放青云诀")
         return
     qi -= 18.0
+    _start_attack(3)
     var dir: Vector2 = DIR_VECTORS[facing]
     effects.append({"type": "skill", "pos": player_pos + dir * 72.0, "dir": dir, "time": 0.75})
     var hit_count := 0
@@ -343,7 +410,11 @@ func _skill() -> void:
 
 func _dodge() -> void:
     var dir: Vector2 = DIR_VECTORS[facing]
-    player_pos += dir * 150.0
+    var dodge_target := player_pos + dir * 150.0
+    if not _is_blocked(dodge_target):
+        player_pos = dodge_target
+    else:
+        _toast("前方有障碍")
     player_pos.x = clamp(player_pos.x, 90.0, WORLD_SIZE.x - 90.0)
     player_pos.y = clamp(player_pos.y, 90.0, WORLD_SIZE.y - 90.0)
     effects.append({"type": "dodge", "pos": player_pos - dir * 90.0, "time": 0.35})
@@ -434,7 +505,63 @@ func _build_ui() -> void:
     inventory_panel.visible = false
     map_panel.visible = false
     _build_settings(ui_root)
+    menu_background = TextureRect.new()
+    menu_background.position = Vector2.ZERO
+    menu_background.size = Vector2(1280, 720)
+    menu_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    menu_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+    menu_background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+    menu_background.texture = map_preview_texture
+    ui_root.add_child(menu_background)
+    _build_main_menu(ui_root)
     _layout_hud()
+
+func _build_main_menu(parent: Control) -> void:
+    main_menu_panel = Panel.new()
+    main_menu_panel.position = Vector2(380, 88)
+    main_menu_panel.size = Vector2(520, 544)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color("#081522e8")
+    style.border_color = Color("#e6c56f")
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(24)
+    main_menu_panel.add_theme_stylebox_override("panel", style)
+    parent.add_child(main_menu_panel)
+    var title := _label(main_menu_panel, "青玄界", Vector2(54, 44), Vector2(412, 64), 42)
+    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    title.add_theme_color_override("font_color", Color("#f6d68c"))
+    var subtitle := _label(main_menu_panel, "云栖镇 · 修仙开放世界", Vector2(52, 112), Vector2(416, 34), 17)
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_color_override("font_color", Color("#b8ded0"))
+    var version := _label(main_menu_panel, "版本 " + GAME_VERSION, Vector2(52, 150), Vector2(416, 26), 13)
+    version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    version.add_theme_color_override("font_color", Color("#e0bb70"))
+    _button(main_menu_panel, "开始游戏", Vector2(110, 220), Vector2(300, 64), Callable(self, "_start_game"))
+    _button(main_menu_panel, "游戏设置", Vector2(110, 300), Vector2(300, 56), Callable(self, "_open_menu_settings"))
+    _button(main_menu_panel, "操作说明", Vector2(110, 372), Vector2(300, 56), Callable(self, "_show_menu_help"))
+    menu_help_label = _label(main_menu_panel, "摇杆移动 · 右侧技能 · 点击背包使用物品", Vector2(52, 456), Vector2(416, 30), 13)
+    menu_help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    menu_help_label.add_theme_color_override("font_color", Color("#9cb7bd"))
+    main_menu_panel.visible = true
+
+func _start_game() -> void:
+    game_started = true
+    if main_menu_panel:
+        main_menu_panel.visible = false
+    if menu_background:
+        menu_background.visible = false
+    _toast("欢迎来到云栖镇，开始你的修仙之旅。")
+
+func _open_menu_settings() -> void:
+    if main_menu_panel:
+        main_menu_panel.visible = false
+    if menu_background:
+        menu_background.visible = false
+    settings_panel.visible = true
+
+func _show_menu_help() -> void:
+    if menu_help_label:
+        menu_help_label.text = "左侧摇杆移动 · 攻击键循环三段剑技 · 地图按钮查看全域"
 
 func _layout_hud() -> void:
     if not ui_root:
@@ -494,6 +621,15 @@ func _toggle_settings() -> void:
     if settings_panel.visible:
         inventory_panel.visible = false
         map_panel.visible = false
+        if main_menu_panel:
+            main_menu_panel.visible = false
+        if menu_background:
+            menu_background.visible = false
+    elif not game_started:
+        if main_menu_panel:
+            main_menu_panel.visible = true
+        if menu_background:
+            menu_background.visible = true
 
 func _toggle_quality() -> void:
     quality_high = not quality_high
@@ -646,6 +782,14 @@ func _make_panel(parent: Control, title: String, pos: Vector2, size: Vector2) ->
     body.text = "资源会自动拾取并加入背包。\n点击快捷栏可以使用物品。\n\n灵泉 *   灵石 $   玄铁矿 #\n灵木 &   青莲 *   符箓 []"
     body.add_theme_font_size_override("font_size", 14)
     box.add_child(body)
+    if title.begins_with("图") and map_preview_texture:
+        var map_image := TextureRect.new()
+        map_image.texture = map_preview_texture
+        map_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+        map_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        map_image.custom_minimum_size = Vector2(720, 365)
+        map_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        box.add_child(map_image)
     panel.add_child(box)
     parent.add_child(panel)
     title_label.gui_input.connect(func(event):
@@ -700,6 +844,8 @@ func _draw() -> void:
             draw_rect(Rect2(x, y, TILE + 1.0, TILE + 1.0), colors[n % colors.size()])
             if quality_high and n % 23 == 0:
                 draw_rect(Rect2(x + 4, y + 8, 5, 2), Color("#c6a56e66"))
+            if quality_high and n % 37 == 0:
+                draw_line(Vector2(x + 3, y + 12), Vector2(x + 10, y + 11), Color("#d7b77b44"), 1.0)
     draw_rect(Rect2(0, 470, WORLD_SIZE.x, 230), Color("#255d69"))
     draw_rect(Rect2(0, 3080, WORLD_SIZE.x, 190), Color("#214f5d"))
     _draw_road(Rect2(0, 980, WORLD_SIZE.x, 160), visible_rect)
@@ -754,17 +900,26 @@ func _draw_road(rect: Rect2, visible_rect: Rect2) -> void:
             draw_rect(Rect2(x, rect.position.y + 8, 32, rect.size.y - 16), Color("#b09a77aa"))
 
 func _draw_building(pos: Vector2, size: Vector2) -> void:
-    draw_ellipse(pos + Vector2(size.x / 2, size.y + 18), Vector2(size.x / 2 + 22, 22), Color("#15282877"))
+    var shadow_points := PackedVector2Array([
+        pos + Vector2(-22, size.y + 28), pos + Vector2(size.x + 45, size.y + 28),
+        pos + Vector2(size.x + 74, size.y + 62), pos + Vector2(20, size.y + 62)
+    ])
+    draw_colored_polygon(shadow_points, Color("#0c191c55"))
+    draw_ellipse(pos + Vector2(size.x / 2 + 18, size.y + 30), Vector2(size.x / 2 + 28, 20), Color("#101e2077"))
     draw_rect(Rect2(pos + Vector2(0, 12), size), Color("#dbc084"))
     draw_line(pos + Vector2(-36, 22), pos + Vector2(size.x / 2, -75), Color("#7d4a39"), 80.0)
     draw_line(pos + Vector2(size.x / 2, -75), pos + Vector2(size.x + 36, 22), Color("#7d4a39"), 80.0)
     draw_line(pos + Vector2(-22, 40), pos + Vector2(size.x / 2, -16), Color("#563b35"), 18.0)
     draw_line(pos + Vector2(size.x / 2, -16), pos + Vector2(size.x + 22, 40), Color("#563b35"), 18.0)
+    for roof_y in range(-46, 28, 14):
+        draw_line(pos + Vector2(22, roof_y), pos + Vector2(size.x / 2, roof_y - 58), Color("#9d634a88"), 3.0)
+        draw_line(pos + Vector2(size.x / 2, roof_y - 58), pos + Vector2(size.x - 22, roof_y), Color("#9d634a88"), 3.0)
     draw_rect(Rect2(pos + Vector2(size.x / 2 - 24, size.y - 50), Vector2(48, 50)), Color("#30272a"))
     draw_rect(Rect2(pos + Vector2(48, 70), Vector2(44, 42)), Color("#efd579bb"))
     draw_rect(Rect2(pos + Vector2(size.x - 92, 70), Vector2(44, 42)), Color("#efd579bb"))
 
 func _draw_tree(pos: Vector2, variant: int) -> void:
+    draw_ellipse(pos + Vector2(18, 30), Vector2(52, 13), Color("#101d1f66"))
     draw_ellipse(pos + Vector2(0, 26), Vector2(46, 14), Color("#182c2977"))
     draw_rect(Rect2(pos + Vector2(-9, -16), Vector2(18, 54)), Color("#624d36"))
     draw_circle(pos + Vector2(-22, -42), 34, Color("#305b46"))
@@ -790,23 +945,25 @@ func _draw_enemy(pos: Vector2) -> void:
 
 func _draw_player_sprite() -> void:
     var moving := player_velocity.length() > 20.0
-    var p := player_pos + Vector2(0, sin(player_anim_time * 9.0) * (1.8 if moving else 0.5))
-    # The atlas rows are S, SW, W, NW, N, NE, E, SE. Each row has
-    # four walk frames followed by four sword-attack frames.
+    var walk_phase := float(int(floor(player_anim_time * 12.0)) % 12)
+    var bob := sin(player_anim_time * 12.0) * (1.8 if moving else 0.5)
+    var p := player_pos + Vector2(0, bob)
     var directions := {"s": 0, "sw": 1, "w": 2, "nw": 3, "n": 4, "ne": 5, "e": 6, "se": 7}
     var row: int = int(directions.get(facing, 0))
     var column := 0
-    var attacking := false
-    for effect in effects:
-        if effect.type in ["slash", "skill"] and effect.pos.distance_to(player_pos) < 130.0:
-            attacking = true
-            break
-    if attacking:
-        column = 4 + (int(floor(player_anim_time * 12.0)) % 4)
+    if attack_active:
+        # Twelve timed frames are built from four high-detail key poses.
+        column = 4 + min(3, int(attack_frame / 3))
+        var attack_bob := sin(float(attack_frame) / 11.0 * PI) * 3.0
+        p += Vector2(0, attack_bob)
     elif moving:
-        column = int(floor(player_anim_time * 8.0)) % 4
+        column = int(walk_phase / 3.0)
+        p += Vector2(0, sin(walk_phase / 12.0 * TAU) * 1.4)
     var frame_size := Vector2(float(player_sprite.get_width()) / 8.0, float(player_sprite.get_height()) / 8.0)
     var source := Rect2(Vector2(column, row) * frame_size, frame_size)
+    # Two offset ellipses give the character a grounded, directional shadow.
+    draw_ellipse(player_pos + Vector2(16, 44), Vector2(42, 10), Color("#08131755"))
+    draw_ellipse(player_pos + Vector2(0, 40), Vector2(32, 7), Color("#0b171b88"))
     var destination := Rect2(p - Vector2(66, 108), Vector2(132, 144))
     draw_texture_rect_region(player_sprite, destination, source, Color.WHITE)
 
@@ -875,8 +1032,29 @@ func _draw_player() -> void:
     draw_circle(hand, 5.0, Color("#d2a45c"))
 
 func _draw_effect(effect: Dictionary) -> void:
-    var progress: float = 1.0 - float(effect.time) / (0.75 if effect.type == "skill" else 0.45)
-    if effect.type == "slash":
+    var duration := 0.45
+    if effect.type == "skill":
+        duration = 0.75
+    elif effect.type in ["combo1", "combo2", "combo3"]:
+        duration = 0.9
+    var progress: float = clamp(1.0 - float(effect.time) / duration, 0.0, 1.0)
+    if effect.type == "combo1":
+        var dir: Vector2 = effect.dir
+        draw_arc(effect.pos, 42.0 + progress * 34.0, dir.angle() - 1.2, dir.angle() + 1.2, 24, Color("#f7e3a0"), 7.0)
+        draw_arc(effect.pos, 66.0 + progress * 24.0, dir.angle() - 1.0, dir.angle() + 1.0, 24, Color("#91e7d0"), 3.0)
+    elif effect.type == "combo2":
+        var spin := progress * TAU * 1.5
+        draw_arc(effect.pos, 46.0 + progress * 22.0, spin, spin + 2.4, 24, Color("#c7f6ff"), 6.0)
+        draw_arc(effect.pos, 62.0, spin + PI, spin + PI + 1.8, 20, Color("#e5c879"), 3.0)
+        draw_circle(effect.pos + Vector2(cos(spin), sin(spin)) * 58.0, 7.0, Color("#a9f4df"))
+    elif effect.type == "combo3":
+        draw_circle(effect.pos, 26.0 + progress * 50.0, Color(0.4, 0.9, 1.0, 0.15 * (1.0 - progress)))
+        for i in range(6):
+            var angle := float(i) / 6.0 * TAU + progress * 0.8
+            var point: Vector2 = effect.pos + Vector2(cos(angle), sin(angle)) * (24.0 + progress * 72.0)
+            draw_circle(point, 5.0, Color("#eaf7b1"))
+        draw_arc(effect.pos, 34.0 + progress * 74.0, 0.0, TAU, 32, Color("#c8f6ff"), 4.0)
+    elif effect.type == "slash":
         var dir: Vector2 = effect.dir
         draw_arc(effect.pos, 54.0 + progress * 22.0, dir.angle() - 1.12, dir.angle() + 1.12, 24, Color("#f4d88a"), 7.0)
         draw_arc(effect.pos, 72.0, dir.angle() - 1.0, dir.angle() + 1.0, 24, Color("#b0f0c8"), 2.0)
