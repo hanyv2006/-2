@@ -201,6 +201,11 @@ func _build_ui() -> void:
     add_child(ui_layer)
     var root := Control.new()
     root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    var ui_theme := Theme.new()
+    var cjk_font := load("res://assets/fonts/NotoSansCJKsc-Regular.ttf") as Font
+    if cjk_font:
+        ui_theme.default_font = cjk_font
+    root.theme = ui_theme
     ui_layer.add_child(root)
     status_label = _label(root, "♥ 气血 100    ✦ 灵力 72    ✧ 灵息 0/100", Vector2(320, 18), Vector2(360, 42), 16)
     status_label.add_theme_color_override("font_color", Color("#f3e4bf"))
@@ -249,13 +254,19 @@ func _button(parent: Control, text: String, pos: Vector2, size: Vector2, callbac
 
 func _build_move_pad(parent: Control) -> void:
     var center := Vector2(104, 610)
-    var up := _button(parent, "▲", center + Vector2(0, -58), Vector2(52, 46), func(): move_touch = Vector2(0, -1))
-    var down := _button(parent, "▼", center + Vector2(0, 12), Vector2(52, 46), func(): move_touch = Vector2(0, 1))
-    var left := _button(parent, "◀", center + Vector2(-58, -23), Vector2(52, 46), func(): move_touch = Vector2(-1, 0))
-    var right := _button(parent, "▶", center + Vector2(58, -23), Vector2(52, 46), func(): move_touch = Vector2(1, 0))
+    # Update movement on press rather than release. The old pressed callback
+    # raced button_up on touch devices and made the pad appear unresponsive.
+    var up := _button(parent, "▲", center + Vector2(0, -58), Vector2(52, 46), func(): pass)
+    var down := _button(parent, "▼", center + Vector2(0, 12), Vector2(52, 46), func(): pass)
+    var left := _button(parent, "◀", center + Vector2(-58, -23), Vector2(52, 46), func(): pass)
+    var right := _button(parent, "▶", center + Vector2(58, -23), Vector2(52, 46), func(): pass)
+    up.button_down.connect(func(): move_touch = Vector2(0, -1))
+    down.button_down.connect(func(): move_touch = Vector2(0, 1))
+    left.button_down.connect(func(): move_touch = Vector2(-1, 0))
+    right.button_down.connect(func(): move_touch = Vector2(1, 0))
     for button in [up, down, left, right]:
-        button.button_down.connect(func(): pass)
         button.button_up.connect(func(): move_touch = Vector2.ZERO)
+        button.mouse_exited.connect(func(): move_touch = Vector2.ZERO)
 
 func _refresh_hotbar() -> void:
     if not hotbar_box:
@@ -269,7 +280,8 @@ func _refresh_hotbar() -> void:
         button.text = "%d\n%s\n%s" % [i + 1, icon, name]
         button.custom_minimum_size = Vector2(70, 66)
         button.add_theme_font_size_override("font_size", 11)
-        button.pressed.connect(func(): _use_hotbar(i))
+        # Bind the slot value at connect time so every hotbar button keeps its own index.
+        button.pressed.connect(_use_hotbar.bind(i))
         hotbar_box.add_child(button)
 
 func _item_icon(name: String) -> String:
@@ -321,10 +333,25 @@ func _toast(text: String) -> void:
 
 func _draw() -> void:
     draw_rect(Rect2(Vector2.ZERO, WORLD_SIZE), Color("#183b38"))
-    for y in range(0, int(WORLD_SIZE.y), int(TILE)):
-        for x in range(0, int(WORLD_SIZE.x), int(TILE)):
+    # Only rasterize tiles around the camera. Drawing all 68k tiles every frame
+    # caused avoidable frame drops on Android and made touch input feel delayed.
+    var camera := get_viewport().get_camera_2d()
+    var view_center := player_pos
+    var view_half := Vector2(640.0, 360.0)
+    if camera:
+        view_center = camera.position
+        var zoom_scale: float = maxf(camera.zoom.x, 0.01)
+        view_half = get_viewport_rect().size * 0.5 / zoom_scale
+    var tile_left: int = maxi(0, int(view_center.x - view_half.x - TILE))
+    var tile_top: int = maxi(0, int(view_center.y - view_half.y - TILE))
+    var tile_right: int = mini(int(WORLD_SIZE.x), int(view_center.x + view_half.x + TILE))
+    var tile_bottom: int = mini(int(WORLD_SIZE.y), int(view_center.y + view_half.y + TILE))
+    tile_left = int(floor(float(tile_left) / TILE) * TILE)
+    tile_top = int(floor(float(tile_top) / TILE) * TILE)
+    var colors := [Color("#345f4a"), Color("#2d5946"), Color("#3a684e"), Color("#416f51")]
+    for y in range(tile_top, tile_bottom + int(TILE), int(TILE)):
+        for x in range(tile_left, tile_right + int(TILE), int(TILE)):
             var n := int((x * 374761393 + y * 668265263) % 100)
-            var colors := [Color("#345f4a"), Color("#2d5946"), Color("#3a684e"), Color("#416f51")]
             draw_rect(Rect2(x, y, TILE + 1.0, TILE + 1.0), colors[n % colors.size()])
             if n % 23 == 0:
                 draw_rect(Rect2(x + 8, y + 14, 8, 3), Color("#c6a56e66"))
