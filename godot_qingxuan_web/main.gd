@@ -120,7 +120,8 @@ const TILE := 16.0
 const PLAYER_SPEED := 300.0
 const GAME_VERSION := "v0.1"
 const ATTACK_FRAME_COUNT := 12
-const ATTACK_FRAME_DURATION := 1.0 / 12.0
+const ATTACK_TOTAL_DURATION := 4.0 / 12.0
+const ATTACK_FRAME_DURATION := ATTACK_TOTAL_DURATION / float(ATTACK_FRAME_COUNT)
 const DIRECTIONS := ["n", "ne", "e", "se", "s", "sw", "w", "nw"]
 const DIR_VECTORS := {
     "n": Vector2(0, -1), "ne": Vector2(0.707, -0.707), "e": Vector2(1, 0), "se": Vector2(0.707, 0.707),
@@ -188,6 +189,7 @@ var haptic_enabled := true
 var target_fps := 60
 var fps_update_timer := 0.0
 var player_sprite: Texture2D
+var attack_sprite_sheets: Dictionary = {}
 var map_preview_texture: Texture2D
 var game_started := false
 var attack_active := false
@@ -213,6 +215,9 @@ func _ready() -> void:
     add_child(camera)
     _build_tree_positions()
     player_sprite = load("res://assets/player_sprite_sheet.png") as Texture2D
+    attack_sprite_sheets[1] = load("res://assets/attacks/attack1_12.png") as Texture2D
+    attack_sprite_sheets[2] = load("res://assets/attacks/attack2_12.png") as Texture2D
+    attack_sprite_sheets[3] = load("res://assets/attacks/attack3_12.png") as Texture2D
     map_preview_texture = load("res://assets/map_preview.jpg") as Texture2D
     _build_ui()
     queue_redraw()
@@ -318,7 +323,8 @@ func _is_blocked(pos: Vector2) -> bool:
         var body := Rect2(Vector2(float(building[0]) - 18.0, float(building[1]) + 10.0), Vector2(float(building[2]) + 36.0, float(building[3]) + 20.0))
         if body.has_point(pos):
             return true
-    if Rect2(0.0, 470.0, WORLD_SIZE.x, 230.0).has_point(pos) or Rect2(0.0, 3080.0, WORLD_SIZE.x, 190.0).has_point(pos):
+    var on_main_bridge := Rect2(1470.0, 450.0, 200.0, 270.0).has_point(pos)
+    if (Rect2(0.0, 470.0, WORLD_SIZE.x, 230.0).has_point(pos) and not on_main_bridge) or Rect2(0.0, 3080.0, WORLD_SIZE.x, 190.0).has_point(pos):
         return true
     for tree_data in tree_positions:
         if tree_data.pos.distance_to(pos) < 42.0:
@@ -853,6 +859,7 @@ func _draw() -> void:
     _draw_road(Rect2(0, 3820, WORLD_SIZE.x, 150), visible_rect)
     _draw_road(Rect2(4920, 0, 150, WORLD_SIZE.y), visible_rect)
     _draw_road(Rect2(7200, 1200, 150, 3500), visible_rect)
+    _draw_bridge(Rect2(1490, 470, 160, 230), visible_rect)
     for building in building_layout:
         var building_pos := Vector2(building[0], building[1])
         var building_size := Vector2(building[2], building[3])
@@ -898,6 +905,21 @@ func _draw_road(rect: Rect2, visible_rect: Rect2) -> void:
             first_x += int(ceil(float(min_x - first_x) / 40.0)) * 40
         for x in range(first_x, int(clipped.end.x), 40):
             draw_rect(Rect2(x, rect.position.y + 8, 32, rect.size.y - 16), Color("#b09a77aa"))
+            draw_line(Vector2(x + 34, rect.position.y + 12), Vector2(x + 34, rect.end.y - 12), Color("#6e5a4d88"), 2.0)
+
+func _draw_bridge(rect: Rect2, visible_rect: Rect2) -> void:
+    if not rect.intersects(visible_rect):
+        return
+    var clipped := rect.intersection(visible_rect)
+    draw_rect(clipped.grow(10.0), Color("#1a2a2b66"))
+    draw_rect(clipped, Color("#856e58"))
+    for y in range(int(rect.position.y) + 8, int(rect.end.y), 22):
+        if y < clipped.position.y - 22 or y > clipped.end.y:
+            continue
+        draw_rect(Rect2(rect.position.x + 8, y, rect.size.x - 16, 14), Color("#c0a57c"))
+        draw_line(Vector2(rect.position.x + 8, y + 14), Vector2(rect.end.x - 8, y + 14), Color("#66564b99"), 2.0)
+    draw_line(Vector2(rect.position.x - 8, clipped.position.y), Vector2(rect.position.x - 8, clipped.end.y), Color("#caa66d"), 5.0)
+    draw_line(Vector2(rect.end.x + 8, clipped.position.y), Vector2(rect.end.x + 8, clipped.end.y), Color("#caa66d"), 5.0)
 
 func _draw_building(pos: Vector2, size: Vector2) -> void:
     var shadow_points := PackedVector2Array([
@@ -952,7 +974,19 @@ func _draw_player_sprite() -> void:
     var row: int = int(directions.get(facing, 0))
     var column := 0
     if attack_active:
-        # Twelve timed frames are built from four high-detail key poses.
+        # Front-facing attacks use three real 12-cell strips. Other directions
+        # keep the directional atlas fallback while preserving the same timing.
+        if facing == "s" and attack_sprite_sheets.get(attack_sequence) is Texture2D:
+            var attack_sheet: Texture2D = attack_sprite_sheets[attack_sequence]
+            var ground := player_pos + Vector2(0, 42)
+            draw_ellipse(ground + Vector2(16, 2), Vector2(42, 10), Color("#08131755"))
+            draw_ellipse(ground, Vector2(32, 7), Color("#0b171b88"))
+            var attack_source := Rect2(Vector2(attack_frame * 96, 0), Vector2(96, 96))
+            var attack_size := Vector2(144, 144)
+            draw_texture_rect_region(attack_sheet, Rect2(ground.x - attack_size.x * 0.5, ground.y - attack_size.y, attack_size.x, attack_size.y), attack_source, Color.WHITE)
+            return
+        # The directional fallback maps the twelve temporal frames to four
+        # directional key poses when a dedicated strip is unavailable.
         var attack_key: int = mini(3, int(attack_frame / 3))
         if attack_sequence == 2:
             attack_key = 3 - attack_key
@@ -969,15 +1003,17 @@ func _draw_player_sprite() -> void:
         p += Vector2(0, sin(walk_phase / 12.0 * TAU) * 1.4)
     var frame_size := Vector2(float(player_sprite.get_width()) / 8.0, float(player_sprite.get_height()) / 8.0)
     var source := Rect2(Vector2(column, row) * frame_size, frame_size)
-    # Two offset ellipses give the character a grounded, directional shadow.
-    draw_ellipse(player_pos + Vector2(16, 44), Vector2(42, 10), Color("#08131755"))
-    draw_ellipse(player_pos + Vector2(0, 40), Vector2(32, 7), Color("#0b171b88"))
+    # The sprite and its two-part shadow share one ground anchor. This prevents
+    # the feet from hovering above bridges and stone paths.
+    var ground := player_pos + Vector2(0, 42)
+    draw_ellipse(ground + Vector2(16, 2), Vector2(42, 10), Color("#08131755"))
+    draw_ellipse(ground, Vector2(32, 7), Color("#0b171b88"))
     var sprite_size := Vector2(132, 144)
     if attack_active and attack_sequence == 2:
         sprite_size *= Vector2(1.04, 0.98)
     elif attack_active and attack_sequence == 3:
         sprite_size *= Vector2(1.08, 1.08)
-    var destination := Rect2(p - Vector2(sprite_size.x * 0.5, sprite_size.y * 0.75), sprite_size)
+    var destination := Rect2(Vector2(ground.x - sprite_size.x * 0.5, ground.y - sprite_size.y), sprite_size)
     draw_texture_rect_region(player_sprite, destination, source, Color.WHITE)
 
 func _draw_player() -> void:
