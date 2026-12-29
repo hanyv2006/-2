@@ -17,7 +17,7 @@ function attack(power=1){if(attackWait>0){say('剑招尚未收势，请稍候');
 // Pixel-art scene: every material is assembled from tiny square clusters; no polygon or vector scenery.
 function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))}
 function tree(x,y,pink=false){rect(x-2,y-18,5,19,'#59452f');rect(x-1,y-16,2,15,'#987044');let colors=pink?['#9c587c','#c4779a','#e5a9bf','#f1c2cf']:['#1e493b','#286047','#39764d','#62915a'];for(let i=0;i<17;i++){let xx=x+((i*17)%27)-13,yy=y-30+((i*11)%22);rect(xx,yy,5+(i%3),4+(i%2),colors[i%colors.length])}if(pink)for(let i=0;i<5;i++)rect(x-10+i*5,y-31+(i%2)*7,2,2,'#ffe0e6')}
-function lantern(x,y){rect(x-1,y-19,2,19,'#59442d');rect(x-5,y-17,10,12,'#9c6534');rect(x-3,y-15,6,8,'#ffd278');rect(x-7,y-19,14,2,'#d7a75b');rect(x-4,y-3,8,2,'#d7a75b')}
+function lantern(x,y){rect(x-1,y-19,2,19,'#59442d');rect(x-5,y-17,10,12,'#9c6534');rect(x-3,y-15,6,8,'#ffd278');rect(x-2,y-14,2,6,'#fff0b5');rect(x+2,y-13,1,4,'#fff8d5');rect(x-7,y-19,14,2,'#d7a75b');rect(x-4,y-3,8,2,'#d7a75b')}
 function roof(x,y,wide){rect(x-wide/2,y,wide,5,'#172b3a');for(let row=0;row<5;row++){let span=wide-row*9;rect(x-span/2,y-5-row*3,span,3,row%2?'#344b5b':'#263c4d');for(let xx=x-span/2+2;xx<x+span/2;xx+=7)rect(xx,y-5-row*3,3,1,'#71808a')}rect(x-wide/2-5,y+1,5,4,'#b18a57');rect(x+wide/2,y+1,5,4,'#b18a57')}
 function draw(t){rect(0,0,W,H,'#29483e');for(let y=0;y<H;y+=4){for(let x=0;x<W;x+=4){let v=(x*7+y*13)%31;rect(x,y,4,4,v<4?'#365641':v<8?'#3d6047':v<12?'#496849':'#385a43')}}// stone path
 for(let y=93;y<260;y+=12){for(let x=95+(y%2)*5;x<390;x+=18){rect(x,y,16,8,'#817e6a');rect(x+1,y+1,14,1,'#a49b7e');rect(x+2,y+6,12,1,'#5c6558');rect(x+7,y+3,2,1,'#6d6b5e')}}
