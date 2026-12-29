@@ -1,0 +1,28 @@
+; Engine configuration file.
+; Qingxuan Realm Godot 4 Web prototype
+config_version=5
+
+[application]
+config/name="青玄界 · 云栖镇"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+textures/canvas_textures/default_texture_filter=0
+
+[gui]
+theme/default_font_multichannel_signed_distance_field=true
+
+[web]
+export/web/threads/support=false
+export/web/force_native_environment=false
