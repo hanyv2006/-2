@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#091316" />
+    <title>青玄界 · 云栖镇</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+    <script type="module" crossorigin src="./assets/index-C7v3EYoF.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DGIRSxYF.css">
+  </head>
+  <body>
+    <main id="game-shell">
+      <div id="game-root" aria-label="青玄界游戏画面"></div>
+      <div id="portrait-warning" role="status">
+        <div class="rotate-glyph">↻</div>
+        <strong>请将手机横向旋转</strong>
+        <span>青玄界为横屏探索设计</span>
+      </div>
+      <div id="vignette"></div>
+      <header class="hud top-hud">
+        <div class="brand">
+          <div class="brand-mark">青</div>
+          <div>
+            <div class="eyebrow">QINGXUAN REALM · 2K PROTOTYPE</div>
+            <div class="brand-title">青玄界</div>
+          </div>
+        </div>
+        <div class="realm-card">
+          <div class="realm-kicker">当前境界</div>
+          <div class="realm-name">炼气 · 一层</div>
+          <div class="realm-progress"><span id="realm-fill"></span></div>
+          <div class="realm-meta"><span id="cultivation-text">0 / 100 灵息</span><span>云栖镇</span></div>
+        </div>
+      </header>
+      <section class="hud quest-card">
+        <div class="quest-label"><span class="dot"></span>当前引导</div>
+        <div id="quest-title">寻找青云石</div>
+        <div id="quest-subtitle">前往镇北的灵泉，感受天地灵气</div>
+      </section>
+      <section class="hud status-card">
+        <div class="stat-line"><span>气血</span><div class="bar hp"><i id="hp-fill"></i></div><b id="hp-text">100</b></div>
+        <div class="stat-line"><span>灵力</span><div class="bar qi"><i id="qi-fill"></i></div><b id="qi-text">72</b></div>
+      </section>
+      <section class="hud resource-card" aria-label="冒险资源">
+        <div class="resource-label">冒险资源</div>
+        <div class="resource-row"><span class="resource-gem">✦</span><span>青云灵石</span><b id="shards-text">0</b></div>
+        <div class="resource-row"><span class="resource-gem jade">◆</span><span>赤焰狐</span><b id="defeated-text">0 / 3</b></div>
+      </section>
+      <nav id="hotbar" class="hud hotbar" aria-label="物品栏快捷栏">
+        <button class="hotbar-slot selected" data-slot="1" type="button"><span class="slot-key">1</span><span class="slot-icon">✦</span><small>灵泉</small></button>
+        <button class="hotbar-slot" data-slot="2" type="button"><span class="slot-key">2</span><span class="slot-icon">◈</span><small>剑诀</small></button>
+        <button class="hotbar-slot" data-slot="3" type="button"><span class="slot-key">3</span><span class="slot-icon">❈</span><small>回气</small></button>
+        <button class="hotbar-slot" data-slot="4" type="button"><span class="slot-key">4</span><span class="slot-icon">☘</span><small>灵草</small></button>
+        <button class="hotbar-slot" data-slot="5" type="button"><span class="slot-key">5</span><span class="slot-icon">◇</span><small>符箓</small></button>
+        <button class="hotbar-slot" data-slot="6" type="button"><span class="slot-key">6</span><span class="slot-icon">☽</span><small>夜明</small></button>
+        <button class="hotbar-slot" data-slot="7" type="button"><span class="slot-key">7</span><span class="slot-icon">♢</span><small>空位</small></button>
+        <button class="hotbar-slot" data-slot="8" type="button"><span class="slot-key">8</span><span class="slot-icon">♢</span><small>空位</small></button>
+        <button class="hotbar-slot" data-slot="9" type="button"><span class="slot-key">9</span><span class="slot-icon">♢</span><small>空位</small></button>
+      </nav>
+      <div id="toast" class="toast" role="status"></div>
+      <div id="prompt" class="interaction-prompt"><span class="keycap">E</span><span id="prompt-text">与灵泉共鸣</span></div>
+      <div class="hud minimap-card">
+        <div class="minimap-title">云栖镇 · 区域图</div>
+        <div class="minimap"><span class="map-water"></span><span class="map-road"></span><span class="map-player"></span><span class="map-shrine"></span><span class="map-town"></span></div>
+      </div>
+      <div id="mobile-controls" aria-label="移动端操作">
+        <div id="joystick-zone" class="joystick-zone"><div id="joystick-ring"><div id="joystick-knob"></div></div></div>
+        <button id="action-button" class="round-action utility" type="button"><span>✦</span><small>感悟</small></button>
+        <button id="attack-button" class="round-action attack" type="button"><span>◈</span><small>剑诀</small></button>
+      </div>
+      <footer class="controls-hint">WASD / 方向键移动 · 空格施展剑诀 · E 感悟 / 对话 · 手机拖动左下摇杆</footer>
+    </main>
+  </body>
+</html>
