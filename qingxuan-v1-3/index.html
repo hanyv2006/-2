@@ -44,7 +44,7 @@ for(let i=0;i<9;i++){let x=(i*61+Math.sin(t/400+i)*8)%W,y=(i*37+Math.cos(t/500+i
 for(let i=0;i<16;i++){let x=(i*53+(t/42)*(i%3+1)+Math.sin(t/260+i)*5)%W,y=(i*31+(t/75)*(i%4+1))%H;rect(x,y,i%3===0?3:2,i%3===0?1:2,i%2?'#f2b8ce':'#ffd8df')}for(let i=0;i<4;i++){let x=[251,433,105,375][i],y=[119,116,157,210][i];if(Math.sin(t/180+i)>-.2){rect(x-4,y-15,8,7,'#ffd278');rect(x-2,y-13,4,4,'#fff0ae')}}
 // Eight-way hero sprite rig: layered 1-2px pixel clusters, 12 FPS stepped animation.
 const movingNow=!!(moving.left||moving.right||moving.up||moving.down);
-const moveFrame=movingNow?Math.floor(t/83.333)%6:Math.floor(t/360)%4;
+const moveFrame=movingNow?Math.floor(t/(1000/SPRITE_FPS))%6:Math.floor(t/360)%4;
 const diag=dir.includes('-'),facing=dir;
 const faceX=dir.includes('left')?-1:dir.includes('right')?1:0;
 const faceY=dir.includes('up')?-1:dir.includes('down')?1:0;
