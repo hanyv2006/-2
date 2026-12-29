@@ -2,6 +2,23 @@ extends Node2D
 
 class TouchButton extends Button:
     var touch_id := -1
+    var feedback_enabled := true
+
+    func _ready() -> void:
+        # Keep the custom touch path authoritative on mobile browsers. The
+        # default Button handling still supplies keyboard and mouse focus, but
+        # visual feedback is applied here for both real and emulated touches.
+        mouse_filter = Control.MOUSE_FILTER_STOP
+        focus_mode = Control.FOCUS_NONE
+
+    func _set_press_feedback(active: bool) -> void:
+        if not feedback_enabled:
+            self_modulate = Color.WHITE
+            return
+        # A warm tint remains visible over every button style, including the
+        # circular MOBA skill buttons, on bright and dark phone screens.
+        self_modulate = Color("#ffe4a5") if active else Color.WHITE
+        queue_redraw()
 
     func _gui_input(event: InputEvent) -> void:
         # Browser exports may deliver real touches as InputEventScreenTouch
@@ -10,10 +27,12 @@ class TouchButton extends Button:
         if event is InputEventScreenTouch:
             if event.pressed and touch_id == -1:
                 touch_id = event.index
+                _set_press_feedback(true)
                 button_down.emit()
                 accept_event()
             elif not event.pressed and event.index == touch_id:
                 touch_id = -1
+                _set_press_feedback(false)
                 button_up.emit()
                 pressed.emit()
                 accept_event()
@@ -21,10 +40,12 @@ class TouchButton extends Button:
         elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
             if event.pressed and touch_id == -1:
                 touch_id = -2
+                _set_press_feedback(true)
                 button_down.emit()
                 accept_event()
             elif not event.pressed and touch_id == -2:
                 touch_id = -1
+                _set_press_feedback(false)
                 button_up.emit()
                 pressed.emit()
                 accept_event()
@@ -84,12 +105,14 @@ class VirtualJoystick extends Control:
 
     func _draw() -> void:
         var center := size * 0.5
+        var accent := Color("#f5d47d") if active else Color("#d8b76688")
+        var knob := Color("#ffe8a2") if active else Color("#f3d98aff")
         draw_circle(center, radius + 12.0, Color("#07141ccc"))
-        draw_arc(center, radius + 12.0, 0.0, TAU, 40, Color("#d8b76688"), 2.0)
+        draw_arc(center, radius + 12.0, 0.0, TAU, 40, accent, 2.0)
         draw_circle(center, radius, Color("#1d3947bb"))
-        draw_arc(center, radius, 0.0, TAU, 40, Color("#f1d38e99"), 3.0)
+        draw_arc(center, radius, 0.0, TAU, 40, accent, 3.0)
         draw_circle(center + axis * radius * 0.68, 29.0, Color("#d5ad5eff"))
-        draw_circle(center + axis * radius * 0.68, 23.0, Color("#f3d98aff"))
+        draw_circle(center + axis * radius * 0.68, 23.0, knob)
         draw_arc(center + axis * radius * 0.68, 23.0, 0.0, TAU, 32, Color("#fff1bcdd"), 2.0)
 
 const WORLD_SIZE := Vector2(10000.0, 7000.0)
@@ -132,6 +155,14 @@ var enemies := [
     {"pos": Vector2(5860, 980), "hp": 2, "alive": true}, {"pos": Vector2(7040, 2140), "hp": 2, "alive": true},
     {"pos": Vector2(8180, 3920), "hp": 2, "alive": true}, {"pos": Vector2(6420, 4760), "hp": 2, "alive": true}
 ]
+var building_layout: Array = [
+    [430,820,310,190], [1090,760,280,170], [1740,760,300,180], [2210,820,330,210],
+    [2320,1450,350,200], [780,1430,300,170], [340,1240,280,170], [2730,1240,300,180],
+    [1120,1540,260,160], [1780,1510,280,170], [3620,1320,280,170], [4200,2080,320,190],
+    [6100,820,300,180], [7460,1540,340,200], [8000,3600,320,190], [6500,4340,360,210],
+    [3600,4680,300,180], [1700,5200,330,200]
+]
+var tree_positions: Array = []
 var ui_layer: CanvasLayer
 var status_label: Label
 var quest_label: Label
@@ -152,6 +183,7 @@ var ui_root: Control
 var quality_high := true
 var haptic_enabled := true
 var target_fps := 60
+var fps_update_timer := 0.0
 
 func _ready() -> void:
     Engine.max_fps = target_fps
@@ -165,9 +197,19 @@ func _ready() -> void:
     camera.limit_right = int(WORLD_SIZE.x)
     camera.limit_bottom = int(WORLD_SIZE.y)
     add_child(camera)
+    _build_tree_positions()
     _build_ui()
     queue_redraw()
     _toast("云栖镇的雾还未散尽。先去灵泉收集灵石。")
+
+func _build_tree_positions() -> void:
+    tree_positions.clear()
+    for i in range(180):
+        var tx := float(150 + (i * 617) % int(WORLD_SIZE.x - 300))
+        var ty := float(180 + (i * 379) % int(WORLD_SIZE.y - 360))
+        if (ty > 430 and ty < 730) or (ty > 3040 and ty < 3300) or (ty > 3750 and ty < 4020):
+            continue
+        tree_positions.append({"pos": Vector2(tx, ty), "variant": i % 3})
 
 func _process(delta: float) -> void:
     _layout_hud()
@@ -195,8 +237,12 @@ func _process(delta: float) -> void:
     if status_label:
         status_label.text = "♥ 气血 %d    * 灵力 %d    + 灵息 %d/100" % [ceil(hp), ceil(qi), cultivation]
         resource_label.text = "* 灵石 %d    ◆ 赤焰狐 %d/3" % [stones, defeated]
-        if fps_readout:
-            fps_readout.text = "FPS %d" % Engine.get_frames_per_second()
+    # HUD FPS text is informational. Updating it four times per second keeps
+    # the label from creating needless layout work on slower phones.
+    fps_update_timer += delta
+    if fps_readout and fps_update_timer >= 0.25:
+        fps_update_timer = 0.0
+        fps_readout.text = "FPS %d" % Engine.get_frames_per_second()
     for effect in effects:
         effect.time -= delta
     effects = effects.filter(func(e): return e.time > 0.0)
@@ -249,15 +295,23 @@ func _attack() -> void:
     qi -= 8.0
     var dir: Vector2 = DIR_VECTORS[facing]
     effects.append({"type": "slash", "pos": player_pos + dir * 38.0, "dir": dir, "time": 0.34})
+    var hit_count := 0
+    var defeated_now := 0
     for enemy in enemies:
         if enemy.alive and enemy.pos.distance_to(player_pos + dir * 42.0) < 105.0:
+            hit_count += 1
             enemy.hp -= 1
             effects.append({"type": "hit", "pos": enemy.pos, "time": 0.45})
             if enemy.hp <= 0:
                 enemy.alive = false
                 defeated += 1
+                defeated_now += 1
                 cultivation = min(100, cultivation + 12)
-                _toast("赤焰狐化作火星，灵息 +12。")
+    if hit_count > 0:
+        var feedback := "剑诀命中 %d 个目标" % hit_count
+        if defeated_now > 0:
+            feedback += "，击破 %d" % defeated_now
+        _toast(feedback)
 
 func _skill() -> void:
     if qi < 18.0:
@@ -266,14 +320,24 @@ func _skill() -> void:
     qi -= 18.0
     var dir: Vector2 = DIR_VECTORS[facing]
     effects.append({"type": "skill", "pos": player_pos + dir * 72.0, "dir": dir, "time": 0.75})
+    var hit_count := 0
+    var defeated_now := 0
     for enemy in enemies:
         if enemy.alive and enemy.pos.distance_to(player_pos + dir * 72.0) < 180.0:
+            hit_count += 1
             enemy.hp -= 2
+            effects.append({"type": "hit", "pos": enemy.pos, "time": 0.45})
             if enemy.hp <= 0:
                 enemy.alive = false
                 defeated += 1
                 cultivation = min(100, cultivation + 12)
-    _toast("青云诀·落星")
+                defeated_now += 1
+    var feedback := "青云诀·落星"
+    if hit_count > 0:
+        feedback += "命中 %d 个目标" % hit_count
+        if defeated_now > 0:
+            feedback += "，击破 %d" % defeated_now
+    _toast(feedback)
 
 func _dodge() -> void:
     var dir: Vector2 = DIR_VECTORS[facing]
@@ -408,13 +472,13 @@ func _build_settings(parent: Control) -> void:
     style.set_corner_radius_all(22)
     settings_panel.add_theme_stylebox_override("panel", style)
     parent.add_child(settings_panel)
-    var title := _label(settings_panel, "SETTINGS", Vector2(30, 24), Vector2(420, 38), 24)
+    var title := _label(settings_panel, "游戏设置", Vector2(30, 24), Vector2(420, 38), 24)
     title.add_theme_color_override("font_color", Color("#f6d68c"))
-    var subtitle := _label(settings_panel, "青玄界 · 游戏设置", Vector2(32, 62), Vector2(400, 28), 13)
+    var subtitle := _label(settings_panel, "青玄界 · 手机网页设置", Vector2(32, 62), Vector2(400, 28), 13)
     subtitle.add_theme_color_override("font_color", Color("#9cb7bd"))
-    quality_label = _label(settings_panel, "QUALITY  HIGH", Vector2(46, 126), Vector2(300, 36), 16)
-    haptic_label = _label(settings_panel, "VIBRATION  ON", Vector2(46, 206), Vector2(300, 36), 16)
-    fullscreen_label = _label(settings_panel, "SCREEN  FIT", Vector2(46, 286), Vector2(300, 36), 16)
+    quality_label = _label(settings_panel, "画质  高 · 60 FPS", Vector2(46, 126), Vector2(330, 36), 16)
+    haptic_label = _label(settings_panel, "按键反馈  开", Vector2(46, 206), Vector2(330, 36), 16)
+    fullscreen_label = _label(settings_panel, "屏幕  铺满", Vector2(46, 286), Vector2(330, 36), 16)
     for label in [quality_label, haptic_label, fullscreen_label]:
         label.add_theme_color_override("font_color", Color("#e8e0c5"))
     _button(settings_panel, "切换", Vector2(410, 112), Vector2(136, 54), Callable(self, "_toggle_quality"))
@@ -433,20 +497,38 @@ func _toggle_quality() -> void:
     quality_high = not quality_high
     target_fps = 60 if quality_high else 30
     Engine.max_fps = target_fps
-    quality_label.text = "QUALITY  " + ("HIGH / 60 FPS" if quality_high else "BALANCED / 30 FPS")
-    _toast("QUALITY UPDATED")
+    quality_label.text = "画质  " + ("高 · 60 FPS" if quality_high else "均衡 · 30 FPS")
+    _toast("画质已切换")
 
 func _toggle_haptic() -> void:
     haptic_enabled = not haptic_enabled
-    haptic_label.text = "VIBRATION  " + ("ON" if haptic_enabled else "OFF")
+    haptic_label.text = "按键反馈  " + ("开" if haptic_enabled else "关")
+    _set_touch_feedback_enabled(haptic_enabled)
+    _toast("按键反馈已" + ("开启" if haptic_enabled else "关闭"))
 
 func _toggle_fullscreen() -> void:
     if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
         DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-        fullscreen_label.text = "SCREEN  FIT"
+        fullscreen_label.text = "屏幕  铺满"
     else:
         DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-        fullscreen_label.text = "SCREEN  FULL"
+        fullscreen_label.text = "屏幕  全屏"
+    _toast("屏幕模式已切换")
+
+func _set_touch_feedback_enabled(enabled: bool) -> void:
+    # Settings can disable the tint when a player prefers a quieter interface.
+    # Walk the HUD tree so dynamically rebuilt hotbar buttons follow the same
+    # preference as the fixed combat controls.
+    _set_touch_feedback_on_node(ui_root, enabled)
+
+func _set_touch_feedback_on_node(node: Node, enabled: bool) -> void:
+    if node is TouchButton:
+        var button := node as TouchButton
+        button.feedback_enabled = enabled
+        if not enabled:
+            button._set_press_feedback(false)
+    for child in node.get_children():
+        _set_touch_feedback_on_node(child, enabled)
 
 func _label(parent: Control, text: String, pos: Vector2, size: Vector2, font_size: int) -> Label:
     var label := Label.new()
@@ -460,6 +542,7 @@ func _label(parent: Control, text: String, pos: Vector2, size: Vector2, font_siz
 func _button(parent: Control, text: String, pos: Vector2, size: Vector2, callback: Callable) -> Button:
     var button := TouchButton.new()
     button.text = text
+    button.feedback_enabled = haptic_enabled
     button.position = pos
     button.size = size
     button.add_theme_font_size_override("font_size", 15)
@@ -529,6 +612,7 @@ func _refresh_hotbar() -> void:
         var icon := _item_icon(name)
         var button := TouchButton.new()
         button.text = "%d\n%s\n%s" % [i + 1, icon, name]
+        button.feedback_enabled = haptic_enabled
         button.custom_minimum_size = Vector2(68, 66)
         button.add_theme_font_size_override("font_size", 11)
         _style_button(button)
@@ -606,6 +690,7 @@ func _draw() -> void:
     var tile_bottom: int = mini(int(WORLD_SIZE.y), int(view_center.y + view_half.y + TILE))
     tile_left = int(floor(float(tile_left) / TILE) * TILE)
     tile_top = int(floor(float(tile_top) / TILE) * TILE)
+    var visible_rect := Rect2(Vector2(tile_left, tile_top), Vector2(tile_right - tile_left, tile_bottom - tile_top))
     var colors := [Color("#345f4a"), Color("#2d5946"), Color("#3a684e"), Color("#416f51")]
     for y in range(tile_top, tile_bottom + int(TILE), int(TILE)):
         for x in range(tile_left, tile_right + int(TILE), int(TILE)):
@@ -615,40 +700,55 @@ func _draw() -> void:
                 draw_rect(Rect2(x + 4, y + 8, 5, 2), Color("#c6a56e66"))
     draw_rect(Rect2(0, 470, WORLD_SIZE.x, 230), Color("#255d69"))
     draw_rect(Rect2(0, 3080, WORLD_SIZE.x, 190), Color("#214f5d"))
-    _draw_road(Rect2(0, 980, WORLD_SIZE.x, 160))
-    _draw_road(Rect2(1490, 0, 160, 1200))
-    _draw_road(Rect2(0, 3820, WORLD_SIZE.x, 150))
-    _draw_road(Rect2(4920, 0, 150, WORLD_SIZE.y))
-    _draw_road(Rect2(7200, 1200, 150, 3500))
-    var buildings := [[430,820,310,190], [1090,760,280,170], [1740,760,300,180], [2210,820,330,210], [2320,1450,350,200], [780,1430,300,170], [340,1240,280,170], [2730,1240,300,180], [1120,1540,260,160], [1780,1510,280,170], [3620,1320,280,170], [4200,2080,320,190], [6100,820,300,180], [7460,1540,340,200], [8000,3600,320,190], [6500,4340,360,210], [3600,4680,300,180], [1700,5200,330,200]]
-    for building in buildings:
-        _draw_building(Vector2(building[0], building[1]), Vector2(building[2], building[3]))
-    for i in range(180):
+    _draw_road(Rect2(0, 980, WORLD_SIZE.x, 160), visible_rect)
+    _draw_road(Rect2(1490, 0, 160, 1200), visible_rect)
+    _draw_road(Rect2(0, 3820, WORLD_SIZE.x, 150), visible_rect)
+    _draw_road(Rect2(4920, 0, 150, WORLD_SIZE.y), visible_rect)
+    _draw_road(Rect2(7200, 1200, 150, 3500), visible_rect)
+    for building in building_layout:
+        var building_pos := Vector2(building[0], building[1])
+        var building_size := Vector2(building[2], building[3])
+        if building_pos.x + building_size.x < tile_left - 80 or building_pos.x > tile_right + 80 or building_pos.y + building_size.y < tile_top - 110 or building_pos.y > tile_bottom + 110:
+            continue
+        _draw_building(building_pos, building_size)
+    for i in range(tree_positions.size()):
         if not quality_high and i % 2 == 1:
             continue
-        var tx := float(150 + (i * 617) % int(WORLD_SIZE.x - 300))
-        var ty := float(180 + (i * 379) % int(WORLD_SIZE.y - 360))
-        if (ty > 430 and ty < 730) or (ty > 3040 and ty < 3300) or (ty > 3750 and ty < 4020):
+        var tree_data: Dictionary = tree_positions[i]
+        var tree_pos: Vector2 = tree_data.pos
+        if tree_pos.x < tile_left - 70 or tree_pos.x > tile_right + 70 or tree_pos.y < tile_top - 110 or tree_pos.y > tile_bottom + 110:
             continue
-        _draw_tree(Vector2(tx, ty), i % 3)
+        _draw_tree(tree_pos, int(tree_data.variant))
+    var dynamic_bounds := visible_rect.grow(120.0)
     for resource in resources:
-        if not resource.collected:
+        if not resource.collected and dynamic_bounds.has_point(resource.pos):
             _draw_resource(resource.pos, resource.kind)
     for enemy in enemies:
-        if enemy.alive:
+        if enemy.alive and dynamic_bounds.has_point(enemy.pos):
             _draw_enemy(enemy.pos)
     _draw_player()
     for effect in effects:
         _draw_effect(effect)
 
-func _draw_road(rect: Rect2) -> void:
-    draw_rect(rect, Color("#856e58cc"))
+func _draw_road(rect: Rect2, visible_rect: Rect2) -> void:
+    if not rect.intersects(visible_rect):
+        return
+    var clipped := rect.intersection(visible_rect)
+    draw_rect(clipped, Color("#856e58cc"))
     var vertical := rect.size.y > rect.size.x
     if vertical:
-        for y in range(int(rect.position.y) + 8, int(rect.end.y), 24):
+        var first_y := int(rect.position.y) + 8
+        var min_y := int(clipped.position.y) - 15
+        if first_y < min_y:
+            first_y += int(ceil(float(min_y - first_y) / 24.0)) * 24
+        for y in range(first_y, int(clipped.end.y), 24):
             draw_rect(Rect2(rect.position.x + 8, y, rect.size.x - 16, 15), Color("#b09a77aa"))
     else:
-        for x in range(int(rect.position.x) + 8, int(rect.end.x), 40):
+        var first_x := int(rect.position.x) + 8
+        var min_x := int(clipped.position.x) - 32
+        if first_x < min_x:
+            first_x += int(ceil(float(min_x - first_x) / 40.0)) * 40
+        for x in range(first_x, int(clipped.end.x), 40):
             draw_rect(Rect2(x, rect.position.y + 8, 32, rect.size.y - 16), Color("#b09a77aa"))
 
 func _draw_building(pos: Vector2, size: Vector2) -> void:
