@@ -76,7 +76,7 @@ rect(px-12,hy-3,5,7,'#d4c8a8');rect(px+7,hy-3,5,7,'#d4c8a8');
 rect(px-13,hy+2+stride,5,4,'#355b7c');rect(px-13,hy+6+stride,3,2,'#6e91a6');rect(px+8,hy+2-stride,5,4,'#355b7c');
 rect(px-12,hy+5+stride,4,3,'#e4d9bd');rect(px+8,hy+5-stride,4,3,'#e4d9bd');if(faceX<0)rect(px-14,hy+3,3,4,'#c6bca8');else if(faceX>0)rect(px+11,hy+3,3,4,'#c6bca8');
 // eight-way sword pose and three distinct attack beats
-let swordX=px+(faceX||1)*13,swordY=hy-3+faceY*7;
+let swordSide=faceX||(faceY<0?-1:1),swordX=px+swordSide*13,swordY=hy-3+faceY*7;
 if(swing>0){
  const phase=swing>.67?0:swing>.34?1:2;const recoil=phase===2?1:0;
  const ax=faceX,ay=faceY;
