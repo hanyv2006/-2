@@ -44,6 +44,16 @@ jobs:
           "$GODOT_BIN" --headless --path godot_qingxuan_web \
             --export-release Web "$GITHUB_WORKSPACE/qingxuan-godot-v1/index.html" \
             --rendering-method gl_compatibility
+          python3 - <<'PY'
+          from pathlib import Path
+          html_path = Path("qingxuan-godot-v1/index.html")
+          guard = Path("godot_qingxuan_web/webgl2_guard.js").read_text(encoding="utf-8")
+          html = html_path.read_text(encoding="utf-8")
+          marker = "</head>"
+          if marker in html and "webgl2-notice" not in html:
+              html = html.replace(marker, "<script>" + guard + "</script>\\n" + marker, 1)
+              html_path.write_text(html, encoding="utf-8")
+          PY
           rm -rf "$GODOT_DIR"
 
       - uses: actions/configure-pages@v5
