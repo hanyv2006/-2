@@ -79,7 +79,7 @@ let swordX=px+(faceX||1)*13,swordY=hy-3+faceY*7;
 if(swing>0){
  const phase=swing>.67?0:swing>.34?1:2;const recoil=phase===2?1:0;
  const ax=faceX,ay=faceY;
- if(phase===0){rect(px+ax*7-2,hy-7+ay*5,4,13,'#8b6846');rect(px+ax*7-5,hy-9+ay*5,10,3,'#e6d5aa');rect(px+ax*7-1,hy-5+ay*5,3,4,'#7b5237');rect(px+ax*7-1,hy-19+ay*5,3,12,'#d8f4ff')}
+ if(phase===0){rect(px+ax*7+3,hy-12+ay*5,2,2,'#fff1b8');rect(px+ax*7-2,hy-7+ay*5,4,13,'#8b6846');rect(px+ax*7-5,hy-9+ay*5,10,3,'#e6d5aa');rect(px+ax*7-1,hy-5+ay*5,3,4,'#7b5237');rect(px+ax*7-1,hy-19+ay*5,3,12,'#d8f4ff')}
  else if(phase===1){for(let k=0;k<8;k++){let q=k-3.5;let xx=px+ax*12-q*ay*2,yy=hy+ay*8+q*ax*2;rect(xx,yy,4,4,k%2?'#72cfff':'#efffff')}rect(px+ax*13-2,hy+ay*8-2,5,5,'#fff4c9')}
  else{for(let k=0;k<11;k++){let q=k-5;let xx=px+ax*13-q*ay*2,yy=hy+ay*9+q*ax*2;rect(xx,yy,3,3,k%2?'#4eaeff':'#dffaff')}rect(px+ax*16-3,hy+ay*11-3,6,6,'#fff1b0');rect(px+ax*13-1,hy+ay*9-7,2,2,'#ffffff')}
 }else{rect(swordX-1,swordY-5,3,20,'#a7eaff');rect(swordX-3,swordY-8,7,4,'#f1ffff');rect(swordX-4,swordY+14,9,2,'#c4a66e')}
