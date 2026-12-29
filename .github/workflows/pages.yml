@@ -15,6 +15,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Export Godot Web prototype
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_VERSION="4.3-stable"
+          GODOT_DIR="$RUNNER_TEMP/godot"
+          GODOT_BIN="$GODOT_DIR/Godot_v4.3-stable_linux.x86_64"
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$GODOT_DIR" "$TEMPLATE_DIR"
+          if [ ! -x "$GODOT_BIN" ]; then
+            curl -L --retry 3 --fail --silent --show-error \
+              "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/Godot_v4.3-stable_linux.x86_64.zip" \
+              -o "$GODOT_DIR/godot.zip"
+            unzip -q "$GODOT_DIR/godot.zip" -d "$GODOT_DIR"
+            chmod +x "$GODOT_BIN"
+          fi
+          if [ ! -f "$TEMPLATE_DIR/web_nothreads_release.zip" ]; then
+            curl -L --retry 3 --fail --silent --show-error \
+              "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/Godot_v4.3-stable_export_templates.tpz" \
+              -o "$GODOT_DIR/templates.tpz"
+            unzip -p "$GODOT_DIR/templates.tpz" templates/web_nothreads_debug.zip > "$TEMPLATE_DIR/web_nothreads_debug.zip"
+            unzip -p "$GODOT_DIR/templates.tpz" templates/web_nothreads_release.zip > "$TEMPLATE_DIR/web_nothreads_release.zip"
+            printf "4.3.stable\n" > "$TEMPLATE_DIR/version.txt"
+          fi
+          mkdir -p qingxuan-godot-v1
+          "$GODOT_BIN" --headless --path godot_qingxuan_web \
+            --export-release Web "$GITHUB_WORKSPACE/qingxuan-godot-v1/index.html" \
+            --rendering-method gl_compatibility
+          rm -rf "$GODOT_DIR"
+
       - uses: actions/configure-pages@v5
         with:
           enablement: true
