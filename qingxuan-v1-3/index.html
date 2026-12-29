@@ -23,7 +23,7 @@ function draw(t){rect(0,0,W,H,'#29483e');for(let y=0;y<H;y+=4){for(let x=0;x<W;x
 for(let y=93;y<260;y+=12){for(let x=95+(y%2)*5;x<390;x+=18){rect(x,y,16,8,'#817e6a');rect(x+1,y+1,14,1,'#a49b7e');rect(x+2,y+6,12,1,'#5c6558');rect(x+7,y+3,2,1,'#6d6b5e')}}
 // pond and waterfall
 rect(0,181,138,89,'#1e5966');for(let i=0;i<65;i++){let x=(i*37)%140,y=183+(i*19)%84;rect(x,y,5+(i%4),2,i%3?'#327987':'#559a9b')}for(let i=0;i<8;i++){let x=12+i*17,y=207+(i%3)*15;rect(x,y,12,4,'#4f916f');rect(x+4,y-2,5,3,'#e4a5c1');rect(x+5,y-3,2,2,'#f6d6d8')}
-rect(125,0,24,86,'#4b7f89');for(let i=0;i<6;i++)rect(128+i*3,0,2,85,'#78b9c0');for(let i=0;i<8;i++)rect(119+i*5,78+(i%3)*3,4,3,'#b3d9d2');
+rect(125,0,24,86,'#4b7f89');for(let i=0;i<6;i++){let flow=(Math.floor(t/(1000/SPRITE_FPS))+i*2)%12;rect(128+i*3,0,2,85,'#78b9c0');for(let y=flow-12;y<85;y+=22)rect(128+i*3,y,2,8,'#b0e4df')}for(let i=0;i<8;i++)rect(119+i*5,78+(i%3)*3,4,3,'#b3d9d2');
 tree(38,85,true);tree(83,47);tree(420,80,true);tree(451,160);tree(40,154);tree(395,225,true);tree(190,28,true);tree(330,37);
 // dense pixel foliage, stepping-stone bridge and tiny grass highlights
 for(let i=0;i<90;i++){let x=(i*47+13)%480,y=(i*29+31)%270;if(y>94&&y<178&&x>95&&x<390)continue;rect(x,y,2,2,i%3===0?'#779b62':i%3===1?'#294d3a':'#547b4d')}
