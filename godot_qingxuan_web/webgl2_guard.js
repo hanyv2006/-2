@@ -1,0 +1,37 @@
+(function () {
+	"use strict";
+
+	function hasWebGL2() {
+		try {
+			var canvas = document.createElement("canvas");
+			return !!window.WebGL2RenderingContext && !!canvas.getContext("webgl2");
+		} catch (error) {
+			return false;
+		}
+	}
+
+	function showCompatibilityNotice() {
+		if (!document.body || document.getElementById("webgl2-notice")) {
+			return;
+		}
+		document.body.innerHTML = "";
+		document.body.style.cssText = "margin:0;min-height:100vh;background:#0b1020;color:#f7f3e8;font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:grid;place-items:center;padding:24px;box-sizing:border-box;";
+		var panel = document.createElement("section");
+		panel.id = "webgl2-notice";
+		panel.style.cssText = "max-width:520px;padding:28px;border:1px solid #8d6e45;border-radius:16px;background:linear-gradient(145deg,#18243b,#101827);box-shadow:0 18px 60px #0008;text-align:center;";
+		panel.innerHTML = "<div style='font-size:36px;margin-bottom:10px'>🪄</div>" +
+			"<h1 style='margin:0 0 12px;font-size:24px'>青玄界 · 云栖镇</h1>" +
+			"<p style='line-height:1.7;color:#d8d2c5;margin:0 0 18px'>当前浏览器没有开启 WebGL 2，Godot 4 版本暂时无法运行。请使用最新版 Chrome、Edge 或 Firefox，并在浏览器设置中开启硬件加速。</p>" +
+			"<a href='../qingxuan-yunqi-town-v6/' style='display:inline-block;padding:12px 18px;border-radius:10px;background:#d59b45;color:#1b1208;text-decoration:none;font-weight:700'>打开兼容版（Phaser v6）</a>" +
+			"<p style='font-size:12px;color:#9ca7b8;margin:16px 0 0'>兼容版无需 WebGL 2，可先继续游玩。</p>";
+		document.body.appendChild(panel);
+	}
+
+	if (!hasWebGL2()) {
+		if (document.readyState === "loading") {
+			document.addEventListener("DOMContentLoaded", showCompatibilityNotice, { once: true });
+		} else {
+			showCompatibilityNotice();
+		}
+	}
+}());
