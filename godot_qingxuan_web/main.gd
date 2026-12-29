@@ -1,5 +1,34 @@
 extends Node2D
 
+class TouchButton extends Button:
+    var touch_id := -1
+
+    func _gui_input(event: InputEvent) -> void:
+        # Browser exports may deliver real touches as InputEventScreenTouch
+        # instead of mouse events. Handle them explicitly so every action
+        # button works on Android even when mouse-from-touch emulation is off.
+        if event is InputEventScreenTouch:
+            if event.pressed and touch_id == -1:
+                touch_id = event.index
+                button_down.emit()
+                accept_event()
+            elif not event.pressed and event.index == touch_id:
+                touch_id = -1
+                button_up.emit()
+                pressed.emit()
+                accept_event()
+            return
+        elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+            if event.pressed and touch_id == -1:
+                touch_id = -2
+                button_down.emit()
+                accept_event()
+            elif not event.pressed and touch_id == -2:
+                touch_id = -1
+                button_up.emit()
+                pressed.emit()
+                accept_event()
+
 class VirtualJoystick extends Control:
     signal vector_changed(value: Vector2)
     var axis := Vector2.ZERO
@@ -108,6 +137,7 @@ var status_label: Label
 var quest_label: Label
 var toast_label: Label
 var resource_label: Label
+var fps_readout: Label
 var hotbar_box: HBoxContainer
 var inventory_panel: PanelContainer
 var map_panel: PanelContainer
@@ -121,8 +151,10 @@ var fullscreen_label: Label
 var ui_root: Control
 var quality_high := true
 var haptic_enabled := true
+var target_fps := 60
 
 func _ready() -> void:
+    Engine.max_fps = target_fps
     RenderingServer.set_default_clear_color(Color("#081014"))
     var camera := Camera2D.new()
     camera.position = player_pos
@@ -162,6 +194,8 @@ func _process(delta: float) -> void:
     if status_label:
         status_label.text = "♥ 气血 %d    * 灵力 %d    + 灵息 %d/100" % [ceil(hp), ceil(qi), cultivation]
         resource_label.text = "* 灵石 %d    ◆ 赤焰狐 %d/3" % [stones, defeated]
+        if fps_readout:
+            fps_readout.text = "FPS %d" % Engine.get_frames_per_second()
     for effect in effects:
         effect.time -= delta
     effects = effects.filter(func(e): return e.time > 0.0)
@@ -293,6 +327,9 @@ func _build_ui() -> void:
     resource_label = _label(ui_root, "* 灵石 0    ◆ 赤焰狐 0/3", Vector2(990, 82), Vector2(270, 30), 13)
     resource_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     resource_label.add_theme_color_override("font_color", Color("#b9f0cc"))
+    fps_readout = _label(ui_root, "FPS 60", Vector2(1180, 82), Vector2(84, 26), 12)
+    fps_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    fps_readout.add_theme_color_override("font_color", Color("#8fe0c1"))
 
     _button(ui_root, "包\n背包", Vector2(1038, 18), Vector2(74, 54), Callable(self, "_toggle_bag"))
     _button(ui_root, "图\n地图", Vector2(1120, 18), Vector2(74, 54), Callable(self, "_toggle_world_map"))
@@ -304,11 +341,13 @@ func _build_ui() -> void:
     joystick.vector_changed.connect(_on_joystick_changed)
     ui_root.add_child(joystick)
 
-    _panel_frame(ui_root, Vector2(918, 516), Vector2(346, 184), Color("#07151dcc"), Color("#c9a75d66"), 18)
-    _button(ui_root, "闪身", Vector2(934, 536), Vector2(82, 62), Callable(self, "_dodge"))
-    _button(ui_root, "交互", Vector2(934, 606), Vector2(82, 62), Callable(self, "_interact"))
-    _button(ui_root, "技能", Vector2(1024, 606), Vector2(82, 62), Callable(self, "_skill"))
-    _button(ui_root, "攻击", Vector2(1114, 570), Vector2(132, 98), Callable(self, "_attack"))
+    # MOBA-style combat cluster. The large attack button anchors the thumb while
+    # the three smaller circular actions sit around it within easy reach.
+    _panel_frame(ui_root, Vector2(944, 500), Vector2(320, 200), Color("#07151d99"), Color("#c9a75d44"), 24)
+    _round_button(ui_root, "攻\n击", Vector2(1148, 558), Vector2(112, 112), Callable(self, "_attack"), 20)
+    _round_button(ui_root, "技\n能", Vector2(1048, 612), Vector2(72, 72), Callable(self, "_skill"), 15)
+    _round_button(ui_root, "闪\n身", Vector2(1080, 516), Vector2(72, 72), Callable(self, "_dodge"), 15)
+    _round_button(ui_root, "交\n互", Vector2(968, 612), Vector2(72, 72), Callable(self, "_interact"), 15)
 
     hotbar_box = HBoxContainer.new()
     hotbar_box.position = Vector2(330, 642)
@@ -375,7 +414,9 @@ func _toggle_settings() -> void:
 
 func _toggle_quality() -> void:
     quality_high = not quality_high
-    quality_label.text = "QUALITY  " + ("HIGH" if quality_high else "BALANCED")
+    target_fps = 60 if quality_high else 30
+    Engine.max_fps = target_fps
+    quality_label.text = "QUALITY  " + ("HIGH / 60 FPS" if quality_high else "BALANCED / 30 FPS")
     _toast("QUALITY UPDATED")
 
 func _toggle_haptic() -> void:
@@ -400,7 +441,7 @@ func _label(parent: Control, text: String, pos: Vector2, size: Vector2, font_siz
     return label
 
 func _button(parent: Control, text: String, pos: Vector2, size: Vector2, callback: Callable) -> Button:
-    var button := Button.new()
+    var button := TouchButton.new()
     button.text = text
     button.position = pos
     button.size = size
@@ -409,6 +450,31 @@ func _button(parent: Control, text: String, pos: Vector2, size: Vector2, callbac
     _style_button(button)
     button.pressed.connect(callback)
     parent.add_child(button)
+    return button
+
+func _round_button(parent: Control, text: String, pos: Vector2, size: Vector2, callback: Callable, font_size: int) -> Button:
+    var button := _button(parent, text, pos, size, callback)
+    var radius := int(min(size.x, size.y) * 0.5)
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("#173241f2")
+    normal.border_color = Color("#d8b766cc")
+    normal.set_border_width_all(2)
+    normal.set_corner_radius_all(radius)
+    normal.content_margin_left = 4.0
+    normal.content_margin_right = 4.0
+    normal.content_margin_top = 4.0
+    normal.content_margin_bottom = 4.0
+    var hover := normal.duplicate()
+    hover.bg_color = Color("#2b5261f5")
+    hover.border_color = Color("#fff0ae")
+    var pressed := normal.duplicate()
+    pressed.bg_color = Color("#9b6b33f5")
+    pressed.border_color = Color("#fff8d3")
+    button.add_theme_font_size_override("font_size", font_size)
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", pressed)
+    button.add_theme_stylebox_override("focus", hover)
     return button
 
 func _style_button(button: Button) -> void:
@@ -444,7 +510,7 @@ func _refresh_hotbar() -> void:
     for i in range(9):
         var name: String = hotbar[i]
         var icon := _item_icon(name)
-        var button := Button.new()
+        var button := TouchButton.new()
         button.text = "%d\n%s\n%s" % [i + 1, icon, name]
         button.custom_minimum_size = Vector2(68, 66)
         button.add_theme_font_size_override("font_size", 11)
@@ -528,8 +594,8 @@ func _draw() -> void:
         for x in range(tile_left, tile_right + int(TILE), int(TILE)):
             var n := int((x * 374761393 + y * 668265263) % 100)
             draw_rect(Rect2(x, y, TILE + 1.0, TILE + 1.0), colors[n % colors.size()])
-            if n % 23 == 0:
-                draw_rect(Rect2(x + 8, y + 14, 8, 3), Color("#c6a56e66"))
+            if quality_high and n % 23 == 0:
+                draw_rect(Rect2(x + 4, y + 8, 5, 2), Color("#c6a56e66"))
     draw_rect(Rect2(0, 470, WORLD_SIZE.x, 230), Color("#255d69"))
     draw_rect(Rect2(0, 3080, WORLD_SIZE.x, 190), Color("#214f5d"))
     _draw_road(Rect2(0, 980, WORLD_SIZE.x, 160))
@@ -541,6 +607,8 @@ func _draw() -> void:
     for building in buildings:
         _draw_building(Vector2(building[0], building[1]), Vector2(building[2], building[3]))
     for i in range(180):
+        if not quality_high and i % 2 == 1:
+            continue
         var tx := float(150 + (i * 617) % int(WORLD_SIZE.x - 300))
         var ty := float(180 + (i * 379) % int(WORLD_SIZE.y - 360))
         if (ty > 430 and ty < 730) or (ty > 3040 and ty < 3300) or (ty > 3750 and ty < 4020):

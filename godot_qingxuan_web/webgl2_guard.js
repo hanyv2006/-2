@@ -20,12 +20,21 @@
 		document.body.style.overflow = "hidden";
 		var canvas = document.getElementById("canvas");
 		if (canvas) {
+			var width = Math.max(1, Math.floor(window.innerWidth || document.documentElement.clientWidth));
+			var height = Math.max(1, Math.floor(window.innerHeight || document.documentElement.clientHeight));
+			var dpr = Math.min(window.devicePixelRatio || 1, 2);
+			// Match both the CSS box and backing store to the visible viewport.
+			// This removes the 16:9 letterbox on landscape phones.
+			canvas.width = Math.floor(width * dpr);
+			canvas.height = Math.floor(height * dpr);
 			canvas.style.position = "fixed";
 			canvas.style.inset = "0";
 			canvas.style.width = "100vw";
-			canvas.style.height = "100vh";
+			canvas.style.height = "100dvh";
 			canvas.style.maxWidth = "none";
 			canvas.style.maxHeight = "none";
+			canvas.style.minWidth = "100vw";
+			canvas.style.minHeight = "100vh";
 			canvas.style.display = "block";
 		}
 	}
@@ -53,6 +62,8 @@
 		fitCanvasToViewport();
 	}
 	window.addEventListener("resize", fitCanvasToViewport);
+	window.addEventListener("orientationchange", fitCanvasToViewport);
+	if (window.visualViewport) window.visualViewport.addEventListener("resize", fitCanvasToViewport);
 
 	if (!hasWebGL2()) {
 		if (document.readyState === "loading") {
