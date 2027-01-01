@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#050817"><title>NEON ROGUE // 2.5D</title>
+<meta name="theme-color" content="#050817"><title>NEON ROGUE // PIXEL DUNGEON</title>
 <style>
 :root{--cyan:#55f7ff;--pink:#ff438d;--gold:#ffe77a;--panel:#091527eF}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030611;color:#e9fbff;font-family:Inter,system-ui,Arial}
@@ -29,10 +29,10 @@ button{font:inherit;cursor:pointer}.primary{border:1px solid var(--cyan);backgro
 @media(hover:none),(pointer:coarse){#touch{display:flex}}
 </style></head>
 <body><div id="stage"><canvas id="game"></canvas>
-<div id="hud"><div class="top"><div><div class="brand">NEON ROGUE <span style="font-size:10px;color:#799eb0">/ 2.5D ARENA</span></div><div class="health"><i id="hpbar"></i></div></div><div class="stats"><div class="chip" id="score">SCORE 000000</div><div class="chip" id="wave">WAVE 01</div><button id="pauseBtn">Ⅱ</button></div></div></div>
+<div id="hud"><div class="top"><div><div class="brand">NEON ROGUE <span style="font-size:10px;color:#799eb0">/ PIXEL DUNGEON</span></div><div class="health"><i id="hpbar"></i></div></div><div class="stats"><div class="chip" id="score">SCORE 000000</div><div class="chip" id="wave">WAVE 01</div><button id="pauseBtn">Ⅱ</button></div></div></div>
 <div id="toast">ELIMINATED</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button id="fire">FIRE</button></div>
-<div id="menu"><div class="panel"><h1>NEON ROGUE</h1><div class="sub">CYBER ARENA // SURVIVAL PROTOCOL</div><p class="desc" id="menuDesc">进入霓虹竞技场。躲避追击、自动锁定敌人并生存下去。</p><button class="primary" id="start">START RUN</button><div class="rowbtn"><button class="secondary" id="how">操作说明</button><button class="secondary" id="quality">画质：标准</button></div><div class="note">WASD / 方向键移动 · 手机左侧摇杆 · 自动瞄准射击</div></div></div>
+<div id="menu"><div class="panel"><h1>NEON ROGUE</h1><div class="sub">PIXEL DUNGEON // ROGUELIKE SURVIVAL</div><p class="desc" id="menuDesc">进入像素地牢，击退机械怪物，收集能量币并挑战更高波次。</p><button class="primary" id="start">START RUN</button><div class="rowbtn"><button class="secondary" id="how">操作说明</button><button class="secondary" id="quality">画质：标准</button></div><div class="note">WASD / 方向键移动 · 手机左侧摇杆 · 自动瞄准射击</div></div></div>
 <div id="pause"><div class="panel"><h1 style="font-size:34px">PAUSED</h1><div class="sub">SYSTEM STANDBY</div><button class="primary" id="resume">继续游戏</button><div class="rowbtn"><button class="secondary" id="restart">重新开始</button><button class="secondary" id="quit">返回主菜单</button></div></div></div>
 </div>
 <script>
@@ -40,17 +40,17 @@ button{font:inherit;cursor:pointer}.primary{border:1px solid var(--cyan);backgro
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),stage=document.querySelector('#stage');
 const $=id=>document.getElementById(id);let W=960,H=540,dpr=1,quality=1;
 function resize(){const r=stage.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,quality>0.8?1.7:1.1);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
-let mode='menu',last=0,time=0,score=0,hp=100,wave=1,spawn=0,fire=0,player,enemies=[],shots=[],sparks=[],keys={},joy={x:0,y:0},fireHeld=false,shake=0;
+let mode='menu',last=0,time=0,score=0,hp=100,wave=1,spawn=0,fire=0,player,enemies=[],shots=[],sparks=[],keys={},joy={x:0,y:0},fireHeld=false,shake=0,attackAnim=0,kills=0,coins=0;
 const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function reset(){time=0;score=0;hp=100;wave=1;spawn=.4;fire=0;shake=0;player={x:W/2,y:H/2+25,vx:0,vy:0,angle:0};enemies=[];shots=[];sparks=[];for(let i=0;i<5;i++)spawnEnemy();$('menu').style.display='none';$('pause').style.display='none';$('hud').style.display='block';mode='run';last=performance.now();requestAnimationFrame(loop)}
+function reset(){time=0;score=0;hp=100;wave=1;spawn=.4;fire=0;shake=0;attackAnim=0;kills=0;coins=0;player={x:W/2,y:H/2+25,vx:0,vy:0,angle:0,walkPhase:0};enemies=[];shots=[];sparks=[];for(let i=0;i<5;i++)spawnEnemy();$('menu').style.display='none';$('pause').style.display='none';$('hud').style.display='block';mode='run';last=performance.now();requestAnimationFrame(loop)}
 function spawnEnemy(){let a=rand(0,Math.PI*2),r=Math.max(W,H)*.58;let x=clamp(player.x+Math.cos(a)*r,20,W-20),y=clamp(player.y+Math.sin(a)*r,70,H-20);let roll=Math.random(),kind=roll<Math.min(.12+wave*.012,.28)?'tank':roll<.42?'runner':'drone';let base=kind==='tank'?2+Math.floor(time/50):kind==='runner'?1+Math.floor(time/80):1+Math.floor(time/65);enemies.push({x,y,hp:base,maxHp:base,speed:(kind==='runner'?rand(78,94):kind==='tank'?rand(30,39):rand(43,59))+time*.13,size:kind==='tank'?21:kind==='runner'?11:rand(12,17),kind,phase:rand(0,6),hit:0})}
 function addBurst(x,y,color,n=9){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),v=rand(35,170);sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.2,.55),max:.55,color})}}
 function nearest(){let best=null,bd=Infinity;for(const e of enemies){let d=Math.hypot(e.x-player.x,e.y-player.y);if(d<bd){bd=d;best=e}}return best}
 function update(dt){time+=dt;wave=1+Math.floor(time/35);spawn-=dt;fire-=dt;if(spawn<=0){spawnEnemy();spawn=Math.max(.27,1.2-time*.007)}
-let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}player.vx=dx*225;player.vy=dy*225;player.x=clamp(player.x+player.vx*dt,32,W-32);player.y=clamp(player.y+player.vy*dt,78,H-30);
-let target=nearest();if(target){player.angle=Math.atan2(target.y-player.y,target.x-player.x);if(fire<=0){let a=player.angle;shots.push({x:player.x+Math.cos(a)*20,y:player.y+Math.sin(a)*20,vx:Math.cos(a)*570,vy:Math.sin(a)*570,life:1.15});fire=.19}}
+let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}player.vx=dx*225;player.vy=dy*225;if(len>.08)player.walkPhase+=dt*(len>0.8?13:8);attackAnim=Math.max(0,attackAnim-dt);player.x=clamp(player.x+player.vx*dt,32,W-32);player.y=clamp(player.y+player.vy*dt,78,H-30);
+let target=nearest();if(target){player.angle=Math.atan2(target.y-player.y,target.x-player.x);if(fire<=0){let a=player.angle;shots.push({x:player.x+Math.cos(a)*20,y:player.y+Math.sin(a)*20,vx:Math.cos(a)*570,vy:Math.sin(a)*570,life:1.15});fire=.19;attackAnim=.14}}
 for(let e of enemies){let a=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;e.phase+=dt*4;e.hit=Math.max(0,e.hit-dt);if(Math.hypot(e.x-player.x,e.y-player.y)<(e.kind==='tank'?31:25)){hp-=(e.kind==='tank'?36:27)*dt;shake=4;if(hp<=0){hp=0;gameOver();return}}}
-for(let i=shots.length-1;i>=0;i--){let b=shots[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;let hit=-1;for(let j=0;j<enemies.length;j++)if(Math.hypot(b.x-enemies[j].x,b.y-enemies[j].y)<enemies[j].size+5){hit=j;break}if(hit>=0){let e=enemies[hit];e.hp--;e.hit=.1;addBurst(b.x,b.y,'#ffe77a',4);shots.splice(i,1);if(e.hp<=0){addBurst(e.x,e.y,'#ff438d',13);enemies.splice(hit,1);score+=10}}else if(b.life<=0||b.x<0||b.x>W||b.y<40||b.y>H)shots.splice(i,1)}
+for(let i=shots.length-1;i>=0;i--){let b=shots[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;let hit=-1;for(let j=0;j<enemies.length;j++)if(Math.hypot(b.x-enemies[j].x,b.y-enemies[j].y)<enemies[j].size+5){hit=j;break}if(hit>=0){let e=enemies[hit];e.hp--;e.hit=.1;addBurst(b.x,b.y,'#ffe77a',4);shots.splice(i,1);if(e.hp<=0){addBurst(e.x,e.y,'#ff438d',13);enemies.splice(hit,1);score+=10;kills++;if(Math.random()<.16){coins++;addBurst(e.x,e.y,'#ffe77a',7)}}}else if(b.life<=0||b.x<0||b.x>W||b.y<40||b.y>H)shots.splice(i,1)}
 for(let i=sparks.length-1;i>=0;i--){let s=sparks[i];s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=.96;s.vy*=.96;s.life-=dt;if(s.life<=0)sparks.splice(i,1)}
 $('score').textContent='SCORE '+String(score).padStart(6,'0');$('wave').textContent='WAVE '+String(wave).padStart(2,'0');$('hpbar').style.width=hp+'%';$('hpbar').style.background=hp<30?'linear-gradient(90deg,#ff438d,#ff9d63)':'linear-gradient(90deg,#24e7cc,#baff70)';shake=Math.max(0,shake-dt*20)}
 function poly(points,fill,stroke){ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
@@ -58,24 +58,49 @@ function block(x,y,w,h,z,color,glow){let top=[[x,y-z],[x+w,y-z],[x+w+12,y-z+8],[
 function floor(){ctx.fillStyle='#071020';ctx.fillRect(0,0,W,H);let horizon=H*.16;let grad=ctx.createLinearGradient(0,horizon,0,H);grad.addColorStop(0,'#0b1930');grad.addColorStop(1,'#050b18');ctx.fillStyle=grad;ctx.fillRect(0,horizon,W,H-horizon);
 ctx.save();ctx.strokeStyle='#1b4960';ctx.globalAlpha=.42;ctx.lineWidth=1;let step=42;for(let y=horizon;y<H+80;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}for(let x=-H;x<W+H;x+=step){ctx.beginPath();ctx.moveTo(x,horizon);ctx.lineTo(x+(H-horizon)*.58,H);ctx.stroke();ctx.beginPath();ctx.moveTo(x,horizon);ctx.lineTo(x-(H-horizon)*.58,H);ctx.stroke()}ctx.restore();
 ctx.strokeStyle='#2bd8e9';ctx.globalAlpha=.55;ctx.lineWidth=2;ctx.strokeRect(12,55,W-24,H-68);ctx.globalAlpha=1;
+// pixel dungeon floor tiles
+ctx.globalAlpha=.22;for(let yy=82;yy<H;yy+=48)for(let xx=18;xx<W;xx+=48){ctx.strokeStyle='#2d6572';ctx.strokeRect(xx,yy,46,46);ctx.fillStyle='#1a3546';ctx.fillRect(xx+4,yy+4,3,3)}ctx.globalAlpha=1;
 // raised arena pylons and platforms
 let s=Math.min(W,H);let p=[ [35,105,52,36,28],[W-90,110,52,36,28],[45,H-90,55,36,26],[W-100,H-92,55,36,26] ];for(let q of p)block(...q,'#153c54','#43dff4');
 for(let i=0;i<7;i++){let xx=(i*173+80)%W, yy=H*.25+(i*71)%(H*.62);ctx.fillStyle='#10283b';ctx.fillRect(xx,yy,24,5);ctx.fillStyle='#1de4f5';ctx.fillRect(xx,yy,7,2)}
 }
-function drawCharacter(o,isPlayer){let bob=isPlayer?Math.sin(time*9)*2:Math.sin(o.phase)*1.5,x=o.x,y=o.y+bob,r=isPlayer?15:o.size;ctx.save();ctx.translate(x,y);
-// shadow
-ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(0,13,r*1.35,r*.58,0,0,Math.PI*2);ctx.fill();
-// ground glow
-ctx.globalAlpha=.6;ctx.strokeStyle=isPlayer?'#38f5ff':o.kind==='tank'?'#ffad42':o.kind==='runner'?'#b77bff':'#ff438d';ctx.lineWidth=2;ctx.shadowBlur=15;ctx.shadowColor=ctx.strokeStyle;ctx.beginPath();ctx.ellipse(0,12,r*1.1,r*.42,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
-// legs
-ctx.fillStyle=isPlayer?'#0d647a':'#76214d';ctx.fillRect(-9,0,7,12);ctx.fillRect(3,0,7,12);ctx.fillStyle='#b5faff';ctx.fillRect(-10,9,9,4);ctx.fillRect(2,9,9,4);
-// torso polygon with side depth
-let bodyColor=isPlayer?'#087c94':o.kind==='tank'?'#8b5425':o.kind==='runner'?'#633d9b':'#a52d62';let edgeColor=isPlayer?'#8bffff':o.kind==='tank'?'#ffd08a':o.kind==='runner'?'#d6b4ff':'#ffb1d0';poly([[-12,-19],[-5,-25],[8,-23],[13,-15],[10,1],[-10,1]],bodyColor,edgeColor);poly([[-12,-19],[-5,-25],[1,-22],[-5,-15],[-10,1]],isPlayer?'#064257':o.kind==='tank'?'#4c2c19':o.kind==='runner'?'#30204f':'#541c43');
-ctx.fillStyle=isPlayer?'#baffff':o.kind==='tank'?'#ffcb76':o.kind==='runner'?'#d9b9ff':'#ffd1e4';ctx.beginPath();ctx.arc(0,-28,o.kind==='tank'?11:9,0,Math.PI*2);ctx.fill();ctx.fillStyle=isPlayer?'#063b55':o.kind==='tank'?'#59351e':o.kind==='runner'?'#33204e':'#4b1637';ctx.beginPath();ctx.arc(0,-30,o.kind==='tank'?11:9,Math.PI,Math.PI*2);ctx.fill();
-// visor
-ctx.fillStyle=isPlayer?'#4fffff':o.kind==='tank'?'#ffb84d':o.kind==='runner'?'#c59aff':'#ff8ab9';ctx.shadowBlur=8;ctx.shadowColor=ctx.fillStyle;ctx.fillRect(2,-29,7,3);ctx.shadowBlur=0;
-if(isPlayer){ctx.rotate(player.angle);ctx.fillStyle='#a8c7d6';ctx.fillRect(8,-12,20,6);ctx.fillStyle='#55f7ff';ctx.fillRect(23,-11,8,4)}else{ctx.fillStyle=o.kind==='tank'?'#ffc46b':o.kind==='runner'?'#d3b4ff':'#ff9dc4';ctx.fillRect(-r*.4,-7,4,4);if(o.kind==='tank'){ctx.strokeStyle='#ffd18a';ctx.lineWidth=3;ctx.strokeRect(-15,-18,30,23)}else if(o.kind==='runner'){ctx.fillStyle='#d9baff';ctx.beginPath();ctx.moveTo(-10,-18);ctx.lineTo(-19,-30);ctx.lineTo(-4,-24);ctx.fill();ctx.beginPath();ctx.moveTo(10,-18);ctx.lineTo(19,-30);ctx.lineTo(4,-24);ctx.fill()}}
-ctx.restore()}
+function pixel(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function drawCharacter(o,isPlayer){
+ const moving=isPlayer?Math.hypot(o.vx,o.vy)>8:true,phase=isPlayer?o.walkPhase:(o.phase*2.2);
+ const step=moving?Math.sin(phase):0,bob=moving?Math.abs(Math.sin(phase))*1.6:Math.sin(time*2.2)*.5;
+ const x=Math.round(o.x),y=Math.round(o.y+bob),unit=isPlayer?3:Math.max(2,Math.round(o.size/5));
+ const tank=!isPlayer&&o.kind==='tank',runner=!isPlayer&&o.kind==='runner';
+ const coat=isPlayer?'#168ca2':tank?'#a8642e':runner?'#7950ad':'#b33c69';
+ const shade=isPlayer?'#07516c':tank?'#60351d':runner?'#3e285e':'#641f42';
+ const trim=isPlayer?'#73faff':tank?'#ffd17a':runner?'#d9b8ff':'#ff9bbb';
+ const skin=isPlayer?'#ffe0b2':tank?'#e9b77c':runner?'#e7c5ff':'#ffc4d6';
+ const legA=step*unit*1.5,legB=-step*unit*1.5;
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(0,unit*4,unit*6,unit*2,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=isPlayer?'#16d9e8':'#e64e8b';ctx.globalAlpha=.28;ctx.fillRect(-unit*5,unit*3,unit*10,unit*2);ctx.globalAlpha=1;
+ pixel(-unit*4+legA,unit,unit*3,unit*4,shade);pixel(unit+legB,unit,unit*3,unit*4,shade);
+ pixel(-unit*5+legA,unit*4,unit*4,unit*2,'#c5faff');pixel(legB,unit*4,unit*4,unit*2,'#c5faff');
+ pixel(-unit*6,-unit*6,unit*3,unit*7,isPlayer?'#063b55':'#39233f');
+ pixel(-unit*4,-unit*8,unit*8,unit*9,coat);pixel(-unit*5,-unit*6,unit*2,unit*6,shade);
+ pixel(unit*3,-unit*7,unit*2,unit*7,trim);pixel(-unit*3,-unit*9,unit*5,unit*2,trim);
+ pixel(-unit*4,-unit*14,unit*8,unit*6,skin);pixel(-unit*5,-unit*15,unit*10,unit*3,shade);
+ pixel(-unit*4,-unit*17,unit*8,unit*3,coat);pixel(-unit*3,-unit*14,unit*7,unit*2,trim);
+ pixel(unit,-unit*12,unit*3,unit*2,isPlayer?'#073b51':trim);
+ if(isPlayer){
+  const recoil=attackAnim>0?unit*2.4:0;
+  ctx.save();ctx.rotate(player.angle);
+  pixel(unit*2-recoil,-unit*5,unit*7,unit*3,'#b7d8df');
+  pixel(unit*7-recoil,-unit*4,unit*3,unit*2,'#294d60');
+  pixel(unit*8-recoil,-unit*5,unit*3,unit*3,'#f2fbff');
+  if(attackAnim>0){ctx.fillStyle='#fff1a3';ctx.shadowBlur=18;ctx.shadowColor='#ffcf4e';ctx.beginPath();ctx.moveTo(unit*11-recoil,0);ctx.lineTo(unit*15-recoil,-unit*3);ctx.lineTo(unit*14-recoil,unit*2);ctx.lineTo(unit*11-recoil,unit*2);ctx.fill();ctx.shadowBlur=0}
+  ctx.restore();
+ }else{
+  pixel(-unit*6,-unit*3,unit*3,unit*3,trim);
+  if(tank){pixel(-unit*7,-unit*9,unit*14,unit*3,'#d18a43');pixel(-unit*7,unit,unit*14,unit*2,'#ffce76')}
+  if(runner){pixel(-unit*7,-unit*17,unit*3,unit*4,trim);pixel(unit*4,-unit*17,unit*3,unit*4,trim)}
+ }
+ ctx.restore();
+}
 function draw(){ctx.save();if(shake)ctx.translate(rand(-shake,shake),rand(-shake,shake));floor(); // atmospheric light
 let glow=ctx.createRadialGradient(W*.5,H*.55,20,W*.5,H*.55,Math.max(W,H)*.7);glow.addColorStop(0,'#0a4b5a18');glow.addColorStop(1,'#00000000');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
 for(let e of enemies){drawCharacter(e,false);if(e.maxHp>1){ctx.fillStyle='#35182a';ctx.fillRect(e.x-14,e.y-39,28,3);ctx.fillStyle=e.kind==='tank'?'#ffb84d':'#ff6d9e';ctx.fillRect(e.x-14,e.y-39,28*e.hp/e.maxHp,3)}}if(player)drawCharacter(player,true);
@@ -83,7 +108,7 @@ for(let b of shots){ctx.strokeStyle='#fff2a0';ctx.lineWidth=4;ctx.shadowBlur=13;
 for(let s of sparks){ctx.globalAlpha=Math.max(0,s.life/s.max);ctx.fillStyle=s.color;ctx.fillRect(s.x,s.y,3,3)}ctx.globalAlpha=1;
 ctx.restore()}
 function loop(now){if(mode!=='run')return;let dt=Math.min(.035,(now-last)/1000||0);last=now;update(dt);draw();if(mode==='run')requestAnimationFrame(loop)}
-function gameOver(){mode='over';$('menu').style.display='grid';$('hud').style.display='none';$('menuDesc').innerHTML='运行结束 · 最终得分 <b style="color:#55f7ff">'+score+'</b><br>你在竞技场坚持了 '+Math.floor(time)+' 秒。';$('start').textContent='再来一局';$('how').style.display='none'}
+function gameOver(){mode='over';$('menu').style.display='grid';$('hud').style.display='none';$('menuDesc').innerHTML='运行结束 · 最终得分 <b style="color:#55f7ff">'+score+'</b><br>你在竞技场坚持了 '+Math.floor(time)+' 秒。 击败 '+kills+' 个敌人，收集 '+coins+' 枚能量币。';$('start').textContent='再来一局';$('how').style.display='none'}
 function pause(){if(mode!=='run')return;mode='pause';$('pause').style.display='grid'}
 function resume(){if(mode!=='pause')return;mode='run';$('pause').style.display='none';last=performance.now();requestAnimationFrame(loop)}
 $('start').onclick=reset;$('pauseBtn').onclick=pause;$('resume').onclick=resume;$('restart').onclick=reset;$('quit').onclick=()=>{mode='menu';$('pause').style.display='none';$('hud').style.display='none';$('menu').style.display='grid';$('start').textContent='START RUN';$('menuDesc').textContent='进入霓虹竞技场。躲避追击、自动锁定敌人并生存下去。';$('how').style.display=''};
