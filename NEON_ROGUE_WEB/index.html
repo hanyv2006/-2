@@ -43,13 +43,13 @@ function resize(){const r=stage.getBoundingClientRect();W=r.width;H=r.height;dpr
 let mode='menu',last=0,time=0,score=0,hp=100,wave=1,spawn=0,fire=0,player,enemies=[],shots=[],sparks=[],keys={},joy={x:0,y:0},fireHeld=false,shake=0;
 const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function reset(){time=0;score=0;hp=100;wave=1;spawn=.4;fire=0;shake=0;player={x:W/2,y:H/2+25,vx:0,vy:0,angle:0};enemies=[];shots=[];sparks=[];for(let i=0;i<5;i++)spawnEnemy();$('menu').style.display='none';$('pause').style.display='none';$('hud').style.display='block';mode='run';last=performance.now();requestAnimationFrame(loop)}
-function spawnEnemy(){let a=rand(0,Math.PI*2),r=Math.max(W,H)*.58;let x=clamp(player.x+Math.cos(a)*r,20,W-20),y=clamp(player.y+Math.sin(a)*r,70,H-20);enemies.push({x,y,hp:1+Math.floor(time/65),speed:rand(43,59)+time*.17,size:rand(12,17),phase:rand(0,6),hit:0})}
+function spawnEnemy(){let a=rand(0,Math.PI*2),r=Math.max(W,H)*.58;let x=clamp(player.x+Math.cos(a)*r,20,W-20),y=clamp(player.y+Math.sin(a)*r,70,H-20);let roll=Math.random(),kind=roll<Math.min(.12+wave*.012,.28)?'tank':roll<.42?'runner':'drone';let base=kind==='tank'?2+Math.floor(time/50):kind==='runner'?1+Math.floor(time/80):1+Math.floor(time/65);enemies.push({x,y,hp:base,maxHp:base,speed:(kind==='runner'?rand(78,94):kind==='tank'?rand(30,39):rand(43,59))+time*.13,size:kind==='tank'?21:kind==='runner'?11:rand(12,17),kind,phase:rand(0,6),hit:0})}
 function addBurst(x,y,color,n=9){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),v=rand(35,170);sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(.2,.55),max:.55,color})}}
 function nearest(){let best=null,bd=Infinity;for(const e of enemies){let d=Math.hypot(e.x-player.x,e.y-player.y);if(d<bd){bd=d;best=e}}return best}
 function update(dt){time+=dt;wave=1+Math.floor(time/35);spawn-=dt;fire-=dt;if(spawn<=0){spawnEnemy();spawn=Math.max(.27,1.2-time*.007)}
 let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;let len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}player.vx=dx*225;player.vy=dy*225;player.x=clamp(player.x+player.vx*dt,32,W-32);player.y=clamp(player.y+player.vy*dt,78,H-30);
 let target=nearest();if(target){player.angle=Math.atan2(target.y-player.y,target.x-player.x);if(fire<=0){let a=player.angle;shots.push({x:player.x+Math.cos(a)*20,y:player.y+Math.sin(a)*20,vx:Math.cos(a)*570,vy:Math.sin(a)*570,life:1.15});fire=.19}}
-for(let e of enemies){let a=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;e.phase+=dt*4;e.hit=Math.max(0,e.hit-dt);if(Math.hypot(e.x-player.x,e.y-player.y)<25){hp-=27*dt;shake=4;if(hp<=0){hp=0;gameOver();return}}}
+for(let e of enemies){let a=Math.atan2(player.y-e.y,player.x-e.x);e.x+=Math.cos(a)*e.speed*dt;e.y+=Math.sin(a)*e.speed*dt;e.phase+=dt*4;e.hit=Math.max(0,e.hit-dt);if(Math.hypot(e.x-player.x,e.y-player.y)<(e.kind==='tank'?31:25)){hp-=(e.kind==='tank'?36:27)*dt;shake=4;if(hp<=0){hp=0;gameOver();return}}}
 for(let i=shots.length-1;i>=0;i--){let b=shots[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;let hit=-1;for(let j=0;j<enemies.length;j++)if(Math.hypot(b.x-enemies[j].x,b.y-enemies[j].y)<enemies[j].size+5){hit=j;break}if(hit>=0){let e=enemies[hit];e.hp--;e.hit=.1;addBurst(b.x,b.y,'#ffe77a',4);shots.splice(i,1);if(e.hp<=0){addBurst(e.x,e.y,'#ff438d',13);enemies.splice(hit,1);score+=10}}else if(b.life<=0||b.x<0||b.x>W||b.y<40||b.y>H)shots.splice(i,1)}
 for(let i=sparks.length-1;i>=0;i--){let s=sparks[i];s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=.96;s.vy*=.96;s.life-=dt;if(s.life<=0)sparks.splice(i,1)}
 $('score').textContent='SCORE '+String(score).padStart(6,'0');$('wave').textContent='WAVE '+String(wave).padStart(2,'0');$('hpbar').style.width=hp+'%';$('hpbar').style.background=hp<30?'linear-gradient(90deg,#ff438d,#ff9d63)':'linear-gradient(90deg,#24e7cc,#baff70)';shake=Math.max(0,shake-dt*20)}
@@ -66,19 +66,19 @@ function drawCharacter(o,isPlayer){let bob=isPlayer?Math.sin(time*9)*2:Math.sin(
 // shadow
 ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(0,13,r*1.35,r*.58,0,0,Math.PI*2);ctx.fill();
 // ground glow
-ctx.globalAlpha=.6;ctx.strokeStyle=isPlayer?'#38f5ff':'#ff438d';ctx.lineWidth=2;ctx.shadowBlur=15;ctx.shadowColor=ctx.strokeStyle;ctx.beginPath();ctx.ellipse(0,12,r*1.1,r*.42,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
+ctx.globalAlpha=.6;ctx.strokeStyle=isPlayer?'#38f5ff':o.kind==='tank'?'#ffad42':o.kind==='runner'?'#b77bff':'#ff438d';ctx.lineWidth=2;ctx.shadowBlur=15;ctx.shadowColor=ctx.strokeStyle;ctx.beginPath();ctx.ellipse(0,12,r*1.1,r*.42,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;ctx.globalAlpha=1;
 // legs
 ctx.fillStyle=isPlayer?'#0d647a':'#76214d';ctx.fillRect(-9,0,7,12);ctx.fillRect(3,0,7,12);ctx.fillStyle='#b5faff';ctx.fillRect(-10,9,9,4);ctx.fillRect(2,9,9,4);
 // torso polygon with side depth
-poly([[-12,-19],[-5,-25],[8,-23],[13,-15],[10,1],[-10,1]],isPlayer?'#087c94':'#a52d62',isPlayer?'#8bffff':'#ffb1d0');poly([[-12,-19],[-5,-25],[1,-22],[-5,-15],[-10,1]],isPlayer?'#064257':'#541c43');
-ctx.fillStyle=isPlayer?'#baffff':'#ffd1e4';ctx.beginPath();ctx.arc(0,-28,9,0,Math.PI*2);ctx.fill();ctx.fillStyle=isPlayer?'#063b55':'#4b1637';ctx.beginPath();ctx.arc(0,-30,9,Math.PI,Math.PI*2);ctx.fill();
+let bodyColor=isPlayer?'#087c94':o.kind==='tank'?'#8b5425':o.kind==='runner'?'#633d9b':'#a52d62';let edgeColor=isPlayer?'#8bffff':o.kind==='tank'?'#ffd08a':o.kind==='runner'?'#d6b4ff':'#ffb1d0';poly([[-12,-19],[-5,-25],[8,-23],[13,-15],[10,1],[-10,1]],bodyColor,edgeColor);poly([[-12,-19],[-5,-25],[1,-22],[-5,-15],[-10,1]],isPlayer?'#064257':o.kind==='tank'?'#4c2c19':o.kind==='runner'?'#30204f':'#541c43');
+ctx.fillStyle=isPlayer?'#baffff':o.kind==='tank'?'#ffcb76':o.kind==='runner'?'#d9b9ff':'#ffd1e4';ctx.beginPath();ctx.arc(0,-28,o.kind==='tank'?11:9,0,Math.PI*2);ctx.fill();ctx.fillStyle=isPlayer?'#063b55':o.kind==='tank'?'#59351e':o.kind==='runner'?'#33204e':'#4b1637';ctx.beginPath();ctx.arc(0,-30,o.kind==='tank'?11:9,Math.PI,Math.PI*2);ctx.fill();
 // visor
-ctx.fillStyle=isPlayer?'#4fffff':'#ff8ab9';ctx.shadowBlur=8;ctx.shadowColor=ctx.fillStyle;ctx.fillRect(2,-29,7,3);ctx.shadowBlur=0;
-if(isPlayer){ctx.rotate(player.angle);ctx.fillStyle='#a8c7d6';ctx.fillRect(8,-12,20,6);ctx.fillStyle='#55f7ff';ctx.fillRect(23,-11,8,4)}else{ctx.fillStyle='#ff9dc4';ctx.fillRect(-r*.4,-7,4,4)}
+ctx.fillStyle=isPlayer?'#4fffff':o.kind==='tank'?'#ffb84d':o.kind==='runner'?'#c59aff':'#ff8ab9';ctx.shadowBlur=8;ctx.shadowColor=ctx.fillStyle;ctx.fillRect(2,-29,7,3);ctx.shadowBlur=0;
+if(isPlayer){ctx.rotate(player.angle);ctx.fillStyle='#a8c7d6';ctx.fillRect(8,-12,20,6);ctx.fillStyle='#55f7ff';ctx.fillRect(23,-11,8,4)}else{ctx.fillStyle=o.kind==='tank'?'#ffc46b':o.kind==='runner'?'#d3b4ff':'#ff9dc4';ctx.fillRect(-r*.4,-7,4,4);if(o.kind==='tank'){ctx.strokeStyle='#ffd18a';ctx.lineWidth=3;ctx.strokeRect(-15,-18,30,23)}else if(o.kind==='runner'){ctx.fillStyle='#d9baff';ctx.beginPath();ctx.moveTo(-10,-18);ctx.lineTo(-19,-30);ctx.lineTo(-4,-24);ctx.fill();ctx.beginPath();ctx.moveTo(10,-18);ctx.lineTo(19,-30);ctx.lineTo(4,-24);ctx.fill()}}
 ctx.restore()}
 function draw(){ctx.save();if(shake)ctx.translate(rand(-shake,shake),rand(-shake,shake));floor(); // atmospheric light
 let glow=ctx.createRadialGradient(W*.5,H*.55,20,W*.5,H*.55,Math.max(W,H)*.7);glow.addColorStop(0,'#0a4b5a18');glow.addColorStop(1,'#00000000');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-for(let e of enemies)drawCharacter(e,false);if(player)drawCharacter(player,true);
+for(let e of enemies){drawCharacter(e,false);if(e.maxHp>1){ctx.fillStyle='#35182a';ctx.fillRect(e.x-14,e.y-39,28,3);ctx.fillStyle=e.kind==='tank'?'#ffb84d':'#ff6d9e';ctx.fillRect(e.x-14,e.y-39,28*e.hp/e.maxHp,3)}}if(player)drawCharacter(player,true);
 for(let b of shots){ctx.strokeStyle='#fff2a0';ctx.lineWidth=4;ctx.shadowBlur=13;ctx.shadowColor='#ffe77a';ctx.beginPath();ctx.moveTo(b.x-b.vx*.025,b.y-b.vy*.025);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.shadowBlur=0}
 for(let s of sparks){ctx.globalAlpha=Math.max(0,s.life/s.max);ctx.fillStyle=s.color;ctx.fillRect(s.x,s.y,3,3)}ctx.globalAlpha=1;
 ctx.restore()}
