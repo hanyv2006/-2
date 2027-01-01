@@ -1,0 +1,38 @@
+name: NEON ROGUE Android APK
+
+on:
+  push:
+    paths:
+      - "NEON_ROGUE/**"
+      - ".github/workflows/neon-rogue-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Import Godot project
+        working-directory: NEON_ROGUE
+        run: godot --headless --editor --path . --quit
+
+      - name: Export Android APK
+        working-directory: NEON_ROGUE
+        run: |
+          mkdir -p build
+          godot --headless --path . --export-debug "Android" build/NEON_ROGUE.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEON-ROGUE-Android-APK
+          path: NEON_ROGUE/build/NEON_ROGUE.apk
+          if-no-files-found: error
+          retention-days: 14
